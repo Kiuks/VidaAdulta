@@ -12,15 +12,15 @@
 :root{--azul:#0c3a6d;--azul2:#174d8a;--fondo:#f3f6fa;--tarjeta:#fff;--txt:#1b2533;--gris:#6b7685;--rojo:#c62828;--verde:#2e7d32;--ambar:#f2b01e}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--fondo);color:var(--txt);font:16px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+body{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
 header{flex:none;z-index:5;background:var(--azul);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
 header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header button{background:#ffffff22;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:14px}
 #nube{font-size:13px;opacity:.9}
 #aviso{display:none;background:#fff3cd;color:#6b4e00;padding:8px 12px;font-size:14px}
-main{flex:1;overflow-y:auto;padding:12px;width:100%;max-width:720px;margin:0 auto}
+main{flex:1;min-height:0;overflow-y:auto;padding:12px;width:100%;max-width:720px;margin:0 auto}
 main.llenar{max-width:none;display:flex;flex-direction:column;gap:10px}
-main.llenar .lista{flex:1;margin:0;padding:12px 18px;min-height:64px}
+main.llenar .lista{flex:1 1 0;margin:0;padding:8px 18px;min-height:0}
 main.llenar .lista .n{font-size:clamp(18px,3.2vh,28px);font-weight:600;color:var(--azul)}
 main.llenar .lista .c{font-size:clamp(15px,2.6vh,22px);background:#e6effa;color:var(--azul2);border-radius:20px;padding:2px 12px}
 main.llenar .lista.nueva{background:none;border:2px dashed #b9c6d6;box-shadow:none;justify-content:center;cursor:pointer}
@@ -48,9 +48,13 @@ nav button.on{color:var(--azul);font-weight:600}
 .fila.top .con{font-weight:600}
 .chip{border:0;background:#eef2f7;border-radius:8px;width:52px;height:38px;margin-left:4px;font-size:16px;padding:0;color:var(--txt);display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;letter-spacing:-1px}
 .chip svg,.mc-op .ico svg{display:block}
+.chip.est svg{width:32px;height:32px}
+.chip.est{width:46px;height:46px;margin:0 8px 0 0;background:#fff;border:2px solid #dde3ea;border-radius:10px}
+.cabfila .est{width:46px;margin:0 8px 0 0;text-align:center;flex:none}
+.alta .btn.sec{padding:8px 10px;display:inline-flex;align-items:center}
 .cabfila{display:flex;align-items:flex-end;padding:8px 6px 6px 12px;border-bottom:1px solid #dde3ea;font-size:10.5px;color:var(--gris);letter-spacing:-.3px}
 .cabfila .con{flex:1}
-.cabfila span:not(.con){width:52px;margin-left:4px;text-align:center;flex:none;overflow:hidden}
+.cabfila span:not(.con):not(.est){width:52px;margin-left:4px;text-align:center;flex:none;overflow:hidden}
 .mc-op{display:flex;align-items:center;gap:12px;width:100%;border:0;background:#f5f7fa;border-radius:10px;padding:10px 12px;margin-bottom:6px;text-align:left;font-size:15px;color:var(--txt)}
 .mc-op.on{background:#e6effa;outline:2px solid var(--azul2)}
 .mc-op .ico{width:52px;display:flex;justify-content:center;font-size:20px;letter-spacing:-1px;flex:none}
@@ -59,8 +63,6 @@ nav button.on{color:var(--azul);font-weight:600}
 .filtro{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .filtro button{flex:none;border:1px solid #cfd7e2;background:#fff;border-radius:18px;padding:6px 12px;font-size:14px;color:var(--txt)}
 .filtro button.on{background:var(--azul);border-color:var(--azul);color:#fff}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));background:#263241;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;display:none;gap:12px;align-items:center;z-index:20;max-width:92vw}
-#toast button{background:none;border:0;color:#9cc7ff;font-weight:600;font-size:14px}
 details{margin:14px 0}
 details summary{color:var(--gris);font-size:14px;padding:6px 2px;cursor:pointer}
 .mini{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid #eef1f5;gap:6px}
@@ -108,10 +110,6 @@ dialog::backdrop{background:#0006}
 
 <dialog id="dlg"><form method="dialog" id="fdlg"></form></dialog>
 <dialog id="mc"></dialog>
-<div id="toast"></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <pattern id="cuadros" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#fff"/><rect width="2" height="2" fill="#111"/><rect x="2" y="2" width="2" height="2" fill="#111"/></pattern>
-</defs></svg>
 
 <script type="module">
 // ===== Parámetros (ver doc VidaAdulta › Tareas › Parámetros fijos) =====
@@ -147,20 +145,21 @@ const VALORES = {
   imp: ['poco', 'medio', 'mucho'],
   urg: ['poco', 'medio', 'mucho', 'fecha'],
   dur: ['rapida', 'media', 'larga'],
-  est: ['pendiente', 'encurso', 'hecho']
+  est: ['pendiente', 'hecho', 'encurso']   // orden del ciclo de 1 toque [K 26-11]
 };
-// Iconos [K 26-11]: urgencia = flechas (blanca / naranja / roja) o calendario con el día límite; importancia = estrellas
-// de color; duración = personas (corriendo / trabajando / estudiando); estado = banderas (blanca / amarilla / a cuadros).
+// Iconos [K 26-11]: urgencia = 1/2/3 flechas (blanca / naranja / roja) o calendario con el día límite; importancia = 1/2/3
+// estrellas (gris / dorada / roja); duración = personas (corriendo / trabajando / estudiando); estado = bandera blanca
+// pendiente → verde hecho → amarilla en curso → blanca (1 toque, sin match code).
 const COLOR_URG = { poco: '#ffffff', medio: '#f08a00', mucho: '#d32f2f' };
-const flecha = c => `<svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2.5 21 12.5h-5.5V21.5h-7V12.5H3z" fill="${c}" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+const flechas = (n, c) => `<svg viewBox="-1 0 ${11 * n + 1} 24" width="${11 * n + 2}" height="24">${Array.from({ length: n }, (_, i) => `<path transform="translate(${11 * i} 0)" d="M5 2.5 10 12H7.3V21.5H2.7V12H0z" fill="${c}" stroke="#222" stroke-width="1.3" stroke-linejoin="round"/>`).join('')}</svg>`;
 const calIco = (dia, c) => `<svg viewBox="0 0 24 24" width="26" height="26"><rect x="2.5" y="4" width="19" height="17.5" rx="2.5" fill="#fff" stroke="${c}" stroke-width="2"/><path d="M2.5 9.5V6.5a2.5 2.5 0 0 1 2.5-2.5h14a2.5 2.5 0 0 1 2.5 2.5v3z" fill="${c}"/><text x="12" y="19.2" text-anchor="middle" font-size="9.5" font-weight="700" font-family="system-ui,sans-serif" fill="#222">${dia}</text></svg>`;
 const bandera = f => `<svg viewBox="0 0 24 24" width="24" height="24"><line x1="5" y1="2.5" x2="5" y2="22" stroke="#333" stroke-width="2" stroke-linecap="round"/><path d="M6 3.5c4-1.5 7 2 14 .5v9.5c-7 1.5-10-2-14-.5z" fill="${f}" stroke="#333" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 const estrella = (txt, c) => `<span style="color:${c};font-size:19px;letter-spacing:-3px">${txt}</span>`;
 const ICONO = {
-  imp: { poco: estrella('☆', '#8a94a3'), medio: estrella('★', '#e0a000'), mucho: estrella('★★', '#d32f2f') },
-  urg: { poco: flecha(COLOR_URG.poco), medio: flecha(COLOR_URG.medio), mucho: flecha(COLOR_URG.mucho), fecha: calIco('', '#174d8a') },
+  imp: { poco: estrella('★', '#8a94a3'), medio: estrella('★★', '#e0a000'), mucho: estrella('★★★', '#d32f2f') },
+  urg: { poco: flechas(1, COLOR_URG.poco), medio: flechas(2, COLOR_URG.medio), mucho: flechas(3, COLOR_URG.mucho), fecha: calIco('', '#174d8a') },
   dur: { rapida: '🏃💨', media: '🧑‍🔧', larga: '🤓📖' },
-  est: { pendiente: bandera('#ffffff'), encurso: bandera('#ffd400'), hecho: bandera('url(#cuadros)') }
+  est: { pendiente: bandera('#ffffff'), hecho: bandera('#2e9e44'), encurso: bandera('#ffd400') }
 };
 function icono(campo, t) {   // icono de la tarea t (la urgencia por fecha enseña el día y el color de su urgencia efectiva)
   if (campo === 'urg' && t.urg === 'fecha') { const u = urgEf(t); return calIco(t.limite ? Number(t.limite.slice(8)) : '', u === 'poco' ? '#555' : COLOR_URG[u]); }
@@ -236,25 +235,20 @@ function nuevaTarea(lista, concepto) {
   return t;
 }
 function fijar(t, campo, nv, limite) {
-  const antes = { ...t };
   const c = { ...t, [campo]: nv };
   if (campo === 'urg') c.limite = nv === 'fecha' ? (limite || t.limite || limiteDefecto()) : null;
-  if (campo === 'est' && nv === 'hecho' && t.est !== 'hecho' && S.listas[t.lista]?.modo === 'archivar') {
-    c.archivada = true;
-    tostada(`"${t.concepto}" hecho → movido a "Para volver a añadir"`, () => { tocar('tareas', { ...antes }); if (!orden.includes(t.id)) orden.push(t.id); pintar(); });
-  }
   tocar('tareas', c);
-}
-let tTostada = null;
-function tostada(txt, deshacer) {
-  const e = $('#toast'); e.innerHTML = `<span>${esc(txt)}</span>${deshacer ? '<button>Deshacer</button>' : ''}`; e.style.display = 'flex';
-  if (deshacer) e.querySelector('button').onclick = () => { e.style.display = 'none'; deshacer(); };
-  clearTimeout(tTostada); tTostada = setTimeout(() => e.style.display = 'none', 6000);
 }
 function vaciarPapelera() {
   const d = Number(A().vaciado); if (!d) return;
   const lim = Date.now() - d * 864e5;
   vivas().filter(t => t.borrado && (t.actualizado || 0) < lim).forEach(t => tocar('tareas', { ...t, eliminado: true }));
+}
+// Refrescar [K 26-11]: el orden NO cambia al tocar iconos; solo al entrar en la lista o con el botón ↻.
+// En listas "archivar" (Compra súper) las hechas pasan a "Para volver a añadir" en ese momento.
+function reordenar(id) {
+  if (S.listas[id]?.modo === 'archivar') vivas().filter(t => t.lista === id && t.est === 'hecho' && !t.archivada && !t.borrado).forEach(t => tocar('tareas', { ...t, archivada: true }));
+  orden = ordenar(vivas().filter(t => t.lista === id && !t.borrado && !t.archivada)).map(t => t.id);
 }
 
 // ---------- Pantallas ----------
@@ -302,7 +296,7 @@ function pintarListas() {
 
 function abrirLista(id) {
   listaAbierta = id; $('#main').classList.remove('llenar');
-  orden = ordenar(vivas().filter(t => t.lista === id && !t.borrado && !t.archivada)).map(t => t.id);
+  reordenar(id);
   pintarLista();
 }
 function pintarLista() {
@@ -313,10 +307,11 @@ function pintarLista() {
     $('#main').innerHTML = `<div id="vistaLista" data-id="${l.id}">
       <h2><button class="ib" id="bVolver">←</button><span class="t">${esc(l.nombre)}</span>
         <button class="btn sec" id="bModo" style="font-size:12px;padding:6px 8px"></button></h2>
-      <form class="alta" id="fAlta"><input id="iAlta" list="dlArch" placeholder="Nueva tarea…" autocomplete="off"><button class="btn">+</button></form>
+      <form class="alta" id="fAlta"><input id="iAlta" list="dlArch" placeholder="Nueva tarea…" autocomplete="off"><button class="btn">+</button><button type="button" class="btn sec" id="bRefr" title="Refrescar orden"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17.7 2.5v4h-4"/><path d="M6.3 21.5v-4h4"/></svg></button></form>
       <datalist id="dlArch"></datalist>
       <div id="filas"></div></div>`;
     $('#bVolver').onclick = () => { listaAbierta = null; pintar(); };
+    $('#bRefr').onclick = () => { reordenar(listaAbierta); pintarLista(); };
     $('#bModo').onclick = () => { const x = S.listas[listaAbierta]; tocar('listas', { ...x, modo: x.modo === 'archivar' ? 'hechas' : 'archivar' }); pintarLista(); };
     $('#fAlta').onsubmit = ev => {
       ev.preventDefault();
@@ -327,7 +322,7 @@ function pintarLista() {
       $('#iAlta').value = ''; pintarLista();
     };
   }
-  $('#bModo').textContent = l.modo === 'archivar' ? 'Al hacer: archivar' : 'Al hacer: dejar';
+  $('#bModo').textContent = l.modo === 'archivar' ? 'Hechas: archivar al ↻' : 'Hechas: dejar';
   const todas = vivas().filter(t => t.lista === l.id);
   const activas = todas.filter(t => !t.borrado && !t.archivada);
   activas.forEach(t => { if (!orden.includes(t.id)) orden.push(t.id); });
@@ -335,15 +330,19 @@ function pintarLista() {
   const arch = todas.filter(t => t.archivada && !t.borrado).sort((a, b) => a.concepto.localeCompare(b.concepto));
   const pap = todas.filter(t => t.borrado);
   $('#dlArch').innerHTML = arch.map(t => `<option value="${esc(t.concepto)}">`).join('');
-  const cab = `<div class="cabfila"><span class="con"></span><span>Urgencia</span><span>Importancia</span><span>Duración</span><span>Estado</span></div>`;
+  const cab = `<div class="cabfila"><span class="est">Estado</span><span class="con"></span><span>Urgencia</span><span>Importancia</span><span>Duración</span></div>`;
   let h = filas.length ? `<div class="card">${cab}${filas.map(filaHtml).join('')}</div>` : '<div class="vacio">Lista vacía</div>';
-  h += `<div class="leyenda">Toca un icono para elegir su valor · toca el texto para editar la tarea. El orden se recalcula al entrar.</div>`;
+  h += `<div class="leyenda">Bandera: 1 toque cambia el estado · otros iconos: tocar y elegir · texto: editar la tarea · ↻ reordena.</div>`;
   if (arch.length) h += `<details><summary>Para volver a añadir (${arch.length})</summary><div class="card">${arch.map(t =>
     `<div class="mini"><span>${esc(t.concepto)}</span><button class="btn sec" data-rest="${t.id}">Añadir</button></div>`).join('')}</div></details>`;
   if (pap.length) h += `<details><summary>Papelera (${pap.length})</summary><div class="card">${pap.map(t =>
     `<div class="mini"><span>${esc(t.concepto)}</span><button class="btn sec" data-recu="${t.id}">Restaurar</button><button class="btn peligro" data-def="${t.id}">Borrar</button></div>`).join('')}</div></details>`;
   const f = $('#filas'); f.innerHTML = h;
-  f.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => { const [id, c] = b.dataset.rot.split('|'); matchcode(id, c); });
+  f.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => {
+    const [id, c] = b.dataset.rot.split('|'); const t = S.tareas[id];
+    if (c === 'est') { const vs = VALORES.est; fijar(t, 'est', vs[(vs.indexOf(t.est) + 1) % vs.length]); pintarLista(); }
+    else matchcode(id, c);
+  });
   f.querySelectorAll('[data-ed]').forEach(e => e.onclick = () => editar(e.dataset.ed));
   f.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.rest]; tocar('tareas', { ...t, archivada: false, est: 'pendiente', prevista: hoy() }); orden.unshift(t.id); pintarLista(); });
   f.querySelectorAll('[data-recu]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.recu]; tocar('tareas', { ...t, borrado: false }); orden.push(t.id); pintarLista(); });
@@ -353,18 +352,18 @@ function filaHtml(t) {
   const cls = (t.est === 'hecho' ? ' hecho' : '') + (grupo(t) === 0 ? ' top' : '');
   const sub = t.urg === 'fecha' ? `<small>límite ${corta(t.limite)}</small>` : '';
   const chip = c => `<button class="chip" data-rot="${t.id}|${c}" title="${NOMBRE_CAMPO[c]}: ${DESC[c][t[c]][0]}">${icono(c, t)}</button>`;
-  return `<div class="fila${cls}"><div class="con" data-ed="${t.id}">${esc(t.concepto)}${sub}</div>${chip('urg')}${chip('imp')}${chip('dur')}${chip('est')}</div>`;
+  const est = `<button class="chip est" data-rot="${t.id}|est" title="Estado: ${DESC.est[t.est][0]} (toca para cambiar)">${ICONO.est[t.est]}</button>`;
+  return `<div class="fila${cls}">${est}<div class="con" data-ed="${t.id}">${esc(t.concepto)}${sub}</div>${chip('urg')}${chip('imp')}${chip('dur')}</div>`;
 }
 
 // ---------- Match code [K 26-11]: 1.er toque abre las opciones, 2.º toque elige. Fecha límite → 3.er toque en el día. ----------
 function matchcode(id, campo) {
   const d = $('#mc'); const t = S.tareas[id]; if (!t) return;
   const cerrar = () => { d.close(); pintar(); };
-  const archiva = campo === 'est' && S.listas[t.lista]?.modo === 'archivar';
   d.innerHTML = `<h3>${NOMBRE_CAMPO[campo]} · ${esc(t.concepto)}</h3>` + VALORES[campo].map(v => {
     const [tit, sub] = DESC[campo][v];
     const ico = campo === 'urg' && v === 'fecha' ? calIco(t.urg === 'fecha' && t.limite ? Number(t.limite.slice(8)) : '', '#174d8a') : ICONO[campo][v];
-    const extra = campo === 'urg' && v === 'fecha' && t.urg === 'fecha' && t.limite ? ` · ahora ${corta(t.limite)}` : v === 'hecho' && archiva ? ' · en esta lista pasa a "Para volver a añadir"' : '';
+    const extra = campo === 'urg' && v === 'fecha' && t.urg === 'fecha' && t.limite ? ` · ahora ${corta(t.limite)}` : '';
     return `<button class="mc-op${t[campo] === v ? ' on' : ''}" data-v="${v}"><span class="ico">${ico}</span><span>${tit}<small>${sub}${extra}</small></span></button>`;
   }).join('') + `<div class="acciones"><button class="btn sec der" id="mcX">Cerrar</button></div>`;
   d.querySelector('#mcX').onclick = () => d.close();
@@ -418,7 +417,6 @@ function editar(id) {
     if (r === 'ok') {
       const c = { ...t, concepto: fm.concepto.value.trim() || t.concepto, lista: fm.lista.value, urg: fm.urg.value, imp: fm.imp.value, dur: fm.dur.value, est: fm.est.value,
         prevista: fm.prevista.value || null, limite: fm.urg.value === 'fecha' ? (fm.limite.value || limiteDefecto()) : null };
-      if (c.est === 'hecho' && t.est !== 'hecho' && S.listas[c.lista]?.modo === 'archivar') c.archivada = true;
       tocar('tareas', c);
     } else if (r === 'borrar') tocar('tareas', { ...t, borrado: true });
     else if (r === 'archivar') tocar('tareas', { ...t, archivada: true });
