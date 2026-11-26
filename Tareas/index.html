@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c3a6d">
+<title>Tareas · VidaAdulta</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<style>
+:root{--azul:#0c3a6d;--azul2:#174d8a;--fondo:#f3f6fa;--tarjeta:#fff;--txt:#1b2533;--gris:#6b7685;--rojo:#c62828;--verde:#2e7d32;--ambar:#f2b01e}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fondo);color:var(--txt);font:16px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--azul);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
+header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:#ffffff22;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:14px}
+#nube{font-size:13px;opacity:.9}
+#aviso{display:none;background:#fff3cd;color:#6b4e00;padding:8px 12px;font-size:14px}
+main{padding:12px 12px 90px;max-width:720px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #dde3ea;display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:10px 0;font-size:13px;color:var(--gris)}
+nav button b{display:block;font-size:20px;font-weight:normal}
+nav button.on{color:var(--azul);font-weight:600}
+.card{background:var(--tarjeta);border-radius:12px;box-shadow:0 1px 3px #0001;margin-bottom:10px}
+.lista{display:flex;align-items:center;padding:14px 12px;gap:8px}
+.lista .n{flex:1;font-size:17px}
+.lista .c{color:var(--gris);font-size:14px}
+.ib{border:0;background:none;font-size:18px;padding:4px 6px;color:var(--gris)}
+.btn{border:0;border-radius:10px;background:var(--azul);color:#fff;padding:10px 14px;font-size:15px}
+.btn.sec{background:#e4eaf2;color:var(--azul)}
+.btn.peligro{background:#fde7e7;color:var(--rojo)}
+.alta{display:flex;gap:8px;margin-bottom:12px}
+.alta input{flex:1;font-size:16px;padding:10px;border:1px solid #cfd7e2;border-radius:10px}
+.fila{display:flex;align-items:center;padding:8px 6px 8px 12px;border-bottom:1px solid #eef1f5}
+.fila:last-child{border-bottom:0}
+.fila .con{flex:1;min-width:0;padding:4px 0;word-break:break-word}
+.fila .con small{display:block;color:var(--gris);font-size:12px}
+.fila.hecho .con{text-decoration:line-through;color:var(--gris)}
+.fila.top .con{font-weight:600}
+.chip{border:0;background:#eef2f7;border-radius:8px;min-width:38px;height:36px;margin-left:4px;font-size:16px;padding:0 4px;color:var(--txt)}
+.chip.imp{color:#b07a00}
+.chip.est-hecho{background:#e3f3e5;color:var(--verde)}
+.chip.est-encurso{background:#e6effa;color:var(--azul2)}
+.chip.urg-mucho{background:#fde7e7}
+details{margin:14px 0}
+details summary{color:var(--gris);font-size:14px;padding:6px 2px;cursor:pointer}
+.mini{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid #eef1f5;gap:6px}
+.mini span{flex:1}
+.mini button{font-size:13px;padding:6px 8px}
+h2{font-size:17px;margin:4px 0 12px;display:flex;align-items:center;gap:8px}
+h2 .t{flex:1}
+.leyenda{font-size:12px;color:var(--gris);margin:8px 2px}
+dialog{border:0;border-radius:14px;padding:16px;width:min(94vw,460px)}
+dialog::backdrop{background:#0006}
+.campo{margin-bottom:10px}
+.campo label{display:block;font-size:13px;color:var(--gris);margin-bottom:3px}
+.campo input,.campo select{width:100%;font-size:16px;padding:8px;border:1px solid #cfd7e2;border-radius:8px;background:#fff}
+.dos{display:flex;gap:8px}.dos>*{flex:1}
+.acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acciones .der{margin-left:auto}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal .cab{font-size:12px;color:var(--gris);text-align:center;padding:4px 0}
+.cal .dia{background:#fff;border-radius:8px;min-height:52px;padding:3px;font-size:13px;border:2px solid transparent}
+.cal .dia.fuera{opacity:.35}
+.cal .dia.hoy{border-color:var(--azul2)}
+.cal .dia.sel{background:#e6effa}
+.pt{display:inline-block;width:8px;height:8px;border-radius:50%;margin:1px}
+.pt.pendiente{background:var(--azul2)}.pt.retrasada{background:var(--rojo)}.pt.hecha{background:var(--verde)}
+.pt.limite{border-radius:1px}
+.calnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.calnav .t{flex:1;text-align:center;font-weight:600;text-transform:capitalize}
+.sec-aj h3{font-size:15px;margin:18px 0 8px;color:var(--azul)}
+.vacio{color:var(--gris);text-align:center;padding:24px 8px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo">Tareas</h1>
+  <span id="nube"></span>
+  <button id="bEntrar" hidden>Entrar con Google</button>
+</header>
+<div id="aviso"></div>
+<main id="main"></main>
+<nav>
+  <button data-p="listas" class="on"><b>☰</b>Listas</button>
+  <button data-p="cal"><b>📅</b>Calendario</button>
+  <button data-p="ajustes"><b>⚙</b>Ajustes</button>
+</nav>
+
+<dialog id="dlg"><form method="dialog" id="fdlg"></form></dialog>
+
+<script type="module">
+// ===== Parámetros (ver doc VidaAdulta › Tareas › Parámetros fijos) =====
+const CLAVE = 'tareas-v1';                       // localStorage propio; NUNCA usar 'ahorros-ines-v1'
+const SDK = '10.12.2';                           // Firebase JS SDK (CDN gstatic)
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCMnl4CMBpSMVJzC1vBw4kGOPFwDq3y6_M",
+  authDomain: "vidaadulta-388d8.firebaseapp.com",
+  projectId: "vidaadulta-388d8",
+  storageBucket: "vidaadulta-388d8.firebasestorage.app",
+  messagingSenderId: "138424289640",
+  appId: "1:138424289640:web:8ece34477a2c0566602edd"
+};
+const ESPACIO = ['espacios', 'comun'];           // Firestore: espacio compartido Kike + Inés
+const ESPERA_SUBIDA_MS = 800;
+const LISTAS_DEF = [                             // [K 25-11]
+  { id: 'l-subir-zaragoza', nombre: 'Subir de Zaragoza', modo: 'hechas' },
+  { id: 'l-bajar-francia', nombre: 'Bajar de Francia', modo: 'hechas' },
+  { id: 'l-compra-super', nombre: 'Compra súper', modo: 'archivar' }
+];
+const AJ_DEF = {                                 // editables en Ajustes
+  defImp: 'medio', defUrg: 'medio', defDur: 'rapida', defEst: 'pendiente',
+  pi: 3, pu: 2, pr: 1,
+  diasRapida: 1, diasMedia: 3, diasLarga: 7,
+  margenMedio: 7,
+  limiteDef: 'finAnio',
+  vaciado: 0,
+  actualizado: 0
+};
+// ======================================================================
+
+const VALORES = {
+  imp: ['poco', 'medio', 'mucho'],
+  urg: ['poco', 'medio', 'mucho', 'fecha'],
+  dur: ['rapida', 'media', 'larga'],
+  est: ['pendiente', 'encurso', 'hecho']
+};
+const ICONO = {
+  imp: { poco: '☆', medio: '★', mucho: '★★' },
+  urg: { poco: '🐢', medio: '🚶', mucho: '🔥', fecha: '📅' },
+  dur: { rapida: '⚡', media: '⏳', larga: '🧱' },
+  est: { pendiente: '○', encurso: '◐', hecho: '✔' }
+};
+const TEXTO = { poco: 'Poco', medio: 'Medio', mucho: 'Mucho', fecha: 'Fecha', rapida: 'Rápida', media: 'Media', larga: 'Larga', pendiente: 'Pendiente', encurso: 'En curso', hecho: 'Hecho' };
+const NOMBRE_CAMPO = { imp: 'Importancia', urg: 'Urgencia', dur: 'Duración', est: 'Estado' };
+const NIVEL = { poco: 1, medio: 2, mucho: 3 };
+const RAPIDEZ = { rapida: 3, media: 2, larga: 1 };
+
+// ---------- Estado local ----------
+function cargar() {
+  try { const s = JSON.parse(localStorage.getItem(CLAVE)); if (s && s.v === 1) return s; } catch (e) {}
+  return { v: 1, listas: {}, tareas: {}, ajustes: {}, pend: {} };
+}
+const S = cargar();
+S.listas ||= {}; S.tareas ||= {}; S.pend ||= {};
+S.ajustes = Object.assign({}, AJ_DEF, S.ajustes || {});
+LISTAS_DEF.forEach((l, i) => { if (!S.listas[l.id]) S.listas[l.id] = { id: l.id, nombre: l.nombre, modo: l.modo, orden: i, borrado: false, actualizado: 0 }; });
+function guardar() { localStorage.setItem(CLAVE, JSON.stringify(S)); }
+guardar();
+const A = () => S.ajustes;
+
+// ---------- Utilidades ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nid = p => p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function fechaStr(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+const hoy = () => fechaStr(new Date());
+function sumarDias(f, n) { const [y, m, d] = f.split('-').map(Number); return fechaStr(new Date(y, m - 1, d + n)); }
+function dias(a, b) { const p = f => { const [y, m, d] = f.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((p(b) - p(a)) / 864e5); }
+const corta = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) : '';
+function limiteDefecto() {
+  const v = A().limiteDef;
+  if (v === 'd7') return sumarDias(hoy(), 7);
+  if (v === 'd30') return sumarDias(hoy(), 30);
+  return new Date().getFullYear() + '-12-31';
+}
+const diasDur = d => ({ rapida: A().diasRapida, media: A().diasMedia, larga: A().diasLarga }[d] || 1);
+const vivas = () => Object.values(S.tareas).filter(t => !t.eliminado);
+const listasVivas = () => Object.values(S.listas).filter(l => !l.borrado && !l.eliminado).sort((a, b) => (a.orden ?? 99) - (b.orden ?? 99) || a.nombre.localeCompare(b.nombre));
+
+// ---------- Prioridad ----------
+function urgEf(t) {
+  if (t.urg !== 'fecha') return t.urg;
+  const m = dias(hoy(), t.limite || limiteDefecto()) - diasDur(t.dur);
+  return m <= 0 ? 'mucho' : m <= A().margenMedio ? 'medio' : 'poco';
+}
+function grupo(t) { if (t.est === 'hecho') return 2; return urgEf(t) === 'mucho' ? 0 : 1; }
+function puntos(t) { return NIVEL[t.imp] * A().pi + NIVEL[urgEf(t)] * A().pu + RAPIDEZ[t.dur] * A().pr; }
+function ordenar(ts) { return ts.sort((a, b) => grupo(a) - grupo(b) || puntos(b) - puntos(a) || a.concepto.localeCompare(b.concepto)); }
+
+// ---------- Cambios ----------
+let usuario = null;
+function tocar(col, obj) {
+  obj.actualizado = Date.now();
+  obj.quien = usuario?.email || '';
+  if (col === 'meta') S.ajustes = obj; else S[col][obj.id] = obj;
+  S.pend[col + '/' + (col === 'meta' ? 'ajustes' : obj.id)] = 1;
+  guardar(); programarSubida(); pintarNube();
+}
+function nuevaTarea(lista, concepto) {
+  const a = A();
+  const t = { id: nid('t'), concepto, lista, imp: a.defImp, urg: a.defUrg, dur: a.defDur, est: a.defEst, prevista: hoy(), limite: null, archivada: false, borrado: false };
+  if (t.urg === 'fecha') t.limite = limiteDefecto();
+  tocar('tareas', t);
+  return t;
+}
+function rotar(t, campo) {
+  const vs = VALORES[campo]; const nv = vs[(vs.indexOf(t[campo]) + 1) % vs.length];
+  const c = { ...t, [campo]: nv };
+  if (campo === 'urg') c.limite = nv === 'fecha' ? (t.limite || limiteDefecto()) : null;
+  if (campo === 'est' && nv === 'hecho' && S.listas[t.lista]?.modo === 'archivar') c.archivada = true;
+  tocar('tareas', c);
+}
+function vaciarPapelera() {
+  const d = Number(A().vaciado); if (!d) return;
+  const lim = Date.now() - d * 864e5;
+  vivas().filter(t => t.borrado && (t.actualizado || 0) < lim).forEach(t => tocar('tareas', { ...t, eliminado: true }));
+}
+
+// ---------- Pantallas ----------
+let pantalla = 'listas', listaAbierta = null, orden = [], calMes = null, calSel = null;
+function ir(p) {
+  pantalla = p; listaAbierta = null;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  pintar();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => ir(b.dataset.p));
+function pintar() {
+  if (pantalla === 'listas') listaAbierta ? pintarLista() : pintarListas();
+  else if (pantalla === 'cal') pintarCal();
+  else pintarAjustes();
+}
+
+function pintarListas() {
+  $('#titulo').textContent = 'Tareas';
+  const ls = listasVivas();
+  let h = ls.map(l => {
+    const n = vivas().filter(t => t.lista === l.id && !t.borrado && !t.archivada && t.est !== 'hecho').length;
+    return `<div class="card lista" data-id="${l.id}"><span class="n">${esc(l.nombre)}</span><span class="c">${n}</span>
+      <button class="ib" data-ren="${l.id}" title="Renombrar">✏️</button><button class="ib" data-bor="${l.id}" title="Borrar">🗑️</button></div>`;
+  }).join('') || '<div class="vacio">Sin listas</div>';
+  h += `<button class="btn sec" id="bNueva">+ Nueva lista</button>`;
+  $('#main').innerHTML = h;
+  $('#main').querySelectorAll('.lista').forEach(e => e.onclick = ev => {
+    if (ev.target.dataset.ren || ev.target.dataset.bor) return;
+    abrirLista(e.dataset.id);
+  });
+  $('#main').querySelectorAll('[data-ren]').forEach(b => b.onclick = () => {
+    const l = S.listas[b.dataset.ren]; const n = prompt('Nuevo nombre', l.nombre);
+    if (n && n.trim()) { tocar('listas', { ...l, nombre: n.trim() }); pintar(); }
+  });
+  $('#main').querySelectorAll('[data-bor]').forEach(b => b.onclick = () => {
+    const l = S.listas[b.dataset.bor];
+    if (confirm(`¿Borrar la lista "${l.nombre}"? Se puede recuperar desde Ajustes.`)) { tocar('listas', { ...l, borrado: true }); pintar(); }
+  });
+  $('#bNueva').onclick = () => {
+    const n = prompt('Nombre de la lista'); if (!n || !n.trim()) return;
+    tocar('listas', { id: nid('l'), nombre: n.trim(), modo: 'hechas', orden: listasVivas().length, borrado: false }); pintar();
+  };
+}
+
+function abrirLista(id) {
+  listaAbierta = id;
+  orden = ordenar(vivas().filter(t => t.lista === id && !t.borrado && !t.archivada)).map(t => t.id);
+  pintarLista();
+}
+function pintarLista() {
+  const l = S.listas[listaAbierta];
+  if (!l || l.borrado) { listaAbierta = null; return pintarListas(); }
+  $('#titulo').textContent = l.nombre;
+  if (!$('#vistaLista') || $('#vistaLista').dataset.id !== l.id) {
+    $('#main').innerHTML = `<div id="vistaLista" data-id="${l.id}">
+      <h2><button class="ib" id="bVolver">←</button><span class="t">${esc(l.nombre)}</span>
+        <button class="btn sec" id="bModo" style="font-size:12px;padding:6px 8px"></button></h2>
+      <form class="alta" id="fAlta"><input id="iAlta" list="dlArch" placeholder="Nueva tarea…" autocomplete="off"><button class="btn">+</button></form>
+      <datalist id="dlArch"></datalist>
+      <div id="filas"></div></div>`;
+    $('#bVolver').onclick = () => { listaAbierta = null; pintar(); };
+    $('#bModo').onclick = () => { const x = S.listas[listaAbierta]; tocar('listas', { ...x, modo: x.modo === 'archivar' ? 'hechas' : 'archivar' }); pintarLista(); };
+    $('#fAlta').onsubmit = ev => {
+      ev.preventDefault();
+      const txt = $('#iAlta').value.trim(); if (!txt) return;
+      const arch = vivas().find(t => t.lista === listaAbierta && t.archivada && !t.borrado && t.concepto.toLowerCase() === txt.toLowerCase());
+      if (arch) { tocar('tareas', { ...arch, archivada: false, est: 'pendiente', prevista: hoy() }); orden.unshift(arch.id); }
+      else orden.unshift(nuevaTarea(listaAbierta, txt).id);
+      $('#iAlta').value = ''; pintarLista();
+    };
+  }
+  $('#bModo').textContent = l.modo === 'archivar' ? 'Al hacer: archivar' : 'Al hacer: dejar';
+  const todas = vivas().filter(t => t.lista === l.id);
+  const activas = todas.filter(t => !t.borrado && !t.archivada);
+  activas.forEach(t => { if (!orden.includes(t.id)) orden.push(t.id); });
+  const filas = orden.map(id => S.tareas[id]).filter(t => t && !t.eliminado && !t.borrado && !t.archivada && t.lista === l.id);
+  const arch = todas.filter(t => t.archivada && !t.borrado).sort((a, b) => a.concepto.localeCompare(b.concepto));
+  const pap = todas.filter(t => t.borrado);
+  $('#dlArch').innerHTML = arch.map(t => `<option value="${esc(t.concepto)}">`).join('');
+  let h = filas.length ? `<div class="card">${filas.map(filaHtml).join('')}</div>` : '<div class="vacio">Lista vacía</div>';
+  h += `<div class="leyenda">Toca un icono para cambiarlo · toca el texto para editar. Orden: se recalcula al entrar.</div>`;
+  if (arch.length) h += `<details><summary>Para volver a añadir (${arch.length})</summary><div class="card">${arch.map(t =>
+    `<div class="mini"><span>${esc(t.concepto)}</span><button class="btn sec" data-rest="${t.id}">Añadir</button></div>`).join('')}</div></details>`;
+  if (pap.length) h += `<details><summary>Papelera (${pap.length})</summary><div class="card">${pap.map(t =>
+    `<div class="mini"><span>${esc(t.concepto)}</span><button class="btn sec" data-recu="${t.id}">Restaurar</button><button class="btn peligro" data-def="${t.id}">Borrar</button></div>`).join('')}</div></details>`;
+  const f = $('#filas'); f.innerHTML = h;
+  f.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => { const [id, c] = b.dataset.rot.split('|'); rotar(S.tareas[id], c); pintarLista(); });
+  f.querySelectorAll('[data-ed]').forEach(e => e.onclick = () => editar(e.dataset.ed));
+  f.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.rest]; tocar('tareas', { ...t, archivada: false, est: 'pendiente', prevista: hoy() }); orden.unshift(t.id); pintarLista(); });
+  f.querySelectorAll('[data-recu]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.recu]; tocar('tareas', { ...t, borrado: false }); orden.push(t.id); pintarLista(); });
+  f.querySelectorAll('[data-def]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.def]; if (confirm(`¿Borrar "${t.concepto}" definitivamente?`)) { tocar('tareas', { ...t, eliminado: true }); pintarLista(); } });
+}
+function filaHtml(t) {
+  const cls = (t.est === 'hecho' ? ' hecho' : '') + (grupo(t) === 0 ? ' top' : '');
+  const sub = t.urg === 'fecha' ? `<small>límite ${corta(t.limite)}</small>` : '';
+  const chip = c => `<button class="chip ${c}${c === 'est' ? ' est-' + t.est : ''}${c === 'urg' && urgEf(t) === 'mucho' ? ' urg-mucho' : ''}" data-rot="${t.id}|${c}" title="${NOMBRE_CAMPO[c]}: ${TEXTO[t[c]]}">${ICONO[c][t[c]]}</button>`;
+  return `<div class="fila${cls}"><div class="con" data-ed="${t.id}">${esc(t.concepto)}${sub}</div>${chip('urg')}${chip('imp')}${chip('dur')}${chip('est')}</div>`;
+}
+
+function opciones(campo, v) { return VALORES[campo].map(x => `<option value="${x}"${x === v ? ' selected' : ''}>${ICONO[campo][x]} ${TEXTO[x]}</option>`).join(''); }
+function editar(id) {
+  const t = S.tareas[id]; const d = $('#dlg');
+  $('#fdlg').innerHTML = `
+    <div class="campo"><label>Concepto</label><input name="concepto" value="${esc(t.concepto)}" required></div>
+    <div class="campo"><label>Lista</label><select name="lista">${listasVivas().map(l => `<option value="${l.id}"${l.id === t.lista ? ' selected' : ''}>${esc(l.nombre)}</option>`).join('')}</select></div>
+    <div class="dos"><div class="campo"><label>Urgencia</label><select name="urg">${opciones('urg', t.urg)}</select></div>
+      <div class="campo"><label>Importancia</label><select name="imp">${opciones('imp', t.imp)}</select></div></div>
+    <div class="dos"><div class="campo"><label>Duración</label><select name="dur">${opciones('dur', t.dur)}</select></div>
+      <div class="campo"><label>Estado</label><select name="est">${opciones('est', t.est)}</select></div></div>
+    <div class="dos"><div class="campo"><label>Prevista</label><input type="date" name="prevista" value="${t.prevista || ''}"></div>
+      <div class="campo"><label>Límite (urgencia fecha)</label><input type="date" name="limite" value="${t.limite || ''}"></div></div>
+    <div class="acciones"><button class="btn peligro" value="borrar">Papelera</button><button class="btn sec" value="archivar">Archivar</button>
+      <button class="btn sec der" value="cancelar" formnovalidate>Cerrar</button><button class="btn" value="ok">Guardar</button></div>`;
+  const fm = $('#fdlg');
+  const sync = () => { const f = fm.limite; f.disabled = fm.urg.value !== 'fecha'; if (!f.disabled && !f.value) f.value = limiteDefecto(); };
+  fm.urg.onchange = sync; sync();
+  d.onclose = () => {
+    const r = d.returnValue;
+    if (r === 'ok') {
+      const c = { ...t, concepto: fm.concepto.value.trim() || t.concepto, lista: fm.lista.value, urg: fm.urg.value, imp: fm.imp.value, dur: fm.dur.value, est: fm.est.value,
+        prevista: fm.prevista.value || null, limite: fm.urg.value === 'fecha' ? (fm.limite.value || limiteDefecto()) : null };
+      if (c.est === 'hecho' && t.est !== 'hecho' && S.listas[c.lista]?.modo === 'archivar') c.archivada = true;
+      tocar('tareas', c);
+    } else if (r === 'borrar') tocar('tareas', { ...t, borrado: true });
+    else if (r === 'archivar') tocar('tareas', { ...t, archivada: true });
+    pintar();
+  };
+  d.returnValue = ''; d.showModal();
+}
+
+function pintarCal() {
+  $('#titulo').textContent = 'Calendario';
+  const h0 = hoy();
+  if (!calMes) calMes = h0.slice(0, 7);
+  const [y, m] = calMes.split('-').map(Number);
+  const marcas = {};
+  vivas().filter(t => !t.borrado && !t.archivada && S.listas[t.lista] && !S.listas[t.lista].borrado).forEach(t => {
+    const add = (f, tipo) => { if (!f) return; const st = t.est === 'hecho' ? 'hecha' : f < h0 ? 'retrasada' : 'pendiente'; (marcas[f] ||= []).push({ t, tipo, st }); };
+    add(t.prevista, 'prevista'); if (t.urg === 'fecha') add(t.limite, 'limite');
+  });
+  const ini = new Date(y, m - 1, 1); const desf = (ini.getDay() + 6) % 7;
+  let h = `<div class="calnav"><button class="btn sec" id="cAnt">‹</button><span class="t">${ini.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</span><button class="btn sec" id="cSig">›</button></div><div class="cal">`;
+  h += ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<div class="cab">${d}</div>`).join('');
+  for (let i = 0; i < 42; i++) {
+    const f = fechaStr(new Date(y, m - 1, 1 - desf + i));
+    const mk = marcas[f] || [];
+    h += `<div class="dia${f.slice(0, 7) !== calMes ? ' fuera' : ''}${f === h0 ? ' hoy' : ''}${f === calSel ? ' sel' : ''}" data-f="${f}">${Number(f.slice(8))}<br>${mk.slice(0, 6).map(x => `<span class="pt ${x.st}${x.tipo === 'limite' ? ' limite' : ''}"></span>`).join('')}${mk.length > 6 ? '…' : ''}</div>`;
+  }
+  h += `</div><div class="leyenda">● prevista · ■ límite — <span style="color:var(--azul2)">pendiente</span>, <span style="color:var(--rojo)">retrasada</span>, <span style="color:var(--verde)">hecha</span></div>`;
+  if (calSel) {
+    const mk = marcas[calSel] || [];
+    h += `<h2><span class="t">${new Date(calSel + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</span></h2>`;
+    h += mk.length ? `<div class="card">${mk.map(x => `<div class="mini" data-ed="${x.t.id}"><span>${esc(x.t.concepto)}<br><small style="color:var(--gris)">${esc(S.listas[x.t.lista]?.nombre)} · ${x.tipo}</small></span><span class="pt ${x.st}" style="flex:none"></span> <small>${x.st}</small></div>`).join('')}</div>` : '<div class="vacio">Nada este día</div>';
+  }
+  $('#main').innerHTML = h;
+  const mover = n => { const d = new Date(y, m - 1 + n, 1); calMes = fechaStr(d).slice(0, 7); pintarCal(); };
+  $('#cAnt').onclick = () => mover(-1); $('#cSig').onclick = () => mover(1);
+  $('#main').querySelectorAll('.dia').forEach(e => e.onclick = () => { calSel = e.dataset.f; pintarCal(); });
+  $('#main').querySelectorAll('[data-ed]').forEach(e => e.onclick = () => editar(e.dataset.ed));
+}
+
+function pintarAjustes() {
+  $('#titulo').textContent = 'Ajustes';
+  const a = A();
+  const sel = (k, campo) => `<div class="campo"><label>${NOMBRE_CAMPO[campo]}</label><select data-k="${k}">${opciones(campo, a[k])}</select></div>`;
+  const num = (k, l) => `<div class="campo"><label>${l}</label><input type="number" min="0" step="1" data-k="${k}" value="${a[k]}"></div>`;
+  const borradas = Object.values(S.listas).filter(l => l.borrado && !l.eliminado);
+  $('#main').innerHTML = `<div class="sec-aj">
+    <h3>Cuenta</h3><div id="ajCuenta"></div>
+    <h3>Valores por defecto de una tarea nueva</h3>
+    <div class="dos">${sel('defUrg', 'urg')}${sel('defImp', 'imp')}</div><div class="dos">${sel('defDur', 'dur')}${sel('defEst', 'est')}</div>
+    <div class="campo"><label>Límite por defecto (urgencia fecha)</label><select data-k="limiteDef">
+      ${[['finAnio', '31-12 del año en curso'], ['d7', 'Hoy + 7 días'], ['d30', 'Hoy + 30 días']].map(([v, t]) => `<option value="${v}"${a.limiteDef === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+    <h3>Prioridad</h3>
+    <div class="dos">${num('pi', 'Peso importancia')}${num('pu', 'Peso urgencia')}${num('pr', 'Peso rapidez')}</div>
+    <div class="dos">${num('diasRapida', 'Días rápida')}${num('diasMedia', 'Días media')}${num('diasLarga', 'Días larga')}</div>
+    ${num('margenMedio', 'Urgencia fecha: margen (días) hasta el que cuenta como medio')}
+    <div class="leyenda">Margen = días hasta el límite − días de la duración. ≤ 0 → urgencia mucho (arriba del todo).</div>
+    <h3>Papelera</h3>
+    <div class="campo"><label>Vaciado automático</label><select data-k="vaciado">
+      ${[[0, 'Nunca'], [30, 'Tras 30 días'], [90, 'Tras 90 días']].map(([v, t]) => `<option value="${v}"${Number(a.vaciado) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+    ${borradas.length ? `<h3>Listas borradas</h3><div class="card">${borradas.map(l => `<div class="mini"><span>${esc(l.nombre)}</span><button class="btn sec" data-rl="${l.id}">Restaurar</button></div>`).join('')}</div>` : ''}
+    <div class="leyenda">Ajustes compartidos con todos los usuarios de la lista.</div></div>`;
+  $('#main').querySelectorAll('[data-k]').forEach(e => e.onchange = () => {
+    const k = e.dataset.k; let v = e.value;
+    if (e.type === 'number' || k === 'vaciado') { v = Number(v); if (!isFinite(v) || v < 0) v = AJ_DEF[k]; }
+    tocar('meta', { ...A(), [k]: v }); if (k === 'vaciado') vaciarPapelera();
+  });
+  $('#main').querySelectorAll('[data-rl]').forEach(b => b.onclick = () => { tocar('listas', { ...S.listas[b.dataset.rl], borrado: false }); pintar(); });
+  pintarCuentaAjustes();
+}
+
+// ---------- Nube (Firebase) ----------
+let fb = null, estadoNube = 'cargando', errorNube = '', primera = {}, temporizador = null;
+const enVuelo = new Set();
+function aviso(t) { const a = $('#aviso'); a.textContent = t; a.style.display = t ? 'block' : 'none'; }
+function pintarNube() {
+  const n = Object.keys(S.pend).length;
+  $('#bEntrar').hidden = !(fb && !usuario);
+  $('#nube').textContent = !fb ? (estadoNube === 'error' ? '⚠ sin nube' : '…') : !usuario ? '' : errorNube ? '⚠' : n ? `☁ ↑${n}` : '☁ ✓';
+  aviso(errorNube || (fb && !usuario ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google para compartirlos y sincronizarlos.' : ''));
+  if (pantalla === 'ajustes') pintarCuentaAjustes();
+}
+function pintarCuentaAjustes() {
+  const c = $('#ajCuenta'); if (!c) return;
+  c.innerHTML = usuario ? `<div class="mini card"><span>${esc(usuario.email)}</span><button class="btn sec" id="bSalir">Salir</button></div>`
+    : fb ? `<button class="btn" id="bEntrar2">Entrar con Google</button>` : '<div class="leyenda">Firebase no disponible (sin conexión).</div>';
+  if ($('#bSalir')) $('#bSalir').onclick = () => fb.au.signOut(fb.auth);
+  if ($('#bEntrar2')) $('#bEntrar2').onclick = entrar;
+}
+function entrar() {
+  fb.au.signInWithPopup(fb.auth, new fb.au.GoogleAuthProvider())
+    .catch(e => { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('No se pudo entrar: ' + (e.code || e.message)); });
+}
+$('#bEntrar').onclick = entrar;
+
+const ref = (col, id) => col === 'meta' ? fb.fs.doc(fb.db, ...ESPACIO, 'meta', 'ajustes') : fb.fs.doc(fb.db, ...ESPACIO, col, id);
+const limpio = o => JSON.parse(JSON.stringify(o));
+function fallo(e) {
+  errorNube = e?.code === 'permission-denied'
+    ? 'Sin acceso a la nube: esta cuenta no está en la lista blanca o las reglas de Firestore no están publicadas. Los cambios se guardan en este navegador.'
+    : 'Error de nube: ' + (e?.code || e?.message || e);
+  pintarNube();
+}
+function programarSubida() { if (!usuario) return; clearTimeout(temporizador); temporizador = setTimeout(subir, ESPERA_SUBIDA_MS); }
+function subir() {
+  if (!usuario || !fb) return;
+  Object.keys(S.pend).forEach(k => {
+    const [col, id] = k.split('/');
+    const obj = col === 'meta' ? S.ajustes : S[col]?.[id];
+    if (!obj) { delete S.pend[k]; return; }
+    const enviado = obj.actualizado, marca = k + '@' + enviado;
+    if (enVuelo.has(marca)) return;
+    enVuelo.add(marca);
+    fb.fs.setDoc(ref(col, id), limpio(obj)).then(() => {
+      enVuelo.delete(marca);
+      const ahora = col === 'meta' ? S.ajustes : S[col][id];
+      if (ahora && ahora.actualizado === enviado) { delete S.pend[k]; guardar(); }
+      errorNube = ''; pintarNube();
+    }).catch(e => { enVuelo.delete(marca); fallo(e); });
+  });
+  guardar();
+}
+function aplicar(col, id, r) {
+  const l = col === 'meta' ? S.ajustes : S[col][id];
+  const ra = r.actualizado || 0, la = l ? (l.actualizado || 0) : -1;
+  if (ra > la) {
+    if (col === 'meta') S.ajustes = Object.assign({}, AJ_DEF, r); else S[col][id] = r;
+    delete S.pend[col + '/' + id]; return true;
+  }
+  if (la > ra) S.pend[col + '/' + id] = 1;
+  return false;
+}
+let desuscribir = [];
+function conectar() {
+  primera = {}; errorNube = '';
+  // Lo hecho sin cuenta (o en otra sesión) se sube y se fusiona por id; nunca se pisa lo local con una nube vacía.
+  ['listas', 'tareas'].forEach(col => {
+    desuscribir.push(fb.fs.onSnapshot(fb.fs.collection(fb.db, ...ESPACIO, col), snap => {
+      let cambio = false; const vistos = new Set();
+      snap.forEach(d => { vistos.add(d.id); if (aplicar(col, d.id, d.data())) cambio = true; });
+      if (!primera[col]) { primera[col] = true; Object.keys(S[col]).forEach(id => { if (!vistos.has(id)) S.pend[col + '/' + id] = 1; }); }
+      errorNube = ''; guardar(); if (cambio) repintarSuave(); pintarNube(); subir();
+    }, fallo));
+  });
+  desuscribir.push(fb.fs.onSnapshot(ref('meta'), d => {
+    let cambio = false;
+    if (d.exists()) cambio = aplicar('meta', 'ajustes', d.data()); else S.pend['meta/ajustes'] = 1;
+    guardar(); if (cambio) { vaciarPapelera(); repintarSuave(); } pintarNube(); subir();
+  }, fallo));
+}
+function desconectar() { desuscribir.forEach(f => f()); desuscribir = []; errorNube = ''; }
+function repintarSuave() {
+  const act = document.activeElement;
+  if ($('#dlg').open || (act && act.tagName === 'INPUT' && act.id !== 'iAlta')) return;
+  pintar();
+}
+async function iniciarFirebase() {
+  try {
+    const base = `https://www.gstatic.com/firebasejs/${SDK}/`;
+    const [app, au, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+    const a = app.initializeApp(FIREBASE_CONFIG);
+    fb = { au, fs, auth: au.getAuth(a), db: fs.getFirestore(a) };
+    au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u) conectar(); pintarNube(); });
+  } catch (e) { estadoNube = 'error'; console.error(e); }
+  pintarNube();
+}
+
+vaciarPapelera();
+pintar(); pintarNube();
+iniciarFirebase();
+</script>
+</body>
+</html>
