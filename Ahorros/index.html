@@ -67,7 +67,9 @@
   ul.movs li{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid var(--line)}
   .dot{width:40px;height:40px;border:0;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex:none;padding:0}
   .dot.in{background:var(--green-bg)} .dot.out{background:var(--red-bg)}
-  .mc{flex:1;min-width:0}
+  .mc{flex:1;min-width:0;cursor:pointer}
+  .movs li.editing{background:#efedff;border-radius:10px}
+  #cancelEdit[hidden]{display:none}
   .mc .c{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mc .d{font-size:.75rem;color:var(--muted)}
   .ma{font-weight:700}
@@ -182,6 +184,7 @@
       <label for="fecha">Fecha</label>
       <input id="fecha" type="date">
       <button class="btn" id="add">Añadir</button>
+      <button class="btn sec" id="cancelEdit" hidden>Cancelar edición</button>
     </section>
 
     <section class="card">
@@ -196,7 +199,7 @@
         <div class="stat"><div class="v" id="wbal">0 €</div><div class="l" id="wbalLbl">Ahorro</div></div>
       </div>
       <ul class="movs" id="movs"></ul>
-      <p class="small" id="emohint" hidden>Toca un emoticono para cambiarlo. Se cambia en todos los movimientos con ese concepto.</p>
+      <p class="small" id="emohint" hidden>Toca un movimiento para editarlo. Toca un emoticono para cambiarlo: se cambia en todos los movimientos con ese concepto.</p>
     </section>
   </div>
 
@@ -594,6 +597,7 @@
   let tipo = 'gasto';
   let curMon = thisMon();
   let curMes = thisMes();
+  let editId = null;   // id del movimiento que se está editando (null = añadir)
   let formChoice;   // undefined = automático; null = volver a automático; texto = elegido
   let histMode = 'semana';
   let calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -625,6 +629,28 @@
     document.querySelectorAll('.seg [data-tipo]').forEach(x => x.classList.toggle('on', x===b));
     updateFormEmoji();
   });
+  function setTipo(t){
+    tipo = t;
+    document.querySelectorAll('.seg [data-tipo]').forEach(x => x.classList.toggle('on', x.dataset.tipo===t));
+  }
+  function startEdit(m){
+    if(m.origen==='tricount'){ toast('Viene de Tricount: cámbialo allí y sincroniza'); return; }
+    editId = m.id; formChoice = undefined;
+    setTipo(m.tipo);
+    $('#importe').value = String(m.importe).replace('.', ',');
+    $('#concepto').value = m.concepto;
+    $('#fecha').value = m.fecha;
+    $('#add').textContent = 'Guardar cambios'; $('#cancelEdit').hidden = false;
+    updateFormEmoji(); showTab('inicio'); render();
+    $('#importe').focus();
+  }
+  function stopEdit(){
+    editId = null; formChoice = undefined;
+    $('#importe').value=''; $('#concepto').value=''; $('#fecha').value = todayIso();
+    $('#add').textContent = 'Añadir'; $('#cancelEdit').hidden = true;
+    updateFormEmoji();
+  }
+  $('#cancelEdit').onclick = () => { stopEdit(); render(); };
   $('#add').onclick = () => {
     const imp = num($('#importe').value);
     if(!(imp>0)){ toast('Pon una cantidad'); $('#importe').focus(); return; }
@@ -633,14 +659,15 @@
     const k = norm(concepto);
     if(k && formChoice!==undefined){ if(formChoice===null) delete data.emojis[k]; else data.emojis[k] = formChoice; }
     formChoice = undefined;
-    data.movs.push({id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), fecha, tipo, importe: Math.round(imp*100)/100, concepto});
+    const editando = editId && data.movs.find(x => x.id===editId);
+    if(editando) Object.assign(editando, {fecha, tipo, importe: Math.round(imp*100)/100, concepto});
+    else data.movs.push({id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), fecha, tipo, importe: Math.round(imp*100)/100, concepto});
     save();
-    $('#importe').value=''; $('#concepto').value='';
-    updateFormEmoji();
+    stopEdit();
     curMon = monday(parse(fecha)); curMes = firstOfMonth(parse(fecha));
     render();
     toast(fecha < (mensual() ? data.inicio.slice(0,7) : data.inicio) ? 'Apuntado (es anterior a la fecha desde la que cuentas el ahorro)'
-      : tipo==='gasto' ? 'Gasto apuntado' : 'Dinero extra apuntado');
+      : editando ? 'Cambios guardados' : tipo==='gasto' ? 'Gasto apuntado' : 'Dinero extra apuntado');
   };
   $('#prev').onclick = () => { if(mensual()) curMes = addMonths(curMes,-1); else curMon = addDays(curMon,-7); render(); };
   $('#next').onclick = () => { if(mensual()) curMes = addMonths(curMes,1); else curMon = addDays(curMon,7); render(); };
@@ -694,10 +721,13 @@
       save(); render(); updateFormEmoji();
       toast(e===null ? 'Vuelve al automático' : 'Cambiado en todos los "'+m.concepto+'"');
     });
+    if(m.id===editId) li.classList.add('editing');
+    li.querySelector('.mc').onclick = () => startEdit(m);
     const del = li.querySelector('.del');
     del.onclick = () => {
       if(!del.classList.contains('sure')){ del.classList.add('sure'); del.textContent='¿Borrar?';
         setTimeout(()=>{ del.classList.remove('sure'); del.textContent='✕'; },3000); return; }
+      if(m.id===editId) stopEdit();
       data.movs = data.movs.filter(x=>x.id!==m.id); save(); render(); toast('Borrado');
     };
     return li;
