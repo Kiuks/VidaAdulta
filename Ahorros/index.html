@@ -29,6 +29,8 @@
   .prog.over i{background:#ffb3b8}
   .acc{display:flex;justify-content:space-between;font-size:.85rem;opacity:.95;gap:10px}
   .acc b{font-size:1rem}
+  #avisoNube{background:#fff3cd;color:#6b4e00;padding:8px 12px;font-size:.85rem;line-height:1.35;cursor:pointer}
+  #avisoNube[hidden]{display:none}
   /* cabecera: negativo en el mismo rojo que los gastos; positivo sigue en blanco */
   header .neg{color:var(--red)}
   main{max-width:560px;margin:-50px auto 0;padding:0 14px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
@@ -142,6 +144,7 @@
 </style>
 </head>
 <body>
+<div id="avisoNube" hidden></div>
 <header>
   <div class="htop">
     <div class="htxt">
@@ -1155,10 +1158,11 @@
         if(ajustes) b.set(fs.doc(db,'usuarios',uid,'meta','ajustes'), ajustes);
         await b.commit();
       },
-      listen(uid, cb){
+      listen(uid, cb, err){
         const {fs} = M;
-        const u1 = fs.onSnapshot(fs.collection(db,'usuarios',uid,'movs'), s => cb({movs: plano(s)}));
-        const u2 = fs.onSnapshot(fs.doc(db,'usuarios',uid,'meta','ajustes'), d => cb({ajustes: d.exists() ? d.data() : null}));
+        const R = typeof ROOT==='string' ? ROOT : 'usuarios';
+        const u1 = fs.onSnapshot(fs.collection(db,R,uid,'movs'), s => cb({movs: plano(s)}), err);
+        const u2 = fs.onSnapshot(fs.doc(db,R,uid,'meta','ajustes'), d => cb({ajustes: d.exists() ? d.data() : null}), err);
         return () => { u1(); u2(); };
       }
     };
@@ -1173,8 +1177,25 @@
     saldoInicial: d.saldoInicial||0, emojis: d.emojis||{}, periodo: d.periodo, presupuestoMes: d.presupuestoMes ?? null});
   const firmaAj = a => JSON.stringify([a.presupuesto ?? null, a.inicio, a.saldoInicial||0, Object.keys(a.emojis||{}).sort().map(k => k+'='+a.emojis[k]), a.periodo, a.presupuestoMes ?? null]);
 
-  let nubeUser = null, nubeUnsub = null, cola = Promise.resolve(), pushT = null;
-  const enCola = fn => (cola = cola.then(fn).catch(e => { console.warn('nube', e); nubeEstado('Sin conexión con la nube; se reintentará.'); }));
+  let nubeUser = null, nubeUnsub = null, cola = Promise.resolve(), pushT = null, nubeError = '', nubeListo = false;
+  const SIN_ACCESO = 'Sin acceso a la nube: esta cuenta no está en la lista blanca o las reglas de Firestore no están publicadas. Los cambios se guardan en este navegador.';
+  // Aviso arriba (mismos textos que Tareas): sin cuenta, sin acceso, otra cuenta, error de red
+  function avisoNube(){
+    const a = $('#avisoNube'); if(!a) return;
+    const t = nubeError || (nubeListo && !nubeUser && nube() ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google (Ajustes) para sincronizarlos.' : '');
+    a.textContent = t; a.hidden = !t;
+  }
+  function nubeFallo(e){
+    console.warn('nube', e);
+    const sinPermiso = /permission/i.test(e && (e.code||e.message) || '');
+    const quien = nubeUser && nubeUser.email ? 'la cuenta '+nubeUser.email : 'esta cuenta';
+    nubeError = sinPermiso ? SIN_ACCESO.replace('esta cuenta', quien) : 'Sin conexión con la nube; se reintentará.';
+    if(sinPermiso){ const c = nubeCfg(); if(c.uid && !nubeOk(c)){ nubeGuardarCfg({}); } }   // cuenta que nunca llegó a sincronizar: no se queda ligada
+    nubeEstado(nubeError);
+  }
+  // ¿Esta cuenta llegó a sincronizar alguna vez en este navegador? (c.ok, o ya hay movimientos o ajustes sincronizados)
+  const nubeOk = c => !!(c.ok || Object.keys(c.sync||{}).length || c.aj!==undefined);
+  const enCola = fn => (cola = cola.then(fn).catch(nubeFallo));
 
   // Copia local antes de la primera sincronización (en este navegador y, si se puede, descargada).
   function copiaPrevia(descargar){
@@ -1241,32 +1262,37 @@
     if(!ops.length) return;
     for(let i=0; i<ops.length; i+=400) await nube().write(nubeUser.uid, ops.slice(i, i+400));
     const c2 = nubeCfg(); Object.assign(c2.sync || (c2.sync = {}), nuevoS); if(fl!==c.aj) c2.aj = fl; nubeGuardarCfg(c2);
-    nubeEstado();
+    nubeError = ''; nubeEstado();
   }
   function nubePush(){ if(!nubeUser) return; clearTimeout(pushT); pushT = setTimeout(() => enCola(subir), 800); }
 
   function nubeEstado(msg){
-    const c = nubeCfg();
+    const c = nubeCfg(); avisoNube();
     $('#nubeLogin').hidden = !!nubeUser; $('#nubeLogout').hidden = !nubeUser;
-    if(msg) $('#nubeInfo').textContent = msg;
+    if(msg) $('#nubeInfo').textContent = (nubeUser && nubeUser.email ? 'Cuenta: '+nubeUser.email+'. ' : '') + msg;
     else if(nubeUser) $('#nubeInfo').textContent = `Sincronizado con ${nubeUser.email||'tu cuenta'}. Lo que apuntes aquí aparece en tus otros dispositivos.`;
   }
 
   async function nubeArrancar(user){
+    nubeListo = true; nubeError = '';
     if(!user){ nubeUser = null; if(nubeUnsub){ nubeUnsub(); nubeUnsub = null; } nubeEstado(); return; }
     const c = nubeCfg();
+    if(c.uid && c.uid!==user.uid && !nubeOk(c)){ nubeGuardarCfg({}); return nubeArrancar(user); }   // la otra cuenta nunca sincronizó: se libera
     if(c.uid && c.uid!==user.uid){
+      nubeError = `Este navegador ya está ligado a otra cuenta (${c.email||'otra'}). Para no mezclar datos no sincronizo: cierra sesión y entra con esa cuenta.`;
       nubeEstado(`Este navegador ya está ligado a otra cuenta (${c.email||'otra'}). Para no mezclar datos no sincronizo: cierra sesión y entra con esa cuenta.`);
       $('#nubeLogout').hidden = false; $('#nubeLogin').hidden = true; return;
     }
     if(!c.uid){ copiaPrevia(false); Object.assign(c, {uid:user.uid, email:user.email, desde:Date.now(), sync:{}}); delete c.aj; nubeGuardarCfg(c); }
     nubeUser = user; nubeEstado('Sincronizando…');
-    await enCola(async () => { aplicarNube(await nube().fetchAll(user.uid)); await subir(); });
+    await enCola(async () => { aplicarNube(await nube().fetchAll(user.uid)); const c2 = nubeCfg(); c2.ok = true; nubeGuardarCfg(c2); nubeError = ''; await subir(); });
+    if(nubeError) return;
     if(nubeUnsub) nubeUnsub();
-    nubeUnsub = nube().listen(user.uid, r => enCola(async () => { aplicarNube(r); await subir(); }));
+    nubeUnsub = nube().listen(user.uid, r => enCola(async () => { aplicarNube(r); await subir(); }), nubeFallo);
     nubeEstado();
   }
 
+  $('#avisoNube').onclick = () => showTab('ajustes');
   $('#nubeLogin').onclick = async () => {
     const n = nube(); if(!n){ toast('La sincronización aún no está configurada'); return; }
     if(!nubeCfg().uid) copiaPrevia(true);   // copia descargada antes de la primera subida
