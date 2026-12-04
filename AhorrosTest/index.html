@@ -1436,11 +1436,15 @@
       const ra = remoto.ajustes, la = ajustesDe(data), fl = firmaAj(la);
       const emojisUnion = Object.assign({}, ra.emojis||{}, data.emojis);
       if(c.aj===undefined){
-        // primera vez: el punto de partida más antiguo manda (como Recuperar copia); emoticonos, unión
-        if(ra.inicio && ra.inicio < data.inicio){ data.inicio = ra.inicio; data.saldoInicial = ra.saldoInicial||0;
-          if(typeof ra.presupuesto==='number') data.presupuesto = ra.presupuesto; }
-        if(typeof data.presupuesto!=='number' && typeof ra.presupuesto==='number') data.presupuesto = ra.presupuesto;
-        if(!data.pareja && ra.pareja){ data.pareja = ra.pareja; data.parejaNombre = ra.parejaNombre||''; }
+        // primera vez en este navegador: si la nube ya tiene ajustes (de otro dispositivo), MANDA LA NUBE en todo;
+        // lo local solo rellena lo que la nube no tenga. Emoticonos: unión. (Antes solo cogía el inicio más antiguo
+        // y no traía periodo / presupuesto mensual / saldo → fallo [K 04-12].)
+        const has = v => v!==undefined && v!==null && v!=='';
+        if(has(ra.inicio)){ data.inicio = ra.inicio; data.saldoInicial = ra.saldoInicial||0; }
+        if(typeof ra.presupuesto==='number') data.presupuesto = ra.presupuesto;
+        if(typeof ra.presupuestoMes==='number') data.presupuestoMes = ra.presupuestoMes;
+        if(ra.periodo==='mes' || ra.periodo==='semana') data.periodo = ra.periodo;
+        if(has(ra.pareja)){ data.pareja = ra.pareja; data.parejaNombre = ra.parejaNombre||''; }
         data.emojis = emojisUnion; c.aj = firmaAj(ra); cambia = true;
       } else if(fl===c.aj){   // sin cambios pendientes aquí: manda la nube
         Object.assign(data, {presupuesto: ra.presupuesto, inicio: ra.inicio, saldoInicial: ra.saldoInicial||0, emojis: ra.emojis||{},
