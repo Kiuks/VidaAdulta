@@ -31,6 +31,7 @@
   .acc b{font-size:1rem}
   #avisoNube{background:#fff3cd;color:#6b4e00;padding:8px 12px;font-size:.85rem;line-height:1.35;cursor:pointer}
   #avisoNube[hidden]{display:none}
+  [hidden]{display:none!important}
   /* cabecera: negativo en el mismo rojo que los gastos; positivo sigue en blanco */
   header .neg{color:var(--red)}
   main{max-width:560px;margin:-50px auto 0;padding:0 14px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
@@ -337,6 +338,8 @@
       <p class="small" id="nubeInfo">Entra con tu cuenta de Google y tus datos se guardan en tu cuenta: los verás igual en el móvil y en el ordenador, y no se pierden si cambias de móvil.</p>
       <button class="btn" id="nubeLogin">Entrar con Google</button>
       <button class="btn sec" id="nubeLogout" hidden>Cerrar sesión</button>
+      <button class="btn sec" id="ajCopiaVer">Recuperar ajustes de una copia</button>
+      <div id="ajCopias" hidden></div>
     </section>
 
     <section class="card">
@@ -1358,6 +1361,8 @@
       },
       async compSet(par, g){ const {fs} = M; await fs.setDoc(fs.doc(db,ROOT_COMP,par,'gastos',g.id), g); },
       async compDel(par, id){ const {fs} = M; await fs.deleteDoc(fs.doc(db,ROOT_COMP,par,'gastos',id)); },
+      async copiaGuardar(uid, dia, obj){ const {fs} = M; await fs.setDoc(fs.doc(db,ROOT,uid,'copias',dia), obj); },
+      async copiasListar(uid){ const {fs} = M; const q = await fs.getDocs(fs.collection(db,ROOT,uid,'copias')); const out=[]; q.forEach(d => out.push(d.data())); return out; },
       listen(uid, cb, err){
         const {fs} = M;
         const R = typeof ROOT==='string' ? ROOT : 'usuarios';
@@ -1400,7 +1405,8 @@
 
   // Copia local antes de la primera sincronización (en este navegador y, si se puede, descargada).
   function copiaPrevia(descargar){
-    try{ localStorage.setItem(COPIA_KEY, JSON.stringify({fecha: new Date().toISOString(), data})); }catch(e){}
+    // la primera copia no se pisa nunca; las siguientes se guardan aparte con su fecha
+    try{ const k = leer(COPIA_KEY)===null ? COPIA_KEY : COPIA_KEY+'@'+new Date().toISOString(); localStorage.setItem(k, JSON.stringify({fecha: new Date().toISOString(), data})); }catch(e){}
     if(descargar && data.movs.length){
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
@@ -1411,6 +1417,14 @@
 
   // Fusiona lo de la nube con lo local. Nunca borra nada local que no se haya sincronizado antes
   // (lo nuevo o cambiado aquí siempre gana y se sube); una nube vacía no toca nada.
+  // Copia local automática (máx. 5) antes de que la nube cambie ajustes o borre movimientos aquí [K 04-12]
+  function copiaAuto(motivo){
+    try{
+      const ks = []; for(let i=0; i<localStorage.length; i++){ const k = localStorage.key(i); if(k.startsWith(COPIA_KEY+'#')) ks.push(k); }
+      ks.sort().slice(0, Math.max(0, ks.length-4)).forEach(k => localStorage.removeItem(k));
+      localStorage.setItem(COPIA_KEY+'#'+new Date().toISOString(), JSON.stringify({fecha: new Date().toISOString(), motivo, data: JSON.parse(JSON.stringify(data))}));
+    }catch(e){}
+  }
   function aplicarNube(remoto){
     const c = nubeCfg(); const S = c.sync || (c.sync = {}); let cambia = false;
     if(remoto.movs){
@@ -1420,7 +1434,7 @@
         const l = local.get(r.id);
         if(r.borrado){
           if(!l) S[r.id] = 'X';
-          else if(S[r.id]===firmaMov(l)){ local.delete(r.id); S[r.id] = 'X'; cambia = true; }   // borrado en otro dispositivo
+          else if(S[r.id]===firmaMov(l)){ if(!copiaAuto.hecha){ copiaAuto('borrado desde otro dispositivo'); copiaAuto.hecha = true; } local.delete(r.id); S[r.id] = 'X'; cambia = true; }   // borrado en otro dispositivo
           return;                                                                              // si aquí es nuevo/cambiado, se queda
         }
         const {ts, ...mov} = r; const fr = firmaMov(mov);
@@ -1435,6 +1449,7 @@
     if(remoto.ajustes){
       const ra = remoto.ajustes, la = ajustesDe(data), fl = firmaAj(la);
       const emojisUnion = Object.assign({}, ra.emojis||{}, data.emojis);
+      if(c.aj===undefined || fl!==firmaAj(ra)) copiaAuto('ajustes cambiados desde la nube');
       if(c.aj===undefined){
         // primera vez en este navegador: si la nube ya tiene ajustes (de otro dispositivo), MANDA LA NUBE en todo;
         // lo local solo rellena lo que la nube no tenga. Emoticonos: unión. (Antes solo cogía el inicio más antiguo
@@ -1492,7 +1507,10 @@
     }
     if(!c.uid){ copiaPrevia(false); Object.assign(c, {uid:user.uid, email:user.email, desde:Date.now(), sync:{}}); delete c.aj; nubeGuardarCfg(c); }
     nubeUser = user; nubeEstado('Sincronizando…'); compArrancar();
-    await enCola(async () => { aplicarNube(await nube().fetchAll(user.uid)); const c2 = nubeCfg(); c2.ok = true; nubeGuardarCfg(c2); nubeError = ''; await subir(); });
+    await enCola(async () => { aplicarNube(await nube().fetchAll(user.uid)); const c2 = nubeCfg(); c2.ok = true; nubeGuardarCfg(c2); nubeError = ''; await subir();
+      // copia diaria en la nube (usuarios/{uid}/copias/AAAA-MM-DD): movimientos + ajustes [K 04-12]
+      if(c2.copiaDia!==todayIso() && nube().copiaGuardar){ await nube().copiaGuardar(user.uid, todayIso(), {fecha: new Date().toISOString(), ajustes: ajustesDe(data), movs: data.movs});
+        const c3 = nubeCfg(); c3.copiaDia = todayIso(); nubeGuardarCfg(c3); } });
     if(nubeError) return;
     if(nubeUnsub) nubeUnsub();
     nubeUnsub = nube().listen(user.uid, r => enCola(async () => { aplicarNube(r); await subir(); }), nubeFallo);
@@ -1500,6 +1518,39 @@
   }
 
   $('#avisoNube').onclick = () => showTab('ajustes');
+  // Recuperar ajustes (periodo, presupuestos, inicio, saldo) de las copias guardadas en ESTE navegador:
+  // copias antes de sincronizar + app antigua "Mis ahorros" (solo lectura). No toca movimientos.
+  function copiasAjustes(){
+    const out = [];
+    const add = (nombre, fecha, d) => { if(d && (d.inicio || typeof d.presupuesto==='number' || typeof d.presupuestoMes==='number' || d.saldoInicial)) out.push({nombre, fecha, d}); };
+    try{ for(let i=0; i<localStorage.length; i++){ const k = localStorage.key(i);
+      if(k===COPIA_KEY || k.startsWith(COPIA_KEY+'@')){ try{ const c = JSON.parse(localStorage.getItem(k)); add('Copia antes de sincronizar', c.fecha, c.data); }catch(e){} }
+      if(k.startsWith(COPIA_KEY+'#')){ try{ const c = JSON.parse(localStorage.getItem(k)); add('Copia automática ('+c.motivo+')', c.fecha, c.data); }catch(e){} } } }catch(e){}
+    if(typeof TEST==='undefined' || !TEST){ try{ const v = JSON.parse(leer(OLD_KEY)); if(v){ const list = Array.isArray(v.presupuestos) ? v.presupuestos.slice().sort((a,b)=>a.desde.localeCompare(b.desde)) : [];
+      if(typeof v.presupuesto!=='number' && list.length) v.presupuesto = list[list.length-1].importe; add('App antigua «Mis ahorros»', '', v); } }catch(e){} }
+    return out.sort((a,b)=> String(a.fecha).localeCompare(String(b.fecha)));
+  }
+  $('#ajCopiaVer').onclick = async () => {
+    const box = $('#ajCopias'), cs = copiasAjustes(); box.hidden = false;
+    if(nubeUser && nube().copiasListar){ try{ (await nube().copiasListar(nubeUser.uid)).forEach(c => { if(c && c.ajustes) cs.push({nombre:'Copia diaria en la nube', fecha:c.fecha, d:c.ajustes}); }); }catch(e){} }
+    cs.sort((a,b)=> String(b.fecha).localeCompare(String(a.fecha)));
+    if(!cs.length){ box.innerHTML = '<p class="small">No hay ninguna copia con ajustes en este navegador. Prueba en el otro dispositivo.</p>'; return; }
+    const val = v => typeof v==='number' ? fmt(v) : '—';
+    box.innerHTML = cs.map((c,i) => `<div class="small" style="border:1px solid #e6e2f5;border-radius:10px;padding:8px 10px;margin-top:8px;color:var(--ink)">
+      <b style="display:block;margin-bottom:4px">${esc(c.nombre)}${c.fecha ? ' · '+esc(new Date(c.fecha).toLocaleString('es-ES')) : ''}</b>
+      Modo: ${c.d.periodo==='mes' ? 'mensual' : 'semanal'} · Presupuesto semanal: ${val(c.d.presupuesto)} · Presupuesto mensual: ${val(c.d.presupuestoMes)}<br>
+      Desde: ${esc(c.d.inicio||'—')} · Ahorrado ese día: ${val(c.d.saldoInicial||0)}
+      <button class="btn sec" data-usar="${i}" style="margin-top:8px">Usar estos ajustes</button></div>`).join('');
+    box.querySelectorAll('[data-usar]').forEach(b => b.onclick = () => {
+      const d = cs[+b.dataset.usar].d;
+      if(d.inicio) data.inicio = d.inicio;
+      data.saldoInicial = d.saldoInicial||0;
+      if(typeof d.presupuesto==='number') data.presupuesto = d.presupuesto;
+      if(typeof d.presupuestoMes==='number') data.presupuestoMes = d.presupuestoMes;
+      data.periodo = d.periodo==='mes' ? 'mes' : 'semana';
+      save(); render(); box.hidden = true; toast('Ajustes recuperados (se pasan solos a tus otros dispositivos)');
+    });
+  };
   $('#nubeLogin').onclick = async () => {
     const n = nube(); if(!n){ toast('La sincronización aún no está configurada'); return; }
     if(!nubeCfg().uid) copiaPrevia(true);   // copia descargada antes de la primera subida
