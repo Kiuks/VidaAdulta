@@ -69,7 +69,7 @@
   .dot.in{background:var(--green-bg)} .dot.out{background:var(--red-bg)}
   .mc{flex:1;min-width:0;cursor:pointer}
   .movs li.editing{background:#efedff;border-radius:10px}
-  #cancelEdit[hidden]{display:none}
+  .edit-sheet label:first-of-type{margin-top:0}
   .mc .c{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mc .d{font-size:.75rem;color:var(--muted)}
   .ma{font-weight:700}
@@ -153,7 +153,7 @@
   </div>
   <div class="prog" id="prog"><i id="progBar" style="width:0"></i></div>
   <div class="acc">
-    <div>Ahorrado en total<br><b id="acc">0,00 €</b></div>
+    <div><span id="accLbl">Ahorrado hasta<br>la semana pasada</span><br><b id="acc">0,00 €</b></div>
     <div style="text-align:right"><span id="projLbl">Si no gastas más,<br>el domingo:</span> <b id="proj">0,00 €</b></div>
   </div>
 </header>
@@ -184,7 +184,6 @@
       <label for="fecha">Fecha</label>
       <input id="fecha" type="date">
       <button class="btn" id="add">Añadir</button>
-      <button class="btn sec" id="cancelEdit" hidden>Cancelar edición</button>
     </section>
 
     <section class="card">
@@ -324,6 +323,26 @@
   <button data-apps><span style="display:flex;height:1.35rem;align-items:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>Apps</button>
 </div></nav>
 <script src="../menu.js"></script>
+
+<div class="sheet-bg" id="editBg" hidden>
+  <div class="sheet edit-sheet">
+    <b>Editar movimiento</b>
+    <div class="seg">
+      <button class="gasto" data-etipo="gasto">− Gasto</button>
+      <button class="ingreso" data-etipo="ingreso">+ Dinero extra</button>
+    </div>
+    <label for="eImporte">Importe</label>
+    <input class="amount" id="eImporte" inputmode="decimal" autocomplete="off">
+    <label for="eConcepto">Concepto</label>
+    <input id="eConcepto" list="conceptos" autocomplete="off">
+    <label for="eFecha">Fecha</label>
+    <input id="eFecha" type="date">
+    <div class="two" style="margin-top:14px">
+      <button class="btn sec" id="eCancel">Cancelar</button>
+      <button class="btn" id="eSave">Guardar</button>
+    </div>
+  </div>
+</div>
 
 <div class="sheet-bg" id="sheetBg" hidden>
   <div class="sheet">
@@ -597,7 +616,7 @@
   let tipo = 'gasto';
   let curMon = thisMon();
   let curMes = thisMes();
-  let editId = null;   // id del movimiento que se está editando (null = añadir)
+  let editId = null;   // id del movimiento abierto en la ventana de edición
   let formChoice;   // undefined = automático; null = volver a automático; texto = elegido
   let histMode = 'semana';
   let calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -629,28 +648,31 @@
     document.querySelectorAll('.seg [data-tipo]').forEach(x => x.classList.toggle('on', x===b));
     updateFormEmoji();
   });
-  function setTipo(t){
-    tipo = t;
-    document.querySelectorAll('.seg [data-tipo]').forEach(x => x.classList.toggle('on', x.dataset.tipo===t));
-  }
-  function startEdit(m){
+  // ventana de edición de un movimiento (encima de la pestaña que estés viendo)
+  let eTipo = 'gasto';
+  function setETipo(t){ eTipo = t; document.querySelectorAll('[data-etipo]').forEach(b => b.classList.toggle('on', b.dataset.etipo===t)); }
+  document.querySelectorAll('[data-etipo]').forEach(b => b.onclick = () => setETipo(b.dataset.etipo));
+  function openEdit(m){
     if(m.origen==='tricount'){ toast('Viene de Tricount: cámbialo allí y sincroniza'); return; }
-    editId = m.id; formChoice = undefined;
-    setTipo(m.tipo);
-    $('#importe').value = String(m.importe).replace('.', ',');
-    $('#concepto').value = m.concepto;
-    $('#fecha').value = m.fecha;
-    $('#add').textContent = 'Guardar cambios'; $('#cancelEdit').hidden = false;
-    updateFormEmoji(); showTab('inicio'); render();
-    $('#importe').focus();
+    editId = m.id; setETipo(m.tipo);
+    $('#eImporte').value = String(m.importe).replace('.', ',');
+    $('#eConcepto').value = m.concepto; $('#eFecha').value = m.fecha;
+    $('#editBg').hidden = false;
   }
-  function stopEdit(){
-    editId = null; formChoice = undefined;
-    $('#importe').value=''; $('#concepto').value=''; $('#fecha').value = todayIso();
-    $('#add').textContent = 'Añadir'; $('#cancelEdit').hidden = true;
-    updateFormEmoji();
-  }
-  $('#cancelEdit').onclick = () => { stopEdit(); render(); };
+  function closeEdit(){ editId = null; $('#editBg').hidden = true; }
+  $('#eCancel').onclick = closeEdit;
+  $('#editBg').onclick = e => { if(e.target.id==='editBg') closeEdit(); };
+  $('#eSave').onclick = () => {
+    const m = data.movs.find(x => x.id===editId); if(!m){ closeEdit(); return; }
+    const imp = num($('#eImporte').value);
+    if(!(imp>0)){ toast('Pon una cantidad'); $('#eImporte').focus(); return; }
+    Object.assign(m, {tipo: eTipo, importe: Math.round(imp*100)/100,
+      concepto: ($('#eConcepto').value||'').trim() || (eTipo==='gasto'?'Gasto':'Dinero extra'),
+      fecha: $('#eFecha').value || m.fecha});
+    save(); closeEdit(); render();
+    try{ if(!document.querySelector('[data-page="calendario"]').hidden) drawCalendar(); }catch(e){}
+    toast('Cambios guardados');
+  };
   $('#add').onclick = () => {
     const imp = num($('#importe').value);
     if(!(imp>0)){ toast('Pon una cantidad'); $('#importe').focus(); return; }
@@ -659,15 +681,14 @@
     const k = norm(concepto);
     if(k && formChoice!==undefined){ if(formChoice===null) delete data.emojis[k]; else data.emojis[k] = formChoice; }
     formChoice = undefined;
-    const editando = editId && data.movs.find(x => x.id===editId);
-    if(editando) Object.assign(editando, {fecha, tipo, importe: Math.round(imp*100)/100, concepto});
-    else data.movs.push({id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), fecha, tipo, importe: Math.round(imp*100)/100, concepto});
+    data.movs.push({id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), fecha, tipo, importe: Math.round(imp*100)/100, concepto});
     save();
-    stopEdit();
+    $('#importe').value=''; $('#concepto').value='';
+    updateFormEmoji();
     curMon = monday(parse(fecha)); curMes = firstOfMonth(parse(fecha));
     render();
     toast(fecha < (mensual() ? data.inicio.slice(0,7) : data.inicio) ? 'Apuntado (es anterior a la fecha desde la que cuentas el ahorro)'
-      : editando ? 'Cambios guardados' : tipo==='gasto' ? 'Gasto apuntado' : 'Dinero extra apuntado');
+      : tipo==='gasto' ? 'Gasto apuntado' : 'Dinero extra apuntado');
   };
   $('#prev').onclick = () => { if(mensual()) curMes = addMonths(curMes,-1); else curMon = addDays(curMon,-7); render(); };
   $('#next').onclick = () => { if(mensual()) curMes = addMonths(curMes,1); else curMon = addDays(curMon,7); render(); };
@@ -722,12 +743,12 @@
       toast(e===null ? 'Vuelve al automático' : 'Cambiado en todos los "'+m.concepto+'"');
     });
     if(m.id===editId) li.classList.add('editing');
-    li.querySelector('.mc').onclick = () => startEdit(m);
+    li.querySelector('.mc').onclick = () => openEdit(m);
     const del = li.querySelector('.del');
     del.onclick = () => {
       if(!del.classList.contains('sure')){ del.classList.add('sure'); del.textContent='¿Borrar?';
         setTimeout(()=>{ del.classList.remove('sure'); del.textContent='✕'; },3000); return; }
-      if(m.id===editId) stopEdit();
+      if(m.id===editId) closeEdit();
       data.movs = data.movs.filter(x=>x.id!==m.id); save(); render(); toast('Borrado');
     };
     return li;
@@ -749,6 +770,7 @@
     $('#proj').textContent = fmt(acc + left);
     tono('#left', left, now.budget>0); tono('#acc', acc); tono('#proj', acc + left);
     $('#projLbl').innerHTML = 'Si no gastas más,<br>el domingo:';
+    $('#accLbl').innerHTML = 'Ahorrado hasta<br>la semana pasada';
 
     // semana seleccionada
     const isThis = iso(curMon)===iso(thisMon());
@@ -786,6 +808,7 @@
     $('#proj').textContent = fmt(acc + left);
     tono('#left', left, now.budget>0); tono('#acc', acc); tono('#proj', acc + left);
     $('#projLbl').innerHTML = 'Si no gastas más,<br>a fin de mes:';
+    $('#accLbl').innerHTML = 'Ahorrado hasta<br>el mes pasado';
 
     const isThis = ym(curMes)===ym(thisMes());
     $('#wklbl').innerHTML = monthLabel(curMes) + `<small>${isThis?'Este mes':curMes.getFullYear()}</small>`;
