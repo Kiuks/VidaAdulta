@@ -1005,12 +1005,14 @@
   }));
 
   // ---------- copia de seguridad ----------
+  // Ajustes arriba del fichero (antes quedaban al final, tras cientos de movimientos) [K 04-12]; mismas claves → Recuperar copia sigue igual
+  const copiaOrdenada = () => { const {movs, ...resto} = data; return {...ajustesDe(data), ...resto, movs}; };
   $('#export').onclick = () => {
-    const blob = new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+    const blob = new Blob([JSON.stringify(copiaOrdenada(),null,1)],{type:'application/json'});
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'ahorros-copia-'+todayIso()+'.json';
     try{ document.body.appendChild(a); a.click(); a.remove(); }catch(e){}
-    try{ navigator.clipboard.writeText(JSON.stringify(data)).catch(()=>{}); }catch(e){}
+    try{ navigator.clipboard.writeText(JSON.stringify(copiaOrdenada())).catch(()=>{}); }catch(e){}
     toast('Copia descargada');
   };
   $('#importBtn').onclick = () => $('#importFile').click();
