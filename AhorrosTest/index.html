@@ -707,9 +707,9 @@
   const low = s => String(s||'').trim().toLowerCase();
   const miEmail = () => low(nubeUser ? nubeUser.email : (nubeCfg().email || ''));
   const miRol = () => {
-    const e = miEmail(), n = low(nubeUser && nubeUser.name || '');
-    if(!e && !n) return '';
-    return (/in[eé]s/i.test(n) || /^ines(?:\b|[._-])/i.test(e)) ? 'ines' : 'kike';
+    const e = miEmail();
+    if(!e) return '';
+    return /^lound/i.test(e) ? 'kike' : 'ines';
   };
   const otroRol = () => { const r = miRol(); return r ? (r==='kike' ? 'ines' : 'kike') : ''; };
   const pNom = () => miRol()==='ines' ? 'Kike' : 'Inés';
