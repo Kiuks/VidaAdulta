@@ -740,17 +740,22 @@
     });
     return Math.round(s*100)/100;
   }
+  const pl = (n, s, p) => n+' '+(n===1 ? s : p);
   function compPintar(){
     document.querySelectorAll('.pnom').forEach(e => e.textContent = pNom());
     compFormVis();
     const on = !!(compPar && nubeUser);
     $('#compCard').hidden = !on; if(!on) return;
     const s = compSaldo();
-    $('#compSaldo').textContent = Math.abs(s)<0.005 ? 'Estáis en paz con '+pNom()
+    $('#compSaldo').textContent = Math.abs(s)<0.005 ? 'Estás en paz con '+pNom()
       : s>0 ? pNom()+' te debe '+fmt(s) : 'Le debes '+fmt(-s)+' a '+pNom();
     $('#compSaldo').style.color = s<-0.005 ? 'var(--red)' : 'var(--ink)';   // sin verde (no autorizado por Inés)
     const nG = comp.filter(g=>g.tipo==='gasto').length, nI = comp.filter(g=>g.tipo==='ingreso').length;
-    $('#compSub').textContent = nI ? (nG+' gastos · '+nI+' ingresos compartidos') : (nG+' gastos compartidos');
+    $('#compSub').textContent = (nG && nI)
+      ? pl(nG,'gasto','gastos')+' · '+pl(nI,'ingreso','ingresos')+' compartidos'
+      : nI ? pl(nI,'ingreso compartido','ingresos compartidos')
+      : nG ? pl(nG,'gasto compartido','gastos compartidos')
+      : 'Sin movimientos compartidos';
     $('#compSaldar').hidden = Math.abs(s)<0.005;
   }
   function compFormVis(){
@@ -1233,7 +1238,7 @@
     r.onload = () => {
       try{
         const added = fusionar(JSON.parse(r.result));
-        toast(added ? `Recuperados ${added} movimientos` : 'No había nada nuevo en la copia');
+        toast(added ? (added===1 ? 'Recuperado 1 movimiento' : `Recuperados ${added} movimientos`) : 'No había nada nuevo en la copia');
       }catch(err){ toast('Ese archivo no es una copia válida'); }
       e.target.value='';
     };
@@ -1259,7 +1264,7 @@
         return added;
   }
   $('#migrarBtn').onclick = () => {
-    try{ const n = fusionar(JSON.parse(leer(OLD_KEY))); toast(n ? `Traídos ${n} movimientos de la app antigua` : 'No hay nada nuevo en la app antigua'); }
+    try{ const n = fusionar(JSON.parse(leer(OLD_KEY))); toast(n ? (n===1 ? 'Traído 1 movimiento de la app antigua' : `Traídos ${n} movimientos de la app antigua`) : 'No hay nada nuevo en la app antigua'); }
     catch(e){ toast('No se han podido leer los datos de la app antigua'); }
   };
 
@@ -1320,7 +1325,7 @@
     $('#tcWho').hidden = true;
     render(); tcRender();
     const dif = nuevos.length - antes;
-    toast(dif>0 ? `${dif} gastos nuevos de Tricount` : 'Tricount al día');
+    toast(dif>0 ? (dif===1 ? '1 gasto nuevo de Tricount' : `${dif} gastos nuevos de Tricount`) : 'Tricount al día');
   };
 
   // ---------- sincronización (Firebase: login Google + Firestore) ----------
@@ -1573,7 +1578,7 @@
   $('#nubeLogin').onclick = async () => {
     const n = nube(); if(!n){ toast('La sincronización aún no está configurada'); return; }
     if(!nubeCfg().uid) copiaPrevia(true);   // copia descargada antes de la primera subida
-    try{ const u = await n.login(); if(u) await nubeArrancar(u); }
+    try{ const u = await n.login(); if(u && (!nubeUser || nubeUser.uid!==u.uid)) await nubeArrancar(u); }
     catch(e){ toast('No se ha podido entrar'); console.warn(e); }
   };
   $('#nubeLogout').onclick = async () => {
