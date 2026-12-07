@@ -1,26 +1,10 @@
-// Menú común de VidaAdulta [K 26-11]: cualquier botón con el atributo data-apps (en la barra inferior de cada módulo)
-// abre esta hoja para saltar a otro módulo. Módulo nuevo = una línea más en MODULOS.
+// Menú común de VidaAdulta: cualquier botón con data-apps abre esta hoja para saltar a otro módulo.
 (function () {
-  const actual = (location.pathname.match(/\/(AhorrosTest|Ahorros|Tareas|InversionesTest|Inversiones)\//) || [])[1];
-  const enTest = /Test$/i.test(actual || '');
-  function verInv() {
-    if (actual === 'InversionesTest' || actual === 'Inversiones') return true;
-    try {
-      if (localStorage.getItem('test-va-inv-v1') || localStorage.getItem('va-inv-v1')) return true;
-      const ahT = JSON.parse(localStorage.getItem('test-va-ahorros-v1') || 'null');
-      if (ahT && ahT.verAvanzado) return true;
-      const ah = JSON.parse(localStorage.getItem('va-ahorros-v1') || 'null');
-      if (ah && ah.verAvanzado) return true;
-    } catch (e) {}
-    return false;
-  }
   const MODULOS = [
-    { nombre: enTest ? 'AhorrosTest' : 'Ahorros', icono: '💰', ruta: enTest ? 'AhorrosTest' : 'Ahorros' },
+    { nombre: 'Ahorros', icono: '💰', ruta: 'Ahorros' },
     { nombre: 'Tareas', icono: '☑️', ruta: 'Tareas' }
   ];
-  if (verInv()) {
-    MODULOS.push({ nombre: 'InversionesTest', icono: '📈', ruta: 'InversionesTest' });
-  }
+  const actual = (location.pathname.match(/\/(Ahorros|Tareas)\//) || [])[1];
   const st = document.createElement('style');
   st.textContent = `#vaMenu{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;justify-content:center;z-index:1000}
 #vaMenu.on{display:flex}
