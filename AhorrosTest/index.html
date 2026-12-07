@@ -198,7 +198,7 @@
       <input id="fecha" type="date">
       <label class="chk" id="compChkBox" hidden><input type="checkbox" id="compChk">Compartido con <span class="pnom">pareja</span></label>
       <div class="comp" id="fComp" hidden>
-        <label>Pagó</label>
+        <label class="pagaLbl">Pagó</label>
         <div class="seg mini"><button data-paga="yo" class="on">Yo</button><button data-paga="otro" class="pnom">Pareja</button></div>
         <label>Reparto</label>
         <div class="seg mini"><button data-rep="mitad" class="on">A medias</button><button data-rep="yo">Todo mío</button><button data-rep="otro">Todo de <span class="pnom">pareja</span></button><button data-rep="custom">Otro</button></div>
@@ -302,13 +302,8 @@
     </section>
 
     <section class="card">
-      <h2>Gastos compartidos</h2>
-      <label for="parEmail">Correo de Google de tu pareja</label>
-      <input id="parEmail" type="email" autocomplete="off" placeholder="nombre@gmail.com">
-      <label for="parNombre">Su nombre</label>
-      <input id="parNombre" autocomplete="off" placeholder="Inés">
-      <button class="btn" id="parSave">Guardar</button>
-      <p class="small" id="parInfo">Los dos tenéis que entrar con Google (abajo, «Sincronizar») y poner aquí el correo del otro. Los gastos marcados como compartidos os aparecen a los dos y cada uno se cuenta solo su parte.</p>
+      <h2>Movimientos compartidos</h2>
+      <p class="small" id="parInfo">Automático entre Kike e Inés en cuanto entres con Google (abajo, «Sincronizar»). Los gastos e ingresos marcados como compartidos os aparecen a los dos y cada uno se cuenta solo su parte.</p>
     </section>
 
     <section class="card">
@@ -378,7 +373,7 @@
     <label for="eFecha">Fecha</label>
     <input id="eFecha" type="date">
     <div class="comp" id="eComp" hidden>
-        <label>Pagó</label>
+        <label class="pagaLbl">Pagó</label>
         <div class="seg mini"><button data-paga="yo" class="on">Yo</button><button data-paga="otro" class="pnom">Pareja</button></div>
         <label>Reparto</label>
         <div class="seg mini"><button data-rep="mitad" class="on">A medias</button><button data-rep="yo">Todo mío</button><button data-rep="otro">Todo de <span class="pnom">pareja</span></button><button data-rep="custom">Otro</button></div>
@@ -703,29 +698,46 @@
     document.querySelectorAll('.seg [data-tipo]').forEach(x => x.classList.toggle('on', x===b));
     updateFormEmoji();
   });
-  // ---------- gastos compartidos (sustituto de Tricount) ----------
-  // Nube: {ROOT_COMP}/{par}/gastos/{id}; par = los dos correos en minúsculas, orden alfabético, separados por coma.
-  // Gasto: {id, tipo:'gasto'|'reembolso', fecha, concepto, importe (total), paga (correo), partes:[{e:correo, n:€}], creadoPor, ts}
-  // A cada uno le cuenta como gasto SOLO su parte. Reembolso (Saldar) = paga el que debía; no cuenta como gasto.
+  // ---------- movimientos compartidos (sustituto de Tricount; automático Kike <-> Inés) ----------
+  // Nube: {ROOT_COMP}/pareja/gastos/{id} (solo accesible para las 2 cuentas de la lista blanca en Firestore).
+  // Movimiento: {id, tipo:'gasto'|'ingreso'|'reembolso', fecha, concepto, importe (total), paga ('kike'|'ines'), partes:[{e:'kike'|'ines', n:€}], creadoPor, ts}
+  // A cada uno le cuenta como gasto/ingreso SOLO su parte. Reembolso (Saldar) = paga el que debía; no cuenta como gasto ni ingreso.
+  const COMP_PAR = 'pareja';
   let comp = [], compPar = '', compUnsub = null;
   const low = s => String(s||'').trim().toLowerCase();
   const miEmail = () => low(nubeUser ? nubeUser.email : (nubeCfg().email || ''));
-  const pNom = () => data.parejaNombre || (data.pareja ? data.pareja.split('@')[0] : 'tu pareja');
-  const parDe = () => (miEmail() && data.pareja) ? [miEmail(), low(data.pareja)].sort().join(',') : '';
-  const parteDe = (g, e) => { const x = (g.partes||[]).find(p => low(p.e)===e); return x ? x.n : 0; };
-  (function(){ try{ const c = JSON.parse(localStorage.getItem(COMP_KEY)); if(c && Array.isArray(c.list)){ comp = c.list; compPar = c.par||''; } }catch(e){} })();
+  const miRol = () => {
+    const e = miEmail(), n = low(nubeUser && nubeUser.name || '');
+    if(!e && !n) return '';
+    return (/in[eé]s/i.test(n) || /^ines(?:\b|[._-])/i.test(e)) ? 'ines' : 'kike';
+  };
+  const otroRol = () => { const r = miRol(); return r ? (r==='kike' ? 'ines' : 'kike') : ''; };
+  const pNom = () => miRol()==='ines' ? 'Kike' : 'Inés';
+  const parDe = () => miRol() ? COMP_PAR : '';
+  const parteDe = (g, r) => { const x = (g.partes||[]).find(p => low(p.e)===r); return x ? x.n : 0; };
+  (function(){ try{ const c = JSON.parse(localStorage.getItem(COMP_KEY)); if(c && Array.isArray(c.list) && c.par===COMP_PAR){ comp = c.list; compPar = c.par; } }catch(e){} })();
   function compMovs(){
-    const yo = miEmail(); if(!compPar || !yo) return [];
-    return comp.filter(g => g.tipo!=='reembolso').map(g => ({id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:'gasto',
+    const yo = miRol(); if(!compPar || !yo) return [];
+    return comp.filter(g => g.tipo!=='reembolso').map(g => ({id:'cp-'+g.id, compId:g.id, fecha:g.fecha,
+      tipo: g.tipo==='ingreso' ? 'ingreso' : 'gasto',
       importe: parteDe(g, yo), concepto:g.concepto, origen:'compartido'})).filter(m => m.importe>0);
   }
   function compTag(m){
     const g = comp.find(x => x.id===m.compId); if(!g) return 'Compartido';
-    return 'Compartido · '+(low(g.paga)===miEmail() ? 'pagaste tú' : 'pagó '+pNom())+' · total '+fmt(g.importe);
+    const soyYo = low(g.paga)===miRol();
+    const verbo = g.tipo==='ingreso'
+      ? (soyYo ? 'cobraste tú' : 'cobró '+pNom())
+      : (soyYo ? 'pagaste tú' : 'pagó '+pNom());
+    return 'Compartido · '+verbo+' · total '+fmt(g.importe);
   }
   function compSaldo(){   // >0: te deben; <0: debes
-    const yo = miEmail(); let s = 0;
-    comp.forEach(g => { const mia = parteDe(g, yo); s += low(g.paga)===yo ? g.importe - mia : -mia; });
+    const yo = miRol(); if(!yo) return 0;
+    let s = 0;
+    comp.forEach(g => {
+      const mia = parteDe(g, yo);
+      const sign = g.tipo==='ingreso' ? -1 : 1;
+      s += sign * (low(g.paga)===yo ? g.importe - mia : -mia);
+    });
     return Math.round(s*100)/100;
   }
   function compPintar(){
@@ -737,13 +749,16 @@
     $('#compSaldo').textContent = Math.abs(s)<0.005 ? 'Estáis en paz con '+pNom()
       : s>0 ? pNom()+' te debe '+fmt(s) : 'Le debes '+fmt(-s)+' a '+pNom();
     $('#compSaldo').style.color = s<-0.005 ? 'var(--red)' : 'var(--ink)';   // sin verde (no autorizado por Inés)
-    $('#compSub').textContent = comp.filter(g=>g.tipo!=='reembolso').length+' gastos compartidos';
+    const nG = comp.filter(g=>g.tipo==='gasto').length, nI = comp.filter(g=>g.tipo==='ingreso').length;
+    $('#compSub').textContent = nI ? (nG+' gastos · '+nI+' ingresos compartidos') : (nG+' gastos compartidos');
     $('#compSaldar').hidden = Math.abs(s)<0.005;
   }
   function compFormVis(){
-    const on = !!(compPar && nubeUser) && tipo==='gasto';
+    const on = !!(compPar && nubeUser);
     $('#compChkBox').hidden = !on;
     $('#fComp').hidden = !(on && $('#compChk').checked);
+    const lbl = $('#fComp .pagaLbl');
+    if(lbl) lbl.textContent = tipo==='ingreso' ? 'Cobró' : 'Pagó';
   }
   function compUI(box){
     box.querySelectorAll('[data-paga]').forEach(b => b.onclick = () => box.querySelectorAll('[data-paga]').forEach(x => x.classList.toggle('on', x===b)));
@@ -754,11 +769,11 @@
   }
   function compSel(box, attr, v){ box.querySelectorAll('['+attr+']').forEach(x => x.classList.toggle('on', x.getAttribute(attr)===v)); }
   function compLeer(box, imp){
-    const yo = miEmail(), otro = low(data.pareja);
-    if(!yo || !otro){ toast('Entra con Google y pon el correo de tu pareja en Ajustes'); return null; }
+    const yo = miRol(), otro = otroRol();
+    if(!yo || !otro){ toast('Entra con Google en Ajustes para usar movimientos compartidos'); return null; }
     const paga = box.querySelector('[data-paga].on').dataset.paga, rep = box.querySelector('[data-rep].on').dataset.rep;
     const c = n => Math.round(n*100)/100; let mia;
-    if(rep==='mitad') mia = paga==='yo' ? c(imp - c(imp/2)) : c(imp/2);   // el céntimo suelto, para quien paga
+    if(rep==='mitad') mia = paga==='yo' ? c(imp - c(imp/2)) : c(imp/2);   // el céntimo suelto, para quien paga/cobra
     else if(rep==='yo') mia = c(imp);
     else if(rep==='otro') mia = 0;
     else { mia = num(box.querySelector('.mia').value);
@@ -767,8 +782,10 @@
     return {paga: paga==='yo' ? yo : otro, partes: [{e:yo, n:mia}, {e:otro, n:c(imp-mia)}]};
   }
   function compPoner(box, g){
-    const yo = miEmail(), mia = parteDe(g, yo), suya = Math.round((g.importe - mia)*100)/100;
+    const yo = miRol(), mia = parteDe(g, yo), suya = Math.round((g.importe - mia)*100)/100;
     compSel(box, 'data-paga', low(g.paga)===yo ? 'yo' : 'otro');
+    const lbl = box.querySelector('.pagaLbl');
+    if(lbl) lbl.textContent = g.tipo==='ingreso' ? 'Cobró' : 'Pagó';
     const rep = Math.abs(mia-suya)<=0.011 ? 'mitad' : Math.abs(suya)<0.005 ? 'yo' : Math.abs(mia)<0.005 ? 'otro' : 'custom';
     compSel(box, 'data-rep', rep);
     box.querySelector('.miaBox').hidden = rep!=='custom';
@@ -778,8 +795,8 @@
   function compErr(e){
     console.warn('compartidos', e);
     $('#parInfo').textContent = /permission/i.test(e && (e.code||e.message) || '')
-      ? 'La nube no deja leer los gastos compartidos: faltan las reglas en Firebase, o el correo no coincide con la cuenta de Google de tu pareja.'
-      : 'No hay conexión con los gastos compartidos; se reintentará.';
+      ? 'La nube no deja leer los movimientos compartidos: faltan las nuevas reglas en Firebase o esta cuenta no está en la lista blanca.'
+      : 'No hay conexión con los movimientos compartidos; se reintentará.';
   }
   function compArrancar(){
     const par = nubeUser ? parDe() : compPar;
@@ -792,13 +809,13 @@
     render(); compPintar();
   }
   function compGuardar(g, msg){
-    if(!compPar || !nubeUser){ toast('Falta entrar con Google o configurar los gastos compartidos'); return; }
+    if(!compPar || !nubeUser){ toast('Entra con Google para guardar movimientos compartidos'); return; }
     const i = comp.findIndex(x => x.id===g.id); if(i>=0) comp[i] = g; else comp.push(g);
     compCache(); render(); compPintar();
     nube().compSet(compPar, g).then(() => toast(msg)).catch(e => { compErr(e); toast('No se ha podido guardar en la nube'); });
   }
   function compBorrar(id){
-    if(!nubeUser){ toast('Entra con Google para borrar gastos compartidos'); return; }
+    if(!nubeUser){ toast('Entra con Google para borrar movimientos compartidos'); return; }
     comp = comp.filter(x => x.id!==id); compCache(); render(); compPintar();
     nube().compDel(compPar, id).then(() => toast('Borrado (también para '+pNom()+')')).catch(e => { compErr(e); toast('No se ha podido borrar en la nube'); });
   }
@@ -809,30 +826,29 @@
     if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent = '¿Seguro?';
       setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Saldar'; }, 3000); return; }
     b.classList.remove('sure'); b.textContent = 'Saldar';
-    const yo = miEmail(), otro = low(data.pareja), debe = s>0 ? otro : yo, cobra = s>0 ? yo : otro, n = Math.abs(s);
+    const yo = miRol(), otro = otroRol(), debe = s>0 ? otro : yo, cobra = s>0 ? yo : otro, n = Math.abs(s);
     compGuardar({id:'r'+Date.now().toString(36), tipo:'reembolso', fecha: todayIso(), concepto:'Saldar cuentas', importe:n,
-      paga: debe, partes:[{e:cobra, n}, {e:debe, n:0}], creadoPor: yo, ts: Date.now()}, 'Cuentas saldadas: '+fmt(n));
-  };
-  $('#parSave').onclick = () => {
-    const e = low($('#parEmail').value);
-    if(e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){ toast('Ese correo no parece válido'); return; }
-    if(e && e===miEmail()){ toast('Pon el correo de tu pareja, no el tuyo'); return; }
-    data.pareja = e; data.parejaNombre = ($('#parNombre').value||'').trim();
-    save(); compArrancar(); toast(e ? 'Guardado' : 'Gastos compartidos desactivados');
+      paga: debe, partes:[{e:cobra, n}, {e:debe, n:0}], creadoPor: miEmail(), ts: Date.now()}, 'Cuentas saldadas: '+fmt(n));
   };
 
   // ventana de edición de un movimiento (encima de la pestaña que estés viendo)
   let eTipo = 'gasto';
-  function setETipo(t){ eTipo = t; document.querySelectorAll('[data-etipo]').forEach(b => b.classList.toggle('on', b.dataset.etipo===t)); }
+  function setETipo(t){
+    eTipo = t;
+    document.querySelectorAll('[data-etipo]').forEach(b => b.classList.toggle('on', b.dataset.etipo===t));
+    const lbl = $('#eComp .pagaLbl');
+    if(lbl) lbl.textContent = t==='ingreso' ? 'Cobró' : 'Pagó';
+  }
   document.querySelectorAll('[data-etipo]').forEach(b => b.onclick = () => setETipo(b.dataset.etipo));
-  let editComp = null;   // gasto compartido abierto en la ventana (null = movimiento propio)
+  let editComp = null;   // movimiento compartido abierto en la ventana (null = movimiento propio)
   function openEdit(m){
     if(m.origen==='tricount'){ toast('Viene de Tricount: cámbialo allí y sincroniza'); return; }
     editComp = null; $('#eTipoSeg').hidden = false; $('#eComp').hidden = true;
     if(m.origen==='compartido'){
       const g = comp.find(x => x.id===m.compId); if(!g) return;
       editComp = g; editId = m.id;
-      $('#eTipoSeg').hidden = true; $('#eComp').hidden = false; compPoner($('#eComp'), g);
+      setETipo(g.tipo==='ingreso' ? 'ingreso' : 'gasto');
+      $('#eComp').hidden = false; compPoner($('#eComp'), g);
       $('#eImporte').value = String(g.importe).replace('.', ',');
       $('#eConcepto').value = g.concepto; $('#eFecha').value = g.fecha;
       $('#editBg').hidden = false; return;
@@ -850,8 +866,9 @@
     if(!(imp>0)){ toast('Pon una cantidad'); $('#eImporte').focus(); return; }
     if(editComp){
       const r = compLeer($('#eComp'), imp); if(!r) return;
-      const g = Object.assign({}, editComp, r, {importe: Math.round(imp*100)/100,
-        concepto: ($('#eConcepto').value||'').trim() || 'Gasto compartido', fecha: $('#eFecha').value || editComp.fecha,
+      const g = Object.assign({}, editComp, r, {tipo: eTipo, importe: Math.round(imp*100)/100,
+        concepto: ($('#eConcepto').value||'').trim() || (eTipo==='ingreso' ? 'Ingreso compartido' : 'Gasto compartido'),
+        fecha: $('#eFecha').value || editComp.fecha,
         modPor: miEmail(), ts: Date.now()});
       closeEdit(); compGuardar(g, 'Cambios guardados (también para '+pNom()+')'); return;
     }
@@ -871,14 +888,14 @@
     const k = norm(concepto);
     if(k && formChoice!==undefined){ if(formChoice===null) delete data.emojis[k]; else data.emojis[k] = formChoice; }
     formChoice = undefined;
-    if(tipo==='gasto' && !$('#compChkBox').hidden && $('#compChk').checked){
+    if(!$('#compChkBox').hidden && $('#compChk').checked){
       const r = compLeer($('#fComp'), imp); if(!r) return;
-      const g = Object.assign({id: 'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), tipo:'gasto',
+      const g = Object.assign({id: 'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), tipo,
         fecha, concepto, importe: Math.round(imp*100)/100, creadoPor: miEmail(), ts: Date.now()}, r);
       save();
       $('#importe').value=''; $('#concepto').value=''; $('#compChk').checked = false;
       updateFormEmoji(); curMon = monday(parse(fecha)); curMes = firstOfMonth(parse(fecha));
-      compGuardar(g, 'Gasto compartido apuntado (también le sale a '+pNom()+')'); return;
+      compGuardar(g, (tipo==='ingreso' ? 'Ingreso' : 'Gasto')+' compartido apuntado (también le sale a '+pNom()+')'); return;
     }
     data.movs.push({id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), fecha, tipo, importe: Math.round(imp*100)/100, concepto});
     save();
@@ -1333,7 +1350,7 @@
       M = {au, fs}; const app = a.initializeApp(FIREBASE_CONFIG);
       auth = au.getAuth(app); db = fs.getFirestore(app);
     }
-    const quien = u => u ? {uid:u.uid, email:u.email||''} : null;
+    const quien = u => u ? {uid:u.uid, email:u.email||'', name:u.displayName||''} : null;
     const plano = snap => { const out=[]; snap.forEach(d => { const m = d.data().m || {}; Object.keys(m).forEach(k => out.push(m[k])); }); return out; };
     return {
       async init(cb){ await cargar(); try{ await M.au.getRedirectResult(auth); }catch(e){} M.au.onAuthStateChanged(auth, u => cb(quien(u))); },
@@ -1471,7 +1488,7 @@
       } else { data.emojis = emojisUnion; }
     }
     nubeGuardarCfg(c);
-    if(cambia){ try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){} render(); $('#parEmail').value = data.pareja; $('#parNombre').value = data.parejaNombre; compArrancar(); }
+    if(cambia){ try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){} render(); compArrancar(); }
   }
 
   // Sube lo nuevo, lo cambiado y los borrados desde la última sincronización.
@@ -1567,7 +1584,6 @@
 
   let tt; function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2200); }
 
-  $('#parEmail').value = data.pareja; $('#parNombre').value = data.parejaNombre;
   if(TEST){ $('#testbar').hidden = false; document.querySelector('header h1').textContent = 'Ahorros · PRUEBA'; document.title += ' (prueba)'; }
   updateFormEmoji();
   render();
