@@ -414,6 +414,7 @@
 <div class="sheet-bg" id="editBg" hidden>
   <div class="sheet edit-sheet">
     <b>Editar movimiento</b>
+    <div id="eInvWarn" class="banner" style="padding:10px;margin:8px 0;font-size:.82rem" hidden>⚠️ Inversiones dependientes realizadas: puedes modificarlo aquí; en Inversiones saldrá un semáforo para revisarlo.</div>
     <div class="seg" id="eTipoSeg">
       <button class="gasto" data-etipo="gasto">− Gasto</button>
       <button class="ingreso" data-etipo="ingreso">+ Dinero extra</button>
@@ -1066,10 +1067,20 @@
   }
   document.querySelectorAll('[data-etipo]').forEach(b => b.onclick = () => setETipo(b.dataset.etipo));
   let editComp = null;   // movimiento compartido abierto en la ventana (null = movimiento propio)
+  function tieneInvDependiente(m){
+    if(!m) return false;
+    try{
+      const lk = JSON.parse(localStorage.getItem(P+'va-inv-links'));
+      if(lk && Array.isArray(lk.ids) && lk.ids.includes(m.id)) return true;
+    }catch(e){}
+    if((m.tipo==='inversion' || m.tipo==='rescate') && localStorage.getItem(P+'va-inv-v1')) return true;
+    return false;
+  }
   function openEdit(m){
     if(m.origen==='tricount'){ toast('Viene de Tricount: cámbialo allí y sincroniza'); return; }
     if(m.tipo==='reembolso'){ toast('Para cambiar un reembolso o saldo inicial, bórralo (✕) y créalo de nuevo'); return; }
     editComp = null; $('#eTipoSeg').hidden = false; $('#eComp').hidden = true;
+    if($('#eInvWarn')) $('#eInvWarn').hidden = !tieneInvDependiente(m);
     const verAdv = !!(data.verAvanzado || esAdv(m.tipo));
     $('#eTipoSegAdv').hidden = !verAdv;
     if(m.origen==='compartido'){
@@ -1103,13 +1114,14 @@
       closeEdit(); compGuardar(g, 'Cambios guardados (también para '+pNom()+')'); return;
     }
     const m = data.movs.find(x => x.id===editId); if(!m){ closeEdit(); return; }
+    const avInv = tieneInvDependiente(m);
     Object.assign(m, {tipo: eTipo, importe: Math.round(imp*100)/100,
       concepto: ($('#eConcepto').value||'').trim() || (tipoLabel[eTipo]||'Movimiento'),
       fecha: $('#eFecha').value || m.fecha});
     if(ent) m.entidad = ent; else delete m.entidad;
     save(); closeEdit(); render();
     try{ if(!document.querySelector('[data-page="calendario"]').hidden) drawCalendar(); }catch(e){}
-    toast('Cambios guardados');
+    toast(avInv ? 'Cambios guardados · Inversiones dependientes realizadas' : 'Cambios guardados');
   };
   $('#add').onclick = () => {
     const imp = num($('#importe').value);
@@ -1225,7 +1237,9 @@
         setTimeout(()=>{ del.classList.remove('sure'); del.textContent='✕'; },3000); return; }
       if(m.id===editId) closeEdit();
       if(m.origen==='compartido'){ compBorrar(m.compId); return; }
-      data.movs = data.movs.filter(x=>x.id!==m.id); save(); render(); toast('Borrado');
+      const avInv = tieneInvDependiente(m);
+      data.movs = data.movs.filter(x=>x.id!==m.id); save(); render();
+      toast(avInv ? 'Borrado · Inversiones dependientes realizadas' : 'Borrado');
     };
     return li;
   }
