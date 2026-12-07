@@ -36,7 +36,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add InversionesTest/precios.json Inversiones/precios.json 2>/dev/null || true
+          [ -f InversionesTest/precios.json ] && git add InversionesTest/precios.json
+          [ -f Inversiones/precios.json ] && git add Inversiones/precios.json
           if ! git diff --cached --quiet; then
             git commit -m "Precios Inversiones (cifrado)"
             git push
