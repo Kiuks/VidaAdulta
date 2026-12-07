@@ -388,8 +388,6 @@
       <p class="small" id="nubeInfo">Entra con tu cuenta de Google y tus datos se guardan en tu cuenta: los verás igual en el móvil y en el ordenador, y no se pierden si cambias de móvil.</p>
       <button class="btn" id="nubeLogin">Entrar con Google</button>
       <button class="btn sec" id="nubeLogout" hidden>Cerrar sesión</button>
-      <button class="btn sec" id="ajCopiaVer">Recuperar ajustes de una copia</button>
-      <div id="ajCopias" hidden></div>
     </section>
 
     <section class="card">
@@ -399,8 +397,7 @@
         <button class="btn sec" id="importBtn">Recuperar copia</button>
       </div>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
-      <button class="btn sec" id="migrarBtn" hidden>Traer lo nuevo de la app antigua (Mis ahorros)</button>
-      <p class="small">Si no has entrado con Google, los datos se guardan solo en este móvil. Guarda una copia de vez en cuando (por ejemplo en Drive o enviándotela) por si cambias de móvil o se borra Chrome.</p>
+      <p class="small">«Guardar copia» exporta tus movimientos y todos tus ajustes en un único archivo. «Recuperar copia» permite restaurar desde un archivo o desde una copia automática (nube o navegador).</p>
     </section>
   </div>
 </main>
@@ -469,6 +466,17 @@
       <button class="btn sec" id="ciCancel">Cancelar</button>
       <button class="btn" id="ciSave">Guardar</button>
     </div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="recupBg" hidden>
+  <div class="sheet edit-sheet" style="max-height:82vh;overflow:auto">
+    <b>Recuperar copia</b>
+    <p class="small" style="margin-top:0">Importa un archivo <code>.json</code> (movimientos + ajustes) o restaura los ajustes de una copia automática.</p>
+    <label class="chk" style="margin-top:6px"><input type="checkbox" id="recupAjChk" checked>Restaurar también los ajustes del archivo</label>
+    <button class="btn" id="recupFileBtn" style="margin-top:10px">Elegir archivo (.json)</button>
+    <div id="recupLista" style="margin-top:14px"></div>
+    <button class="btn sec" id="recupClose" style="margin-top:12px">Cerrar</button>
   </div>
 </div>
 
@@ -635,7 +643,7 @@
   ];
   const PICK = ['🛒','🥖','🍎','🍽️','☕','🍻','🍷','🍕','🍔','🍣','🚗','⛽','🚆','🚌','✈️','🧳',
     '🏠','💡','📱','🛡️','🏦','💊','🏋️','💇','👗','👟','📦','🎬','🎵','🎮','📚','🎓',
-    '🎁','🎉','🐾','♨️','🧹','🌱','🚲','⚽','🎨','💶','💰','💸','🧾','❤️','⭐','❓'];
+    '🎁','🎉','🐾','♨️','🧹','🌱','🚲','⚽','🎨','💶','💰','💸','📈','🤝','↩️','⚖️','🧾','❤️','⭐','❓'];
   // ---------- tipos de movimiento ----------
   const ADV_TIPOS = ['inversion', 'rescate', 'deuda', 'amortizacion'];
   const esAdv = t => ADV_TIPOS.includes(t);
@@ -1321,7 +1329,6 @@
     $('#histSem').hidden = M;
     if(M && histMode==='semana') histMode = 'mes';
     document.querySelectorAll('#histMode button').forEach(x => x.classList.toggle('on', x.dataset.mode===histMode));
-    $('#migrarBtn').hidden = leer(OLD_KEY)===null;
     if(document.activeElement!==$('#inicio')) $('#inicio').value = data.inicio;
     if(document.activeElement!==$('#saldo')) $('#saldo').value = String(data.saldoInicial).replace('.',',');
     $('#verAdvChk').checked = !!data.verAvanzado;
@@ -1492,42 +1499,58 @@
     try{ navigator.clipboard.writeText(JSON.stringify(copiaOrdenada())).catch(()=>{}); }catch(e){}
     toast('Copia descargada');
   };
-  $('#importBtn').onclick = () => $('#importFile').click();
+  function aplicarAjustesCopia(d){
+    if(d.inicio) data.inicio = d.inicio;
+    if(typeof d.saldoInicial==='number') data.saldoInicial = d.saldoInicial;
+    if(typeof d.invertidoInicial==='number') data.invertidoInicial = d.invertidoInicial;
+    if(typeof d.deudaInicial==='number') data.deudaInicial = d.deudaInicial;
+    if(typeof d.verAvanzado==='boolean') data.verAvanzado = d.verAvanzado;
+    if(typeof d.presupuesto==='number') data.presupuesto = d.presupuesto;
+    if(typeof d.presupuestoMes==='number') data.presupuestoMes = d.presupuestoMes;
+    if(d.periodo==='mes' || d.periodo==='semana') data.periodo = d.periodo;
+  }
+  $('#recupFileBtn').onclick = () => $('#importFile').click();
+  $('#recupClose').onclick = () => { $('#recupBg').hidden = true; };
+  $('#recupBg').onclick = e => { if(e.target.id==='recupBg') $('#recupBg').hidden = true; };
   $('#importFile').onchange = e => {
     const f = e.target.files[0]; if(!f) return;
     const r = new FileReader();
     r.onload = () => {
       try{
-        const added = fusionar(JSON.parse(r.result));
-        toast(added ? (added===1 ? 'Recuperado 1 movimiento' : `Recuperados ${added} movimientos`) : 'No había nada nuevo en la copia');
+        const conAj = $('#recupAjChk').checked;
+        const added = fusionar(JSON.parse(r.result), conAj);
+        $('#recupBg').hidden = true;
+        toast(added ? (added===1 ? 'Recuperado 1 movimiento' : `Recuperados ${added} movimientos`) + (conAj ? ' y ajustes' : '')
+          : (conAj ? 'Ajustes recuperados de la copia' : 'No había nada nuevo en la copia'));
       }catch(err){ toast('Ese archivo no es una copia válida'); }
       e.target.value='';
     };
     r.readAsText(f);
   };
-  // Fusiona una copia (o la app antigua) por id, sin borrar ni duplicar. Devuelve cuántos movimientos añade.
-  function fusionar(d){
+  // Fusiona una copia por id, sin borrar ni duplicar. Devuelve cuántos movimientos añade.
+  function fusionar(d, conAjustes=false){
         if(!d || !Array.isArray(d.movs)) throw 0;
         const ids = new Set(data.movs.map(m=>m.id)); let added=0;
         d.movs.forEach(m => { if(m && m.id && !ids.has(m.id) && m.fecha && m.importe>0){ data.movs.push(m); added++; } });
         if(d.emojis && typeof d.emojis==='object')
           Object.keys(d.emojis).forEach(k => { if(!data.emojis[k] && typeof d.emojis[k]==='string') data.emojis[k]=d.emojis[k]; });
-        // punto de partida (inicio + saldo) y presupuesto: solo si la copia empieza antes
-        if(d.inicio && d.inicio < data.inicio){
-          data.inicio = d.inicio;
-          if(typeof d.saldoInicial==='number') data.saldoInicial = d.saldoInicial;
-          if(typeof d.presupuesto==='number') data.presupuesto = d.presupuesto;
-          else if(Array.isArray(d.presupuestos) && d.presupuestos.length) data.presupuestos = d.presupuestos;
+        if(conAjustes){
+          copiaAuto('ajustes restaurados desde archivo');
+          aplicarAjustesCopia(d);
+        } else {
+          // punto de partida (inicio + saldo) y presupuesto: solo si la copia empieza antes
+          if(d.inicio && d.inicio < data.inicio){
+            data.inicio = d.inicio;
+            if(typeof d.saldoInicial==='number') data.saldoInicial = d.saldoInicial;
+            if(typeof d.presupuesto==='number') data.presupuesto = d.presupuesto;
+            else if(Array.isArray(d.presupuestos) && d.presupuestos.length) data.presupuestos = d.presupuestos;
+          }
+          if(typeof data.presupuesto!=='number' && typeof d.presupuesto==='number') data.presupuesto = d.presupuesto;
+          if(typeof data.presupuestoMes!=='number' && typeof d.presupuestoMes==='number') data.presupuestoMes = d.presupuestoMes;
         }
-        if(typeof data.presupuesto!=='number' && typeof d.presupuesto==='number') data.presupuesto = d.presupuesto;
-        if(typeof data.presupuestoMes!=='number' && typeof d.presupuestoMes==='number') data.presupuestoMes = d.presupuestoMes;
-        save(); render(); updateFormEmoji();
+        save(); render(); compPintar(); updateFormEmoji();
         return added;
   }
-  $('#migrarBtn').onclick = () => {
-    try{ const n = fusionar(JSON.parse(leer(OLD_KEY))); toast(n ? (n===1 ? 'Traído 1 movimiento de la app antigua' : `Traídos ${n} movimientos de la app antigua`) : 'No hay nada nuevo en la app antigua'); }
-    catch(e){ toast('No se han podido leer los datos de la app antigua'); }
-  };
 
   // ---------- Tricount ----------
   // tricount.json lo genera cada día una tarea de GitHub (cifrado con la contraseña).
@@ -1662,12 +1685,17 @@
   function nubeCfg(){ try{ return JSON.parse(localStorage.getItem(NUBE_KEY))||{}; }catch(e){ return {}; } }
   function nubeGuardarCfg(c){ try{ localStorage.setItem(NUBE_KEY, JSON.stringify(c)); }catch(e){} }
 
-  const firmaMov = m => [m.id, m.fecha, m.tipo, m.importe, m.concepto, m.origen||'', m.entidad||''].join('|');
+  // Retrocompatible con dispositivos en v6: si entidad está vacía o los campos v7 están por defecto, genera la misma firma exacta que v6
+  const firmaMov = m => [m.id, m.fecha, m.tipo, m.importe, m.concepto, m.origen||''].join('|') + (m.entidad ? '|'+m.entidad : '');
   const ajustesDe = d => ({presupuesto: typeof d.presupuesto==='number' ? d.presupuesto : null, inicio: d.inicio,
     saldoInicial: d.saldoInicial||0, invertidoInicial: d.invertidoInicial||0, deudaInicial: d.deudaInicial||0,
     verAvanzado: !!d.verAvanzado, emojis: d.emojis||{}, periodo: d.periodo, presupuestoMes: d.presupuestoMes ?? null,
     pareja: d.pareja||'', parejaNombre: d.parejaNombre||''});
-  const firmaAj = a => JSON.stringify([a.presupuesto ?? null, a.inicio, a.saldoInicial||0, a.invertidoInicial||0, a.deudaInicial||0, !!a.verAvanzado, Object.keys(a.emojis||{}).sort().map(k => k+'='+a.emojis[k]), a.periodo, a.presupuestoMes ?? null, a.pareja||'', a.parejaNombre||'']);
+  const firmaAj = a => {
+    const base = [a.presupuesto ?? null, a.inicio, a.saldoInicial||0, Object.keys(a.emojis||{}).sort().map(k => k+'='+a.emojis[k]), a.periodo, a.presupuestoMes ?? null, a.pareja||'', a.parejaNombre||''];
+    if(a.verAvanzado || a.invertidoInicial || a.deudaInicial) base.push(!!a.verAvanzado, a.invertidoInicial||0, a.deudaInicial||0);
+    return JSON.stringify(base);
+  };
 
   let nubeUser = null, nubeUnsub = null, cola = Promise.resolve(), pushT = null, nubeError = '', nubeListo = false;
   const SIN_ACCESO = 'Sin acceso a la nube: esta cuenta no está en la lista blanca o las reglas de Firestore no están publicadas. Los cambios se guardan en este navegador.';
@@ -1821,28 +1849,24 @@
       if(typeof v.presupuesto!=='number' && list.length) v.presupuesto = list[list.length-1].importe; add('App antigua «Mis ahorros»', '', v); } }catch(e){} }
     return out.sort((a,b)=> String(a.fecha).localeCompare(String(b.fecha)));
   }
-  $('#ajCopiaVer').onclick = async () => {
-    const box = $('#ajCopias'), cs = copiasAjustes(); box.hidden = false;
+  $('#importBtn').onclick = async () => {
+    $('#recupBg').hidden = false;
+    const box = $('#recupLista'), cs = copiasAjustes();
+    box.innerHTML = '<p class="small" style="margin-top:0">Buscando copias guardadas…</p>';
     if(nubeUser && nube().copiasListar){ try{ (await nube().copiasListar(nubeUser.uid)).forEach(c => { if(c && c.ajustes) cs.push({nombre:'Copia diaria en la nube', fecha:c.fecha, d:c.ajustes}); }); }catch(e){} }
     cs.sort((a,b)=> String(b.fecha).localeCompare(String(a.fecha)));
-    if(!cs.length){ box.innerHTML = '<p class="small">No hay ninguna copia con ajustes en este navegador. Prueba en el otro dispositivo.</p>'; return; }
+    if(!cs.length){ box.innerHTML = '<p class="small" style="margin-top:0">No hay copias automáticas guardadas todavía.</p>'; return; }
     const val = v => typeof v==='number' ? fmt(v) : '—';
-    box.innerHTML = cs.map((c,i) => `<div class="small" style="border:1px solid #e6e2f5;border-radius:10px;padding:8px 10px;margin-top:8px;color:var(--ink)">
+    box.innerHTML = '<label style="margin-top:0">Copias automáticas (nube y navegador)</label>' + cs.map((c,i) => `<div class="small" style="border:1px solid #e6e2f5;border-radius:10px;padding:8px 10px;margin-top:8px;color:var(--ink)">
       <b style="display:block;margin-bottom:4px">${esc(c.nombre)}${c.fecha ? ' · '+esc(new Date(c.fecha).toLocaleString('es-ES')) : ''}</b>
       Modo: ${c.d.periodo==='mes' ? 'mensual' : 'semanal'} · Presupuesto semanal: ${val(c.d.presupuesto)} · Presupuesto mensual: ${val(c.d.presupuestoMes)}<br>
       Desde: ${esc(c.d.inicio||'—')} · Ahorrado ese día: ${val(c.d.saldoInicial||0)}
-      <button class="btn sec" data-usar="${i}" style="margin-top:8px">Usar estos ajustes</button></div>`).join('');
+      <button class="btn sec" data-usar="${i}" style="margin-top:8px">Restaurar estos ajustes</button></div>`).join('');
     box.querySelectorAll('[data-usar]').forEach(b => b.onclick = () => {
-      const d = cs[+b.dataset.usar].d;
-      if(d.inicio) data.inicio = d.inicio;
-      data.saldoInicial = d.saldoInicial||0;
-      if(typeof d.invertidoInicial==='number') data.invertidoInicial = d.invertidoInicial;
-      if(typeof d.deudaInicial==='number') data.deudaInicial = d.deudaInicial;
-      if(typeof d.verAvanzado==='boolean') data.verAvanzado = d.verAvanzado;
-      if(typeof d.presupuesto==='number') data.presupuesto = d.presupuesto;
-      if(typeof d.presupuestoMes==='number') data.presupuestoMes = d.presupuestoMes;
-      data.periodo = d.periodo==='mes' ? 'mes' : 'semana';
-      save(); render(); box.hidden = true; toast('Ajustes recuperados (se pasan solos a tus otros dispositivos)');
+      copiaAuto('ajustes restaurados desde copia automática');
+      aplicarAjustesCopia(cs[+b.dataset.usar].d);
+      save(); render(); compPintar(); $('#recupBg').hidden = true;
+      toast('Ajustes recuperados (se pasan solos a tus otros dispositivos)');
     });
   };
   $('#nubeLogin').onclick = async () => {
