@@ -1,10 +1,36 @@
-// Menú común de VidaAdulta: cualquier botón con data-apps abre esta hoja para saltar a otro módulo.
+// Menú común de VidaAdulta: cualquier botón con data-apps abre esta hoja para saltar entre módulos.
+// Visibilidad de Inversiones: solo si "Mostrar Inversión y Deudas" (verAvanzado) está activo en Ahorros,
+// o si Inversiones ya tiene operaciones/caja cargadas (si está vacío y desmarcas el flag, desaparece),
+// o si ya estás dentro de /Inversiones/.
 (function () {
-  const MODULOS = [
-    { nombre: 'Ahorros', icono: '💰', ruta: 'Ahorros' },
-    { nombre: 'Tareas', icono: '☑️', ruta: 'Tareas' }
-  ];
-  const actual = (location.pathname.match(/\/(Ahorros|Tareas)\//) || [])[1];
+  const esTest = /VidaAdultaTest|AhorrosTest|InversionesTest/i.test(location.pathname);
+  const P = esTest ? 'test-' : '';
+  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones)\//i) || [])[1] || '';
+
+  function verInv() {
+    if (/^Inversiones$/i.test(actual)) return true;
+    try {
+      const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null');
+      if (ah && ah.verAvanzado === true) return true;
+      const inv = JSON.parse(localStorage.getItem(P + 'va-inv-v1') || 'null');
+      if (inv) {
+        const hasOps = Array.isArray(inv.ops) && inv.ops.some(x => x && !x.borrado);
+        const hasCaja = Array.isArray(inv.caja) && inv.caja.some(x => x && !x.borrado);
+        if (hasOps || hasCaja) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function construirLista() {
+    const mods = [
+      { nombre: 'Ahorros', icono: '💰', ruta: 'Ahorros' },
+      { nombre: 'Tareas', icono: '☑️', ruta: 'Tareas' }
+    ];
+    if (verInv()) mods.push({ nombre: 'Inversiones', icono: '📈', ruta: 'Inversiones' });
+    return mods;
+  }
+
   const st = document.createElement('style');
   st.textContent = `#vaMenu{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;justify-content:center;z-index:1000}
 #vaMenu.on{display:flex}
@@ -17,14 +43,20 @@
 #vaMenu a b{font-size:30px;font-weight:normal}
 #vaMenu a.on{outline:2px solid #174d8a;background:#e6effa}`;
   document.head.appendChild(st);
+
   const m = document.createElement('div');
   m.id = 'vaMenu';
-  m.innerHTML = `<div class="hoja"><div class="cab"><span>VidaAdulta</span><button type="button" aria-label="Cerrar">✕</button></div><div class="rej">${
-    MODULOS.map(x => `<a href="../${x.ruta}/"${x.ruta === actual ? ' class="on"' : ''}><b>${x.icono}</b>${x.nombre}</a>`).join('')}</div></div>`;
+  function pintarMenu() {
+    const mods = construirLista();
+    m.innerHTML = `<div class="hoja"><div class="cab"><span>${esTest ? 'VidaAdulta TEST' : 'VidaAdulta'}</span><button type="button" aria-label="Cerrar">✕</button></div><div class="rej">${
+      mods.map(x => `<a href="../${x.ruta}/"${x.ruta.toLowerCase() === actual.toLowerCase() ? ' class="on"' : ''}><b>${x.icono}</b>${x.nombre}</a>`).join('')}</div></div>`;
+  }
+  pintarMenu();
   const montar = () => document.body.appendChild(m);
   if (document.body) montar(); else document.addEventListener('DOMContentLoaded', montar);
   const cerrar = () => m.classList.remove('on');
   m.addEventListener('click', e => { if (e.target === m || e.target.closest('.cab button')) cerrar(); });
   m.addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.classList.contains('on')) { e.preventDefault(); cerrar(); } });
-  document.addEventListener('click', e => { if (e.target.closest('[data-apps]')) m.classList.add('on'); });
+  // Re-evalúa al abrir Apps (así desmarcar verAvanzado en Ahorros oculta Inversiones al instante sin F5)
+  document.addEventListener('click', e => { if (e.target.closest('[data-apps]')) { pintarMenu(); m.classList.add('on'); } });
 })();

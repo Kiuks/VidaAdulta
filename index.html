@@ -20,5 +20,14 @@ a{display:block;width:min(90vw,360px);background:#fff;border-radius:12px;box-sha
 <h1>VidaAdulta</h1>
 <a href="Ahorros/">💰 Ahorros</a>
 <a href="Tareas/">☑ Tareas</a>
+<a id="lnkInv" href="Inversiones/" hidden>📈 Inversiones</a>
+<script>
+try {
+  const ah = JSON.parse(localStorage.getItem('va-ahorros-v1') || 'null');
+  const inv = JSON.parse(localStorage.getItem('va-inv-v1') || 'null');
+  const hasInv = inv && ((Array.isArray(inv.ops) && inv.ops.some(x => x && !x.borrado)) || (Array.isArray(inv.caja) && inv.caja.some(x => x && !x.borrado)));
+  if ((ah && ah.verAvanzado === true) || hasInv) document.getElementById('lnkInv').hidden = false;
+} catch (e) {}
+</script>
 </body>
 </html>
