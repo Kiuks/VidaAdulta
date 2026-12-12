@@ -98,6 +98,7 @@ dialog::backdrop{background:#0006}
 </style>
 </head>
 <body>
+<div id="testbar" style="background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.75rem;font-weight:700;padding:4px" hidden>ENTORNO DE PRUEBAS · Tareas (datos aislados)</div>
 <header>
   <h1 id="titulo">Tareas</h1>
   <span id="nube"></span>
@@ -111,14 +112,19 @@ dialog::backdrop{background:#0006}
   <button data-p="ajustes"><b>⚙</b>Ajustes</button>
   <button data-apps><b style="display:flex;justify-content:center;height:24px;align-items:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></b>Apps</button>
 </nav>
+<script src="../comun.js"></script>
 <script src="../menu.js"></script>
+<script src="../backup.js"></script>
 
 <dialog id="dlg"></dialog>
 <dialog id="mc"></dialog>
 
 <script type="module">
 // ===== Parámetros (ver doc VidaAdulta › Tareas › Parámetros fijos) =====
-const CLAVE = 'tareas-v1';                       // localStorage propio; NUNCA usar 'ahorros-ines-v1'
+const TEST = /VidaAdultaTest/i.test(location.pathname);
+const avisoDlg = m => window.VAComun.dlg({ texto: m, soloOk: true, ok: 'Vale' });
+if (TEST) { const tb = document.getElementById('testbar'); if (tb) tb.hidden = false; document.title = 'Tareas TEST · VidaAdulta'; }
+const CLAVE = (TEST ? 'test-' : '') + 'tareas-v1'; // localStorage propio; NUNCA usar 'ahorros-ines-v1'
 const SDK = '10.12.2';                           // Firebase JS SDK (CDN gstatic)
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCMnl4CMBpSMVJzC1vBw4kGOPFwDq3y6_M",
@@ -128,8 +134,11 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "138424289640",
   appId: "1:138424289640:web:8ece34477a2c0566602edd"
 };
-const ESPACIO = ['espacios', 'comun'];           // Firestore: espacio compartido Kike + Inés
+const ESPACIO = [TEST ? 'test_espacios' : 'espacios', 'comun']; // Firestore: espacio compartido Kike + Inés (aislado en TEST)
 const ESPERA_SUBIDA_MS = 800;
+// [K 09-12, F9d] Listas «solo para mí»: la lista y sus tareas van a usuarios/{uid}/tlistas|ttareas (reglas de Firestore ya existentes; Inés no las lee).
+// Las compartidas siguen en el espacio común. Al pasar una lista a privada se deja en el común una lápida (aPrivado) para que desaparezca al otro.
+const PCOL = { listas: 'tlistas', tareas: 'ttareas' };
 const LISTAS_DEF = [                             // [K 25-11]
   { id: 'l-subir-zaragoza', nombre: 'Subir de Zaragoza', modo: 'hechas' },
   { id: 'l-bajar-francia', nombre: 'Bajar de Francia', modo: 'hechas' },
@@ -233,6 +242,23 @@ function tocar(col, obj) {
   S.pend[col + '/' + (col === 'meta' ? 'ajustes' : obj.id)] = 1;
   guardar(); programarSubida(); pintarNube();
 }
+// [F9d] Copiar de producción también trae tus listas privadas (y quita las lápidas aPrivado del común)
+async function leerPrivProd(listas, tareas) {
+  try {
+    const [pl, pt] = await Promise.all([fb.fs.getDocs(fb.fs.collection(fb.db, 'usuarios', usuario.uid, 'tlistas')), fb.fs.getDocs(fb.fs.collection(fb.db, 'usuarios', usuario.uid, 'ttareas'))]);
+    pl.forEach(d => { listas[d.id] = d.data(); }); pt.forEach(d => { tareas[d.id] = d.data(); });
+  } catch (e) {}
+  Object.keys(listas).forEach(k => { if (listas[k] && listas[k].aPrivado) delete listas[k]; });
+  Object.keys(tareas).forEach(k => { if (tareas[k] && tareas[k].aPrivado) delete tareas[k]; });
+}
+function cambiarPrivacidad(l, priv) {
+  const nueva = { ...l }; if (priv) nueva.privada = true; else delete nueva.privada;
+  tocar('listas', nueva);
+  const ts = Object.values(S.tareas).filter(t => t.lista === l.id);
+  ts.forEach(t => tocar('tareas', { ...t }));
+  [['listas', l.id], ...ts.map(t => ['tareas', t.id])].forEach(([c, i]) => { S.pend[(priv ? 'fant:' : 'qp:') + c + '/' + i] = 1; });
+  guardar(); programarSubida(); pintar();
+}
 function nuevaTarea(lista, concepto) {
   const a = A();
   const t = { id: nid('t'), concepto, lista, imp: a.defImp, urg: a.defUrg, dur: a.defDur, est: a.defEst, prevista: hoy(), limite: null, archivada: false, borrado: false };
@@ -278,25 +304,32 @@ function pintarListas() {
   let h = ls.map(l => {
     const n = vivas().filter(t => t.lista === l.id && !t.borrado && !t.archivada && t.est !== 'hecho').length;
     return `<div class="card lista" data-id="${l.id}"><span class="n">${esc(l.nombre)}</span><span class="c">${n}</span>
-      <button class="ib" data-ren="${l.id}" title="Renombrar">✏️</button><button class="ib" data-bor="${l.id}" title="Borrar">🗑️</button></div>`;
+      <button class="ib" data-priv="${l.id}" title="${l.privada ? 'Solo para mí (toca para compartirla)' : 'Compartida (toca para que sea solo tuya)'}">${l.privada ? '🔒' : '👥'}</button><button class="ib" data-ren="${l.id}" title="Renombrar">✏️</button><button class="ib" data-bor="${l.id}" title="Borrar">🗑️</button></div>`;
   }).join('');
   h += `<div class="card lista nueva" id="bNueva"><span class="n">+ Nueva lista</span></div>`;
   $('#main').innerHTML = h;
   $('#main').querySelectorAll('.lista[data-id]').forEach(e => e.onclick = ev => {
-    if (ev.target.dataset.ren || ev.target.dataset.bor) return;
+    if (ev.target.dataset.ren || ev.target.dataset.bor || ev.target.dataset.priv) return;
     abrirLista(e.dataset.id);
   });
+  $('#main').querySelectorAll('[data-priv]').forEach(b => b.onclick = () => {
+    const l = S.listas[b.dataset.priv]; const priv = !l.privada;
+    window.VAComun.dlg({ titulo: priv ? 'Lista solo para ti' : 'Compartir lista', texto: priv ? `«${l.nombre}» y sus tareas dejarán de verse para tu pareja.` : `Tu pareja verá «${l.nombre}» y sus tareas y podrá editarlas.`, ok: priv ? 'Hacerla mía' : 'Compartir' })
+      .then(si => { if (si) cambiarPrivacidad(l, priv); });
+  });
   $('#main').querySelectorAll('[data-ren]').forEach(b => b.onclick = () => {
-    const l = S.listas[b.dataset.ren]; const n = prompt('Nuevo nombre', l.nombre);
-    if (n && n.trim()) { tocar('listas', { ...l, nombre: n.trim() }); pintar(); }
+    const l = S.listas[b.dataset.ren];
+    window.VAComun.dlg({ titulo: 'Renombrar lista', campo: { valor: l.nombre }, ok: 'Guardar' }).then(n => { if (n) { tocar('listas', { ...l, nombre: n }); pintar(); } });
   });
   $('#main').querySelectorAll('[data-bor]').forEach(b => b.onclick = () => {
     const l = S.listas[b.dataset.bor];
-    if (confirm(`¿Borrar la lista "${l.nombre}"? Se puede recuperar desde Ajustes.`)) { tocar('listas', { ...l, borrado: true }); pintar(); }
+    window.VAComun.dlg({ titulo: 'Borrar lista', texto: `¿Borrar «${l.nombre}»? Se puede recuperar desde Ajustes.`, ok: 'Borrar', peligro: true }).then(si => { if (si) { tocar('listas', { ...l, borrado: true }); pintar(); } });
   });
   $('#bNueva').onclick = () => {
-    const n = prompt('Nombre de la lista'); if (!n || !n.trim()) return;
-    tocar('listas', { id: nid('l'), nombre: n.trim(), modo: 'hechas', orden: listasVivas().length, borrado: false }); pintar();
+    window.VAComun.dlg({ titulo: 'Nueva lista', campo: { placeholder: 'Nombre de la lista' }, check: { texto: '🔒 Solo para mí (si no, la compartes con tu pareja)', valor: false }, ok: 'Crear' }).then(r => {
+      if (!r) return;
+      tocar('listas', { id: nid('l'), nombre: r.texto, modo: 'hechas', orden: listasVivas().length, borrado: false, ...(r.check ? { privada: true } : {}) }); pintar();
+    });
   };
 }
 
@@ -352,7 +385,7 @@ function pintarLista() {
   f.querySelectorAll('[data-ed]').forEach(e => e.onclick = () => editar(e.dataset.ed));
   f.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.rest]; tocar('tareas', { ...t, archivada: false, est: 'pendiente', prevista: hoy() }); orden.unshift(t.id); pintarLista(); });
   f.querySelectorAll('[data-recu]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.recu]; tocar('tareas', { ...t, borrado: false }); orden.push(t.id); pintarLista(); });
-  f.querySelectorAll('[data-def]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.def]; if (confirm(`¿Borrar "${t.concepto}" definitivamente?`)) { tocar('tareas', { ...t, eliminado: true }); pintarLista(); } });
+  f.querySelectorAll('[data-def]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.def]; window.VAComun.dlg({ titulo: 'Borrar definitivamente', texto: `¿Borrar «${t.concepto}» definitivamente?`, ok: 'Borrar', peligro: true }).then(si => { if (si) { tocar('tareas', { ...t, eliminado: true }); pintarLista(); } }); });
 }
 function filaHtml(t) {
   const cls = (t.est === 'hecho' ? ' hecho' : '') + (grupo(t) === 0 ? ' top' : '');
@@ -488,6 +521,14 @@ function pintarAjustes() {
     <div class="campo"><label>Vaciado automático</label><select data-k="vaciado">
       ${[[0, 'Nunca'], [30, 'Tras 30 días'], [90, 'Tras 90 días']].map(([v, t]) => `<option value="${v}"${Number(a.vaciado) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
     ${borradas.length ? `<h3>Listas borradas</h3><div class="card">${borradas.map(l => `<div class="mini"><span>${esc(l.nombre)}</span><button class="btn sec" data-rl="${l.id}">Restaurar</button></div>`).join('')}</div>` : ''}
+    <h3>Copias</h3>
+    <div class="leyenda">La copia de todas las apps (y en Test: copiar de producción, demo y vaciar) está en <a href="../Comunes/">⚙️ Comunes</a>.</div>
+    <div class="dos" hidden>
+      <button type="button" class="btn sec" id="bBkSave">Guardar copia</button>
+      <button type="button" class="btn sec" id="bBkLoad">Recuperar copia</button>
+    </div>
+    <input type="file" id="iBkFile" accept="application/json,.json" hidden>
+    ${TEST ? `<button type="button" class="btn sec" id="bCopyProdTar" style="width:100%;margin-top:8px" hidden>Copiar tareas desde producción</button>` : ''}
     <div class="leyenda">Ajustes compartidos con todos los usuarios de la lista.</div></div>`;
   $('#main').querySelectorAll('[data-k]').forEach(e => e.onchange = () => {
     const k = e.dataset.k; let v = e.value;
@@ -495,6 +536,58 @@ function pintarAjustes() {
     tocar('meta', { ...A(), [k]: v }); if (k === 'vaciado') vaciarPapelera(); if (k === 'defUrg') pintarAjustes();
   });
   $('#main').querySelectorAll('[data-rl]').forEach(b => b.onclick = () => { tocar('listas', { ...S.listas[b.dataset.rl], borrado: false }); pintar(); });
+  const aplicarCopiaTareas = d => {
+    if (!d || typeof d !== 'object') return;
+    if (d.listas && typeof d.listas === 'object') Object.values(d.listas).forEach(l => { if (l && l.id) { S.listas[l.id] = l; S.pend['listas/' + l.id] = 1; } });
+    if (d.tareas && typeof d.tareas === 'object') Object.values(d.tareas).forEach(t => { if (t && t.id) { S.tareas[t.id] = t; S.pend['tareas/' + t.id] = 1; } });
+    if (d.ajustes && typeof d.ajustes === 'object') { S.ajustes = Object.assign({}, AJ_DEF, d.ajustes); S.pend['meta/ajustes'] = 1; }
+    guardar(); programarSubida(); pintar();
+  };
+  $('#bBkSave').onclick = () => {
+    const dlOne = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }));
+      a.download = 'tareas-copia-' + fechaStr(new Date()) + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+    };
+    if (window.VABackup) window.VABackup.openExportDialog({ moduloActual: 'tareas', datosActuales: S, onSingleExport: dlOne });
+    else dlOne();
+  };
+  $('#bBkLoad').onclick = () => $('#iBkFile').click();
+  $('#iBkFile').onchange = ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const parsed = JSON.parse(r.result);
+        if (window.VABackup && window.VABackup.isUnifiedBackup(parsed)) {
+          window.VABackup.openRestoreUnifiedDialog(parsed, { moduloActual: 'tareas', onApplyCurrent: aplicarCopiaTareas });
+        } else aplicarCopiaTareas(parsed);
+      } catch (e) { avisoDlg('Archivo de copia no válido'); }
+      ev.target.value = '';
+    };
+    r.readAsText(f);
+  };
+  if ($('#bCopyProdTar')) {
+    $('#bCopyProdTar').onclick = async () => {
+      if (!usuario || !fb) { avisoDlg('Entra con Google primero para leer producción'); return; }
+      try {
+        const [ls, ts, aj] = await Promise.all([
+          fb.fs.getDocs(fb.fs.collection(fb.db, 'espacios', 'comun', 'listas')),
+          fb.fs.getDocs(fb.fs.collection(fb.db, 'espacios', 'comun', 'tareas')),
+          fb.fs.getDoc(fb.fs.doc(fb.db, 'espacios', 'comun', 'meta', 'ajustes'))
+        ]);
+        const listas = {}, tareas = {};
+        ls.forEach(d => { listas[d.id] = d.data(); });
+        ts.forEach(d => { tareas[d.id] = d.data(); });
+        await leerPrivProd(listas, tareas);
+        aplicarCopiaTareas({ listas, tareas, ajustes: aj.exists() ? aj.data() : null });
+        avisoDlg(`Copiadas de producción: ${Object.keys(listas).length} listas y ${Object.keys(tareas).length} tareas.`);
+      } catch (e) {
+        avisoDlg(e?.code === 'permission-denied' ? 'Esta cuenta de test no tiene permiso para leer producción' : 'Error leyendo producción');
+      }
+    };
+  }
   pintarCuentaAjustes();
 }
 
@@ -518,11 +611,15 @@ function pintarCuentaAjustes() {
 }
 function entrar() {
   fb.au.signInWithPopup(fb.auth, new fb.au.GoogleAuthProvider())
-    .catch(e => { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('No se pudo entrar: ' + (e.code || e.message)); });
+    .catch(e => { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') avisoDlg('No se pudo entrar: ' + (e.code || e.message)); });
 }
 $('#bEntrar').onclick = entrar;
 
 const ref = (col, id) => col === 'meta' ? fb.fs.doc(fb.db, ...ESPACIO, 'meta', 'ajustes') : fb.fs.doc(fb.db, ...ESPACIO, col, id);
+const PRIV = () => [TEST ? 'test_usuarios' : 'usuarios', usuario.uid];
+const refP = (col, id) => fb.fs.doc(fb.db, ...PRIV(), PCOL[col], id);
+const esPriv = (col, o) => !!o && (col === 'listas' ? !!o.privada : col === 'tareas' ? !!(S.listas[o.lista] && S.listas[o.lista].privada) : false);
+const destino = (col, id, o) => col !== 'meta' && esPriv(col, o) ? refP(col, id) : ref(col, id);
 const limpio = o => JSON.parse(JSON.stringify(o));
 function fallo(e) {
   errorNube = e?.code === 'permission-denied'
@@ -534,13 +631,21 @@ function programarSubida() { if (!usuario) return; clearTimeout(temporizador); t
 function subir() {
   if (!usuario || !fb) return;
   Object.keys(S.pend).forEach(k => {
+    // Movimientos de privacidad: lápida en el común (al pasar a privada) o borrar la copia privada (al pasar a compartida)
+    if (k.startsWith('fant:') || k.startsWith('qp:')) {
+      if (enVuelo.has(k)) return; enVuelo.add(k);
+      const [c, i] = k.slice(k.indexOf(':') + 1).split('/'); const o = S[c] && S[c][i];
+      const p = k.startsWith('fant:') ? fb.fs.setDoc(ref(c, i), { id: i, aPrivado: true, borrado: true, ...(o && o.lista ? { lista: o.lista } : {}), actualizado: (o && o.actualizado) || Date.now() }) : fb.fs.deleteDoc(refP(c, i));
+      p.then(() => { enVuelo.delete(k); delete S.pend[k]; guardar(); }).catch(e => { enVuelo.delete(k); fallo(e); });
+      return;
+    }
     const [col, id] = k.split('/');
     const obj = col === 'meta' ? S.ajustes : S[col]?.[id];
     if (!obj) { delete S.pend[k]; return; }
     const enviado = obj.actualizado, marca = k + '@' + enviado;
     if (enVuelo.has(marca)) return;
     enVuelo.add(marca);
-    fb.fs.setDoc(ref(col, id), limpio(obj)).then(() => {
+    fb.fs.setDoc(destino(col, id, obj), limpio(obj)).then(() => {
       enVuelo.delete(marca);
       const ahora = col === 'meta' ? S.ajustes : S[col][id];
       if (ahora && ahora.actualizado === enviado) { delete S.pend[k]; guardar(); }
@@ -551,6 +656,7 @@ function subir() {
 }
 function aplicar(col, id, r) {
   const l = col === 'meta' ? S.ajustes : S[col][id];
+  if (r && r.aPrivado && l && esPriv(col, l)) return false;   // lápida del común de algo que aquí es privado: no se aplica
   const ra = r.actualizado || 0, la = l ? (l.actualizado || 0) : -1;
   if (ra > la) {
     if (col === 'meta') S.ajustes = Object.assign({}, AJ_DEF, r); else S[col][id] = r;
@@ -567,8 +673,15 @@ function conectar() {
     desuscribir.push(fb.fs.onSnapshot(fb.fs.collection(fb.db, ...ESPACIO, col), snap => {
       let cambio = false; const vistos = new Set();
       snap.forEach(d => { vistos.add(d.id); if (aplicar(col, d.id, d.data())) cambio = true; });
-      if (!primera[col]) { primera[col] = true; Object.keys(S[col]).forEach(id => { if (!vistos.has(id)) S.pend[col + '/' + id] = 1; }); }
+      if (!primera[col]) { primera[col] = true; Object.keys(S[col]).forEach(id => { if (!vistos.has(id) && !esPriv(col, S[col][id])) S.pend[col + '/' + id] = 1; }); }
       errorNube = ''; guardar(); if (cambio) repintarSuave(); pintarNube(); subir();
+    }, fallo));
+    // [F9d] Lo privado de este usuario
+    desuscribir.push(fb.fs.onSnapshot(fb.fs.collection(fb.db, ...PRIV(), PCOL[col]), snap => {
+      let cambio = false; const vistos = new Set();
+      snap.forEach(d => { vistos.add(d.id); if (aplicar(col, d.id, d.data())) cambio = true; });
+      if (!primera['p' + col]) { primera['p' + col] = true; Object.keys(S[col]).forEach(id => { if (!vistos.has(id) && esPriv(col, S[col][id])) S.pend[col + '/' + id] = 1; }); }
+      guardar(); if (cambio) repintarSuave(); pintarNube(); subir();
     }, fallo));
   });
   desuscribir.push(fb.fs.onSnapshot(ref('meta'), d => {
@@ -589,10 +702,73 @@ async function iniciarFirebase() {
     const [app, au, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
     const a = app.initializeApp(FIREBASE_CONFIG);
     fb = { au, fs, auth: au.getAuth(a), db: fs.getFirestore(a) };
-    au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u) conectar(); pintarNube(); });
+    au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u) conectar(); pintarNube(); colaTareas(); });
   } catch (e) { estadoNube = 'error'; console.error(e); }
   pintarNube();
 }
+
+// ---------- Órdenes de Test desde Comunes (copiar / demo / vaciar / restaurar) [K 08-12, F1] ----------
+function aplicarCopiaT(d) {
+  if (!d || typeof d !== 'object') return 0; let n = 0;
+  if (d.listas && typeof d.listas === 'object') Object.values(d.listas).forEach(l => { if (l && l.id) { S.listas[l.id] = l; S.pend['listas/' + l.id] = 1; n++; } });
+  if (d.tareas && typeof d.tareas === 'object') Object.values(d.tareas).forEach(t => { if (t && t.id) { S.tareas[t.id] = t; S.pend['tareas/' + t.id] = 1; n++; } });
+  if (d.ajustes && typeof d.ajustes === 'object') { S.ajustes = Object.assign({}, AJ_DEF, d.ajustes); S.pend['meta/ajustes'] = 1; }
+  guardar(); programarSubida(); pintar(); return n;
+}
+const esperar = ms => new Promise(r => setTimeout(r, ms));
+async function esperarNube(cond, max) { const t0 = Date.now(); while (Date.now() - t0 < max) { if (cond()) return true; await esperar(250); } return false; }
+let colaHecha = false;
+async function colaTareas() {
+  if (!TEST || !window.VAComun || colaHecha || !window.VAComun.cola.activa('Tareas')) return;
+  colaHecha = true;
+  if (usuario) await esperarNube(() => primera.listas && primera.tareas, 8000);
+  const subido = () => usuario ? esperarNube(() => !Object.keys(S.pend).length, 10000) : Promise.resolve();
+  await window.VAComun.cola.ejecutar('Tareas', {
+    copiar: async () => {
+      if (!usuario || !fb) return 'sin cuenta: entra con Google en Tareas';
+      const [ls, ts, aj] = await Promise.all([
+        fb.fs.getDocs(fb.fs.collection(fb.db, 'espacios', 'comun', 'listas')),
+        fb.fs.getDocs(fb.fs.collection(fb.db, 'espacios', 'comun', 'tareas')),
+        fb.fs.getDoc(fb.fs.doc(fb.db, 'espacios', 'comun', 'meta', 'ajustes'))]);
+      const listas = {}, tareas = {}; ls.forEach(d => { listas[d.id] = d.data(); }); ts.forEach(d => { tareas[d.id] = d.data(); });
+      await leerPrivProd(listas, tareas);
+      aplicarCopiaT({ listas, tareas, ajustes: aj.exists() ? aj.data() : null }); await subido();
+      return `${Object.keys(listas).length} listas y ${Object.keys(tareas).length} tareas`;
+    },
+    demo: async () => {
+      const L = [
+        { id: 'demo-l-casa', nombre: 'Casa con Inés (demo)', modo: 'hechas', orden: 10, privada: false },
+        { id: 'demo-l-recados', nombre: 'Compra compartida (demo)', modo: 'archivar', orden: 11, privada: false },
+        { id: 'demo-l-privada', nombre: 'Personal solo mía (demo)', modo: 'hechas', orden: 12, privada: true }
+      ];
+      L.forEach(l => tocar('listas', { ...l, borrado: false, eliminado: false }));
+      const T = [
+        ['casa-1', 'demo-l-casa', 'Cambiar bombilla del baño', 'poco', 'poco', 'rapida', {}],
+        ['casa-2', 'demo-l-casa', 'Pintar el salón con Inés', 'medio', 'medio', 'larga', {}],
+        ['casa-3', 'demo-l-casa', 'Pagar seguro del coche', 'mucho', 'mucho', 'rapida', {}],
+        ['casa-4', 'demo-l-casa', 'Renovar DNI', 'mucho', 'fecha', 'media', { limite: sumarDias(hoy(), 20) }],
+        ['casa-5', 'demo-l-casa', 'Revisar contrato luz', 'medio', 'medio', 'rapida', { est: 'hecho' }],
+        ['rec-0', 'demo-l-recados', 'Aceite de oliva', 'medio', 'medio', 'rapida', {}],
+        ['rec-1', 'demo-l-recados', 'Leche', 'medio', 'medio', 'rapida', { est: 'hecho', archivada: true }],
+        ['rec-2', 'demo-l-recados', 'Pilas AA', 'poco', 'poco', 'rapida', { borrado: true }],
+        ['priv-1', 'demo-l-privada', 'Revisar cartera inversiones', 'mucho', 'fecha', 'media', { limite: sumarDias(hoy(), 10) }],
+        ['priv-2', 'demo-l-privada', 'Backup portátil personal', 'medio', 'poco', 'rapida', { est: 'hecho' }]
+      ];
+      T.forEach(([id, lista, concepto, imp, urg, dur, extra]) => tocar('tareas', Object.assign({ id: 'demo-t-' + id, lista, concepto, imp, urg, dur, est: 'pendiente', prevista: hoy(), limite: null, archivada: false, borrado: false, eliminado: false }, extra)));
+      pintar(); await subido();
+      return `${L.length} listas (2 compartidas, 1 privada) y ${T.length} tareas`;
+    },
+    vaciar: async () => {
+      let n = 0;
+      Object.values(S.tareas).forEach(t => { if (!t.eliminado) { tocar('tareas', { ...t, eliminado: true }); n++; } });
+      Object.values(S.listas).forEach(l => { if (!l.eliminado) { tocar('listas', { ...l, borrado: true, eliminado: true }); n++; } });
+      pintar(); await subido();
+      return `${n} listas y tareas borradas`;
+    },
+    restaurar: async d => { if (!d || !d.tareas) return 'la copia no trae Tareas'; const n = aplicarCopiaT(d.tareas); await subido(); return `${n} listas y tareas fusionadas`; }
+  });
+}
+if (window.VAComun && window.VAComun.cola.activa('Tareas')) setTimeout(colaTareas, 9000);
 
 vaciarPapelera();
 pintar(); pintarNube();

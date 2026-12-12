@@ -168,7 +168,15 @@
   .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;
     padding:10px 16px;border-radius:12px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
   .toast.show{opacity:1}
+  /* [K 08-12, F3] Sin la flecha de Chrome en los campos con sugerencias (Concepto, Dónde / Con quién) */
+  input[list]::-webkit-calendar-picker-indicator{display:none !important;opacity:0}
+  input[list]{-webkit-appearance:none;appearance:none}
+/* [F9] Modo embebido (Inversiones abre aquí el editor): solo se ve la hoja de edición */
+html.va-emb body > *:not(#editBg):not(#toast):not(#vaDlg){display:none!important}
+html.va-emb body{background:transparent!important}
+html.va-emb #editBg{background:rgba(12,24,42,.52)}
 </style>
+<script>if(/[#&]editar=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
 </head>
 <body>
 <div class="testbar" id="testbar" hidden>VERSIÓN DE PRUEBA · datos aparte, no toca la app real</div>
@@ -200,6 +208,12 @@
       </div>
     </div>
 
+    <section class="card" id="notifBox" hidden style="border:1px dashed var(--brand)">
+      <div style="display:flex;align-items:center;gap:8px"><b style="flex:1">📲 Desde una notificación</b><button type="button" class="btn inline sec" id="notifDescartar">Descartar</button></div>
+      <div class="small" id="notifEstado" style="margin-top:4px"></div>
+      <div class="small" id="notifDup" hidden style="margin-top:4px;color:var(--red)"></div>
+      <div class="small" id="notifRaw" style="margin-top:6px;opacity:.75;word-break:break-word"></div>
+    </section>
     <section class="card">
       <div class="seg" id="tipoSegBase">
         <button class="gasto on" data-tipo="gasto">− Gasto</button>
@@ -219,14 +233,17 @@
       </div>
       <datalist id="conceptos"></datalist>
       <div id="entBox" hidden>
-        <label for="entidad">Dónde / Con quién (opcional)</label>
+        <label for="entidad" id="entLbl">Dónde / Con quién</label>
         <input id="entidad" list="entidades" placeholder="Padre, Renta 4, Hipoteca…" autocomplete="off">
+        <div id="deuSenBox" hidden style="margin-top:6px"><label for="deuSen">¿Quién debe?</label>
+          <select id="deuSen"><option value="debo">Yo debo (Deuda / Amortizar)</option><option value="me_deben">Me deben (Prestar / Cobrar)</option></select></div>
       </div>
       <datalist id="entidades"></datalist>
       <label for="fecha">Fecha</label>
       <input id="fecha" type="date">
       <div class="chkrow" id="chkRow" hidden>
         <label class="chk" id="compChkBox" hidden><input type="checkbox" id="compChk">Compartido con <span class="pnom">pareja</span></label>
+        <label class="chk" id="cobeeChkBox" hidden><input type="checkbox" id="cobeeChk">Pagado con Cobee</label>
         <button type="button" class="advbtn" id="advToggle" style="margin-left:auto" title="Inversión y deudas" aria-label="Cambiar entre Gasto/Ingreso e Inversión/Deudas" hidden>⇄</button>
       </div>
       <div class="comp" id="fComp" hidden>
@@ -250,11 +267,14 @@
     <section class="card" id="patCard" hidden>
       <h2>Patrimonio</h2>
       <div class="stats">
-        <div class="stat s-inv"><div class="v" id="patInv">0,00 €</div><div class="l">Invertido</div></div>
+        <div class="stat s-inv"><div class="v" id="patInv">0,00 €</div><div class="l">Enviado a plataformas</div></div>
         <div class="stat s-debt"><div class="v" id="patDebt">0,00 €</div><div class="l">Deudas</div></div>
+        <div class="stat s-inv" id="patCredBox" hidden><div class="v" id="patCred">0,00 €</div><div class="l">Me deben</div></div>
         <div class="stat"><div class="v" id="patNeto">0,00 €</div><div class="l">Patrimonio neto</div></div>
       </div>
       <div class="ents" id="patEnts" hidden></div>
+      <details id="patInvBox" hidden style="margin-top:8px"><summary class="small">De Inversiones: valor hoy <b id="patInvHoy"></b></summary>
+        <p class="small" id="patInvHoyTxt" style="margin:4px 0 0"></p></details>
     </section>
 
     <section class="card">
@@ -326,12 +346,24 @@
     </section>
 
     <section class="card">
-      <h2 id="budgetTit">Presupuesto semanal</h2>
+      <h2 id="budgetTit" style="display:flex;align-items:center;gap:8px"><span id="budgetTitTxt" style="flex:1">Presupuesto semanal</span>
+        <button type="button" id="presTablaBtn" title="Presupuesto de cada periodo" aria-label="Presupuesto de cada periodo" style="width:28px;height:28px;padding:0;border:1px solid var(--line,#ddd);border-radius:7px;background:transparent;color:var(--muted,#888);font-size:.8rem;cursor:pointer">▦</button></h2>
+      <label for="budget" id="budgetLbl">Esta semana</label>
       <div class="row">
         <input id="budget" inputmode="decimal" autocomplete="off">
         <button class="btn inline" id="budgetSave">Guardar</button>
       </div>
+      <label for="budgetSig" id="budgetSigLbl">La semana que viene</label>
+      <div class="row">
+        <input id="budgetSig" inputmode="decimal" autocomplete="off">
+        <button class="btn inline" id="budgetSigSave">Guardar</button>
+      </div>
       <p class="small" id="budgetHint">Vale para todas las semanas, también las pasadas: si lo cambias, se recalcula el ahorro desde la semana de inicio.</p>
+    </section>
+    <section class="card" id="notifRarasCard" hidden>
+      <h2>Notificaciones por aprender</h2>
+      <p class="small" id="notifRarasTxt"></p>
+      <div class="two"><button class="btn sec" id="notifRarasBorrar">Vaciar</button><button class="btn" id="notifRarasCopiar">Copiar</button></div>
     </section>
 
     <section class="card">
@@ -341,8 +373,8 @@
       <label for="saldo" id="saldoLbl">Dinero que tenías ahorrado ese lunes</label>
       <input id="saldo" inputmode="decimal" autocomplete="off" placeholder="0,00 €">
       <div id="inicioAdvBox" hidden>
-        <label for="invIni" id="invIniLbl">Invertido ese día</label>
-        <input id="invIni" inputmode="decimal" autocomplete="off" placeholder="0,00 €">
+        <div id="invIniLegacy" hidden class="small" style="margin:6px 0">Tenías «Invertido ese día» = <b id="invIniVal"></b>. Desde el modelo v4 lo enviado a plataformas sale de los movimientos de Inversión/Rescate (también los anteriores al inicio). Apúntalos con su fecha real y pulsa <button type="button" class="btn sec" id="invIniQuitar" style="width:auto;padding:4px 10px;margin:0">Quitar este importe</button></div>
+        <div id="invMigBox" hidden class="small" style="margin:6px 0"></div>
         <label for="deudaIni" id="deudaIniLbl">Deuda que tenías ese día</label>
         <input id="deudaIni" inputmode="decimal" autocomplete="off" placeholder="0,00 €">
       </div>
@@ -352,8 +384,8 @@
 
     <section class="card">
       <h2>Inversión y deudas</h2>
-      <label class="chk" style="margin-top:0"><input type="checkbox" id="verAdvChk">Mostrar Inversión y Deudas</label>
-      <p class="small">Activa Inversión, Rescate, Deuda y Amortización (sin ensuciar «Gastado»), la tarjeta de Patrimonio y el botón de saldo inicial con pareja. Cada persona lo elige en sus ajustes.</p>
+      <label class="chk" style="margin-top:0" hidden><input type="checkbox" id="verAdvChk">Mostrar Inversión y Deudas</label>
+      <p class="small" style="margin-top:0">Inversión, Rescate, Deuda y Amortización, la tarjeta de Patrimonio y la app Inversiones se activan en <a href="../Comunes/">⚙️ Comunes › Módulos visibles</a> (<b id="advEstado">—</b>).</p>
     </section>
 
     <section class="card">
@@ -393,11 +425,12 @@
     <section class="card">
       <h2>Copia de seguridad</h2>
       <div class="two">
-        <button class="btn sec" id="export">Guardar copia</button>
+        <button class="btn sec" id="export" hidden>Guardar copia</button>
         <button class="btn sec" id="importBtn">Recuperar copia</button>
       </div>
+      <button class="btn sec" id="copyProdAh" hidden style="margin-top:8px">Copiar datos desde producción</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
-      <p class="small">«Guardar copia» exporta tus movimientos y todos tus ajustes en un único archivo. «Recuperar copia» permite restaurar desde un archivo o desde una copia automática (nube o navegador).</p>
+      <p class="small">«Recuperar copia» trae ajustes de las copias automáticas o de un archivo. La copia de todas las apps (y los datos de prueba en Test) está en <a href="../Comunes/">⚙️ Comunes</a>.</p>
     </section>
   </div>
 </main>
@@ -409,11 +442,14 @@
   <button data-tab="ajustes"><span>⚙️</span>Ajustes</button>
   <button data-apps><span style="display:flex;height:1.35rem;align-items:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>Apps</button>
 </div></nav>
+<script src="../comun.js"></script>
 <script src="../menu.js"></script>
+<script src="../backup.js"></script>
 
 <div class="sheet-bg" id="editBg" hidden>
   <div class="sheet edit-sheet">
     <b>Editar movimiento</b>
+    <div id="eInvWarn" class="banner" style="padding:10px;margin:8px 0;font-size:.82rem" hidden>⚠️ Inversiones dependientes realizadas: puedes modificarlo aquí; en Inversiones saldrá un semáforo para revisarlo.</div>
     <div class="seg" id="eTipoSeg">
       <button class="gasto" data-etipo="gasto">− Gasto</button>
       <button class="ingreso" data-etipo="ingreso">+ Dinero extra</button>
@@ -429,11 +465,12 @@
     <label for="eConcepto">Concepto</label>
     <input id="eConcepto" list="conceptos" autocomplete="off">
     <div id="eEntBox" hidden>
-      <label for="eEntidad">Dónde / Con quién (opcional)</label>
+      <label for="eEntidad" id="eEntLbl">Dónde / Con quién</label>
       <input id="eEntidad" list="entidades" placeholder="Padre, Renta 4, Hipoteca…" autocomplete="off">
     </div>
     <label for="eFecha">Fecha</label>
     <input id="eFecha" type="date">
+    <label class="chk" id="eCobeeBox" hidden><input type="checkbox" id="eCobeeChk">Pagado con Cobee</label>
     <div class="comp" id="eComp" hidden>
         <label class="pagaLbl">Pagó</label>
         <div class="seg mini"><button data-paga="yo" class="on">Yo</button><button data-paga="otro" class="pnom">Pareja</button></div>
@@ -444,6 +481,18 @@
     <div class="two" style="margin-top:14px">
       <button class="btn sec" id="eCancel">Cancelar</button>
       <button class="btn" id="eSave">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="presBg" hidden>
+  <div class="sheet edit-sheet">
+    <b id="presTit">Presupuesto de cada periodo</b>
+    <p class="small" style="margin:0 0 8px">Cambiar un periodo aquí solo cambia ese periodo.</p>
+    <div id="presList" style="max-height:55vh;overflow:auto"></div>
+    <div class="two" style="margin-top:14px">
+      <button class="btn sec" id="presCancel">Cancelar</button>
+      <button class="btn" id="presSave">Guardar</button>
     </div>
   </div>
 </div>
@@ -499,11 +548,11 @@
 
 <script>
 (function(){
-  // Entorno: /AhorrosTest/ = PRUEBA (claves 'test-…' en el navegador y colecciones test_… en la nube). Nunca toca lo real.
-  const TEST = /\/AhorrosTest\//.test(location.pathname);
+  // Entorno: VidaAdultaTest o /AhorrosTest/ = PRUEBA (claves 'test-…' en el navegador y colecciones test_… en la nube). Nunca toca lo real.
+  const TEST = /VidaAdultaTest|\/AhorrosTest\//i.test(location.pathname);
   const P = TEST ? 'test-' : '';
   const ROOT = TEST ? 'test_usuarios' : 'usuarios', ROOT_COMP = TEST ? 'test_compartidos' : 'compartidos';
-  const ANIM = TEST ? '../Ahorros/animales/' : 'animales/';
+  const ANIM = /\/AhorrosTest\//.test(location.pathname) ? '../Ahorros/animales/' : 'animales/';
   const KEY = P+'va-ahorros-v1';      // clave PROPIA del módulo (regla K 26-11)
   const SENT_KEY = P+'va-ahorros-enviado';
   const TC_KEY = P+'va-ahorros-tricount';
@@ -578,10 +627,122 @@
     if(typeof d.verAvanzado!=='boolean') d.verAvanzado = false;
     if(d.periodo!=='mes') d.periodo = 'semana';
     if(typeof d.presupuestoMes!=='number') d.presupuestoMes = null;   // null = sin definir: se pide en Ajustes
+    // [K 08-12, F6] presupuesto por periodo: tramos {desde, importe}; un periodo usa el último tramo con desde ≤ periodo, si no la cifra base
+    if(!Array.isArray(d.tramosSem)) d.tramosSem = [];
+    if(!Array.isArray(d.tramosMes)) d.tramosMes = [];
     if(typeof d.pareja!=='string') d.pareja = '';
     if(typeof d.parejaNombre!=='string') d.parejaNombre = '';
     d.v = 7;
     return d;
+  }
+  // [K 08-12, F1] «Mostrar Inversión y Deudas» vive en Comunes (COM_AJUSTES); data.verAvanzado queda como respaldo antiguo.
+  // [K 08-12, F9] Módulos visibles (Comunes): Inversión/Rescate con «Inversiones», Deuda/Amortizar con «Deudas»
+  const modV = () => { try{ return window.VAComun && window.VAComun.modulos ? window.VAComun.modulos() : null; }catch(e){ return null; } };
+  const advOn = () => { const mv = modV(); if(mv) return !!(mv.inversiones || mv.deudas); try{ const v = window.VAComun && window.VAComun.verAvanzado(); if(typeof v==='boolean') return v; }catch(e){} return !!data.verAvanzado; };
+  const tipoVisible = t => { const mv = modV(); if(!mv) return true; if(t==='inversion' || t==='rescate') return !!mv.inversiones; if(t==='deuda' || t==='amortizacion') return !!mv.deudas; return true; };
+  function advTipos(){ ['inversion','rescate','deuda','amortizacion'].forEach(t => document.querySelectorAll('#tipoSegAdv [data-tipo="'+t+'"]').forEach(b => { b.hidden = !tipoVisible(t); })); }
+  // ---------- [K 08-12, F2] Interlocutor obligatorio (matchcode COM_INTERLOCUTOR) en Inversión/Rescate/Deuda/Amortización ----------
+  const rolDeTipo = t => (t==='inversion'||t==='rescate') ? 'plataforma' : (t==='deuda'||t==='amortizacion') ? 'acreedor' : '';
+  const VC = () => window.VAComun || null;
+  // ---------- [K 08-12, F4] Deudas: el MOV deuda/amortizacion cuelga de una cabecera DEU_DEUDA (deudaId) con sentido debo / me_deben ----------
+  function sentidoMov(m){ const c = VC(); const d = c && m && m.deudaId ? c.getDeuda(m.deudaId) : null; return d ? c.sentidoDe(d) : 'debo'; }
+  const meDeben = m => (m.tipo==='deuda' || m.tipo==='amortizacion') && (m._sen ? m._sen==='me_deben' : sentidoMov(m)==='me_deben');
+  const entradaMov = m => meDeben(m) ? !esEntrada(m.tipo) : esEntrada(m.tipo);   // Prestar = sale dinero, Cobrar = entra
+  const etiquetaMov = m => meDeben(m) ? (m.tipo==='deuda' ? 'Préstamo' : 'Cobro') : tipoLabel[m.tipo];
+  function rotularDeuda(sen){
+    const me = sen==='me_deben';
+    document.querySelectorAll('[data-tipo="deuda"]').forEach(b => b.textContent = me ? 'Prestar' : 'Deuda');
+    document.querySelectorAll('[data-tipo="amortizacion"]').forEach(b => b.textContent = me ? 'Cobrar' : 'Amortizar');
+  }
+  // Al escribir el interlocutor: si ya tiene una deuda abierta, manda su sentido.
+  function sentidoAuto(){
+    const c = VC(); if(!c || !(tipo==='deuda'||tipo==='amortizacion')) return;
+    const o = c.buscarPorNombre($('#entidad').value);
+    const esComp = !$('#compChkBox').hidden && $('#compChk').checked;
+    const d = o ? c.deudas().find(x => x.estado!=='cerrada' && (o.sistema ? (x.compartido && !x.interlocutorId) : (x.interlocutorId===o.id && !!x.compartido===esComp))) : null;
+    $('#deuSen').disabled = !!d;
+    if(d) $('#deuSen').value = c.sentidoDe(d);
+    else if(o && !o.sistema && (o.roles||[]).includes('deudor') && !(o.roles||[]).includes('acreedor')) $('#deuSen').value = 'me_deben';
+    rotularDeuda($('#deuSen').value);
+  }
+  // Movimientos de deuda antiguos (sin deudaId) → cabecera abierta de su interlocutor (sentido debo, como se apuntaban). Idempotente.
+  function enlazarDeudas(){
+    const c = VC(); if(!c) return 0;
+    let n = 0;
+    data.movs.forEach(m => {
+      if(!m || m.deudaId || !(m.tipo==='deuda'||m.tipo==='amortizacion') || !m.interlocutorId) return;
+      const d = c.deudaAbierta(m.interlocutorId, null, true, false); if(d){ m.deudaId = d.id; n++; }
+    });
+    if(n) save();
+    return n;
+  }
+  function nombreInt(m){ const c = VC(); const o = c && m && m.interlocutorId ? c.get(m.interlocutorId) : null; return o && !o.borrado ? o.nombre : ((m && m.entidad) || ''); }
+  function llenarEntidades(t){
+    const c = VC(), rol = rolDeTipo(t), dl = document.getElementById('entidades'); if(!dl) return;
+    let nombres = [];
+    if(c && rol){
+      const ok = o => rol==='plataforma' ? (o.roles||[]).includes('plataforma') : ((o.roles||[]).includes('acreedor') || (o.roles||[]).includes('deudor') || o.sistema);
+      nombres = c.todos().filter(o => !o.borrado && ok(o)).map(o => o.nombre).sort((a,b) => a.localeCompare(b,'es'));
+    }
+    dl.innerHTML = nombres.slice(0,60).map(n => `<option value="${esc(n)}">`).join('');
+  }
+  // Devuelve {id, nombre}; null = no se guarda (vacío o cancelado). Alta automática si no existe; si se usa en un compartido pasa a compartido (aviso + Cancelar).
+  // [K 09-12, F9d] Regla 4: con «reintentar», un nombre nuevo abre el editor único de interlocutor (Comunes) y pasar a compartido usa el diálogo propio;
+  // al guardar se vuelve a lanzar el guardado del movimiento con el nombre elegido.
+  function resolverInt(texto, t, compartido, rolForzado, reintentar){
+    const rol = rolForzado || rolDeTipo(t); if(!rol) return {id:'', nombre:''};
+    const nom = String(texto||'').trim().slice(0,80);
+    if(!nom){ toast(rol==='plataforma' ? 'Elige la plataforma (obligatorio)' : 'Elige con quién (obligatorio)'); return null; }
+    const c = VC(); if(!c) return {id:'', nombre:nom};
+    let o = c.buscarPorNombre(nom);
+    if(!o || o.borrado){
+      if(reintentar && c.editarInterlocutor){ c.editarInterlocutor(null, {nombre:nom, roles:[rol], compartido:!!compartido}).then(id => { if(id) reintentar(id); }); return null; }
+      o = c.upsert({nombre:nom, roles:[rol], compartido:!!compartido}); toast('Alta en Interlocutores: '+o.nombre); return {id:o.id, nombre:o.nombre};
+    }
+    if(o.sistema) return {id:o.id, nombre:o.nombre};
+    const roles = o.roles||[];
+    const rolOk = rol==='plataforma' ? roles.includes('plataforma') : roles.includes(rol);
+    if(!rolOk) o = c.upsert(Object.assign({}, o, {roles:[...roles, rol]}));
+    if(compartido && !o.compartido){
+      if(reintentar && c.dlg){ const oo = o; c.dlg({titulo:'Pasar a compartido', texto:'«'+oo.nombre+'» pasará a ser compartido: '+pNom()+' lo verá en sus Interlocutores.', ok:'Seguir'}).then(si => { if(si){ c.upsert(Object.assign({}, c.get(oo.id), {compartido:true})); reintentar(oo.id); } }); return null; }
+      if(!confirm('«'+o.nombre+'» pasará a ser compartido: '+pNom()+' lo verá en sus Interlocutores. ¿Seguir?')) return null;
+      o = c.upsert(Object.assign({}, o, {compartido:true}));
+    }
+    return {id:o.id, nombre:o.nombre};
+  }
+  // Movimientos con texto «entidad» de antes de F2 → interlocutorId (crea los que falten). Idempotente.
+  function enlazarInterlocutores(){
+    const c = VC(); if(!c) return 0;
+    try{ c.migrarTextosAhorros(); }catch(e){}
+    let n = 0;
+    data.movs.forEach(m => {
+      if(!m || m.interlocutorId || !m.entidad || !rolDeTipo(m.tipo)) return;
+      const o = c.buscarPorNombre(m.entidad); if(o && !o.borrado){ m.interlocutorId = o.id; n++; }
+    });
+    if(n) save();
+    return n;
+  }
+  // Aportaciones/retiradas apuntadas a mano en Inversiones (INV_CAJA, sin puente) que aún no están en Ahorros → pasarlas (id inv-<id>, origen inversiones).
+  function cajaInvPendiente(){
+    let inv = null; try{ inv = JSON.parse(localStorage.getItem((TEST?'test-':'')+'va-inv-v1')||'null'); }catch(e){}
+    if(!inv || !Array.isArray(inv.caja)) return [];
+    const ids = new Set(data.movs.map(m => m.id));
+    return inv.caja.filter(c => c && !c.borrado && !c.ahorrosMovId && (c.tipo==='aportacion'||c.tipo==='retirada') && !ids.has('inv-'+c.id));
+  }
+  function pasarCajaInv(){
+    const c = VC(); const pend = cajaInvPendiente(); let n = 0;
+    pend.forEach(x => {
+      const fx = Number(x.tipoCambioEUR)>0 ? Number(x.tipoCambioEUR) : 1, div = x.divisa||'EUR';
+      const o = c && x.cuentaId ? c.get(x.cuentaId) : null;
+      const m = {id:'inv-'+x.id, fecha:x.fecha, tipo: x.tipo==='aportacion' ? 'inversion' : 'rescate', importe: Math.round((Number(x.importe)||0)*fx*100)/100,
+        concepto: x.concepto || (x.tipo==='aportacion' ? 'Aportación' : 'Retirada'), origen:'inversiones'};
+      if(x.cuentaId) m.interlocutorId = x.cuentaId;
+      if(o) m.entidad = o.nombre;
+      if(div!=='EUR'){ m.divisa = div; m.importeDivisa = Math.round((Number(x.importe)||0)*100)/100; }
+      if(m.importe>0){ data.movs.push(m); n++; }
+    });
+    if(n){ save(); render(); }
+    return n;
   }
   function save(){
     try{ localStorage.setItem(KEY, JSON.stringify(data)); }
@@ -687,19 +848,28 @@
   // ---------- cálculos ----------
   // Ahorro de una semana/mes = presupuesto − gastos + dinero extra (Opción A: inversión/deuda/amortización/reembolso NO contaminan el gasto).
   // Liquidez en cuenta = saldo inicial + ahorro + (deuda + rescate − inversión − amortización).
-  function budgetFor(){ return typeof data.presupuesto==='number' ? data.presupuesto : 0; }
+  const tramoEn = (lista, k, base) => { let v = base; (lista||[]).forEach(t => { if(t && typeof t.importe==='number' && String(t.desde)<=k) v = t.importe; }); return v; };
+  function budgetFor(a){ const b = typeof data.presupuesto==='number' ? data.presupuesto : 0; return a ? tramoEn(data.tramosSem, a, b) : b; }
+  function presMesFor(k){ return tramoEn(data.tramosMes, k, typeof data.presupuestoMes==='number' ? data.presupuestoMes : 0); }
+  // [K 08-12, F6] Cobee: gasto con pago 'cobee' → ingreso «nómina en especie» calculado por el importe ENTERO pagado (no se guarda: no puede quedar huérfano)
+  function cobeeMovs(){
+    const yo = miRol(), out = [];
+    data.movs.forEach(m => { if(m.tipo==='gasto' && m.pago==='cobee') out.push({id:'cb-'+m.id, refId:m.id, fecha:m.fecha, tipo:'ingreso', importe:m.importe, concepto:'Nómina en especie (Cobee)', origen:'cobee'}); });
+    if(compPar && yo) comp.forEach(g => { if(g.tipo==='gasto' && g.pago==='cobee' && low(g.paga)===yo) out.push({id:'cb-cp-'+g.id, refComp:g.id, fecha:g.fecha, tipo:'ingreso', importe:g.importe, concepto:'Nómina en especie (Cobee)', origen:'cobee'}); });
+    return out;
+  }
   const activoFecha = f => mensual() ? String(f||'').slice(0,7) >= data.inicio.slice(0,7) : String(f||'') >= data.inicio;
   let byDay = {};
   function indexDays(){
     byDay = {};
-    data.movs.concat(compMovs()).forEach(m => {
+    data.movs.concat(compMovs(), cobeeMovs()).forEach(m => {
       const d = byDay[m.fecha] || (byDay[m.fecha] = {g:0, i:0, liq:0, inv:0, debt:0, movs:[]});
       if(m.tipo==='gasto') d.g += m.importe;
       else if(m.tipo==='ingreso') d.i += m.importe;
       else if(m.tipo==='inversion'){ d.liq -= m.importe; d.inv += m.importe; }
       else if(m.tipo==='rescate'){ d.liq += m.importe; d.inv -= m.importe; }
-      else if(m.tipo==='deuda'){ d.liq += m.importe; d.debt += m.importe; }
-      else if(m.tipo==='amortizacion'){ d.liq -= m.importe; d.debt -= m.importe; }
+      else if(m.tipo==='deuda'){ if(meDeben(m)) d.liq -= m.importe; else { d.liq += m.importe; d.debt += m.importe; } }
+      else if(m.tipo==='amortizacion'){ if(meDeben(m)) d.liq += m.importe; else { d.liq -= m.importe; d.debt -= m.importe; } }
       d.movs.push(m);
     });
   }
@@ -719,7 +889,7 @@
     for(let n=1;n<=dias;n++){ const d = byDay[k+'-'+pad(n)]; if(d){ g+=d.g; inc+=d.i; liq+=d.liq; list.push(...d.movs); } }
     list.sort((x,y)=> y.fecha.localeCompare(x.fecha) || String(y.id).localeCompare(String(x.id)));
     const active = k >= data.inicio.slice(0,7);
-    const budget = active && typeof data.presupuestoMes==='number' ? data.presupuestoMes : 0;
+    const budget = active ? presMesFor(k) : 0;
     return {g, inc, liq, budget, active, ahorro: active ? budget - g + inc : null, list};
   }
   function closedWeeks(){
@@ -742,8 +912,8 @@
   // total = liquidez acumulada de periodos cerrados (sin movimientos avanzados coincide al céntimo con ahorro acumulado)
   function accumulated(){ const c = closedWeeks(); return c.length ? c[c.length-1].liq : data.saldoInicial; }
   function patrimonioStats(liquidez){
-    let inv = data.invertidoInicial||0, debt = data.deudaInicial||0;
-    const invEnt = new Map(), debtEnt = new Map();
+    let inv = data.invertidoInicial||0, debt = data.deudaInicial||0, cred = 0;
+    const invEnt = new Map(), debtEnt = new Map(), credEnt = new Map();
     const sumEnt = (map, raw, delta) => {
       const k = norm(raw); if(!k) return;
       const prev = map.get(k) || {nom: raw.trim(), val: 0};
@@ -751,34 +921,58 @@
       map.set(k, prev);
     };
     data.movs.concat(compMovs()).forEach(m => {
+      const ent = nombreInt(m);
+      // [K 08-12, F2] Enviado a plataformas: TODOS los movimientos, también el histórico anterior al inicio (no cuenta en liquidez)
+      if(m.tipo==='inversion'){ inv += m.importe; if(ent) sumEnt(invEnt, ent, m.importe); return; }
+      if(m.tipo==='rescate'){ inv -= m.importe; if(ent) sumEnt(invEnt, ent, -m.importe); return; }
       if(!activoFecha(m.fecha)) return;
-      if(m.tipo==='inversion'){ inv += m.importe; if(m.entidad) sumEnt(invEnt, m.entidad, m.importe); }
-      else if(m.tipo==='rescate'){ inv -= m.importe; if(m.entidad) sumEnt(invEnt, m.entidad, -m.importe); }
-      else if(m.tipo==='deuda'){ debt += m.importe; if(m.entidad) sumEnt(debtEnt, m.entidad, m.importe); }
-      else if(m.tipo==='amortizacion'){ debt -= m.importe; if(m.entidad) sumEnt(debtEnt, m.entidad, -m.importe); }
+      if(meDeben(m)){ const sg = m.tipo==='deuda' ? 1 : -1; cred += sg*m.importe; if(ent) sumEnt(credEnt, ent, sg*m.importe); }
+      else if(m.tipo==='deuda'){ debt += m.importe; if(ent) sumEnt(debtEnt, ent, m.importe); }
+      else if(m.tipo==='amortizacion'){ debt -= m.importe; if(ent) sumEnt(debtEnt, ent, -m.importe); }
     });
-    inv = Math.round(inv*100)/100; debt = Math.round(debt*100)/100;
-    const neto = Math.round((liquidez + inv - debt)*100)/100;
+    inv = Math.round(inv*100)/100; debt = Math.round(debt*100)/100; cred = Math.round(cred*100)/100;
+    const neto = Math.round((liquidez + inv + cred - debt)*100)/100;
     const ents = [
       ...[...invEnt.values()].filter(x => Math.abs(x.val)>=0.005).map(x => ({cls:'inv', nom:x.nom, val:x.val})),
-      ...[...debtEnt.values()].filter(x => Math.abs(x.val)>=0.005).map(x => ({cls:'debt', nom:x.nom, val:x.val}))
+      ...[...debtEnt.values()].filter(x => Math.abs(x.val)>=0.005).map(x => ({cls:'debt', nom:x.nom, val:x.val})),
+      ...[...credEnt.values()].filter(x => Math.abs(x.val)>=0.005).map(x => ({cls:'inv', nom:x.nom+' (te debe)', val:x.val}))
     ];
-    return {inv, debt, neto, ents};
+    return {inv, debt, cred, neto, ents};
+  }
+  // Si Inversiones recalcula (otra pestaña o el marco embebido), se repinta para que el ⚠ salga al momento
+  window.addEventListener('storage', e => { if(e.key===P+'va-inv-resumen'){ try{ render(); }catch(x){} } });
+  // Plataformas con dinero negativo hoy (lo último calculado en Inversiones) → Map(nombre normalizado → saldo)
+  function platNegativas(){
+    const out = new Map(); let r = null; try{ r = JSON.parse(localStorage.getItem(P+'va-inv-resumen')||'null'); }catch(e){}
+    const cj = r && r.cajas; if(!cj) return out;
+    Object.keys(cj).forEach(id => { if(cj[id] < -0.005){ const x = VC() && VC().get(id); if(x) out.set(norm(x.nombre), cj[id]); } });
+    return out;
   }
   function pintarPatrimonio(liquidez){
-    const on = !!data.verAvanzado;
+    const on = advOn();
     $('#patCard').hidden = !on;
     if(!on) return;
     const p = patrimonioStats(liquidez);
     $('#patInv').textContent = fmt(p.inv);
     $('#patDebt').textContent = fmt(p.debt);
+    $('#patCredBox').hidden = !(Math.abs(p.cred)>=0.005); $('#patCred').textContent = fmt(p.cred);
     $('#patNeto').textContent = fmt(p.neto);
     $('#patNeto').style.color = p.neto<-0.004 ? 'var(--red)' : 'var(--ink)';
     const box = $('#patEnts');
     if(p.ents.length){
       box.hidden = false;
-      box.innerHTML = p.ents.map(x => `<span class="ent ${x.cls}">${esc(x.nom)}: ${fmt(x.val)}</span>`).join('');
+      // [K 09-12, F9d] Regla 3: si Inversiones calcula dinero negativo en una plataforma, también se marca aquí
+      const neg = platNegativas();
+      box.innerHTML = p.ents.map(x => { const n = x.cls==='inv' ? neg.get(norm(x.nom)) : null;
+        return `<span class="ent ${x.cls}"${n!=null ? ' style="outline:2px solid var(--red)" title="Dinero disponible en negativo según Inversiones: falta una aportación o sobra una compra/rescate"' : ''}>${esc(x.nom)}: ${fmt(x.val)}${n!=null ? ' · ⚠ disponible '+fmt(n) : ''}</span>`; }).join('');
     } else { box.hidden = true; box.innerHTML = ''; }
+    // [F2] Valor hoy según Inversiones (resumen que deja Inversiones en este navegador); plegado, informativo, no suma al neto
+    let r = null; try{ r = JSON.parse(localStorage.getItem((TEST?'test-':'')+'va-inv-resumen')||'null'); }catch(e){}
+    $('#patInvBox').hidden = !(r && typeof r.valorEUR==='number');
+    if(r && typeof r.valorEUR==='number'){
+      $('#patInvHoy').textContent = fmt(r.valorEUR);
+      $('#patInvHoyTxt').textContent = 'Posiciones + liquidez en plataformas, según Inversiones el '+String(r.fecha||'').slice(0,10).split('-').reverse().join('/')+' (en este dispositivo). Enviado a plataformas: '+fmt(p.inv)+'.';
+    }
   }
 
   function periods(mode){
@@ -854,15 +1048,19 @@
     tipo = t;
     document.querySelectorAll('.seg [data-tipo]').forEach(x => x.classList.toggle('on', x.dataset.tipo===t));
     $('#entBox').hidden = !esAdv(t);
+    llenarEntidades(t); $('#entLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)';
+    $('#deuSenBox').hidden = !(t==='deuda' || t==='amortizacion');
+    if(t==='deuda' || t==='amortizacion') sentidoAuto();
     compFormVis();
     updateFormEmoji();
   }
   function setAdvMode(on){
-    advMode = !!(on && data.verAvanzado);
+    advMode = !!(on && advOn());
     $('#tipoSegBase').hidden = advMode;
     $('#tipoSegAdv').hidden = !advMode;
     $('#advToggle').classList.toggle('on', advMode);
-    if(advMode && !esAdv(tipo)) setTipo('inversion');
+    advTipos();
+    if(advMode && (!esAdv(tipo) || !tipoVisible(tipo))) setTipo(['inversion','deuda','rescate','amortizacion'].find(tipoVisible) || 'inversion');
     else if(!advMode && esAdv(tipo)) setTipo('gasto');
     else { $('#entBox').hidden = !esAdv(tipo); compFormVis(); updateFormEmoji(); }
   }
@@ -896,7 +1094,7 @@
       const imp = parteDe(g, yo);
       if(!(imp>0)) return null;
       return {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:g.tipo||'gasto', importe:imp,
-        concepto:g.concepto, origen:'compartido', entidad:g.entidad||''};
+        concepto:g.concepto, origen:'compartido', entidad:g.entidad||'', ...(g.interlocutorId ? {interlocutorId:g.interlocutorId} : {}), ...(g.deudaId ? {deudaId:g.deudaId} : {}), ...(g.pago ? {pago:g.pago} : {})};
     }).filter(Boolean);
   }
   function compTag(m){
@@ -942,11 +1140,13 @@
         ? (nG ? pl(nG,'gasto compartido','gastos compartidos') : pl(nI,'ingreso compartido','ingresos compartidos'))
         : partesTxt.join(' · ')+' compartidos';
     $('#compSaldar').hidden = Math.abs(s)<0.005;
-    $('#compInitBtn').hidden = !data.verAvanzado;
+    $('#compInitBtn').hidden = !advOn();
   }
   function compFormVis(){
-    const on = !!(compPar && nubeUser), adv = !!data.verAvanzado;
+    const on = !!(compPar && nubeUser), adv = advOn();
     $('#compChkBox').hidden = !on;
+    $('#cobeeChkBox').hidden = !(adv && tipo==='gasto');
+    if($('#cobeeChkBox').hidden) $('#cobeeChk').checked = false;
     $('#advToggle').hidden = !adv;
     $('#chkRow').hidden = !on && !adv;
     $('#fComp').hidden = !(on && $('#compChk').checked);
@@ -1061,38 +1261,103 @@
     eTipo = t;
     document.querySelectorAll('[data-etipo]').forEach(b => b.classList.toggle('on', b.dataset.etipo===t));
     $('#eEntBox').hidden = !esAdv(t);
+    llenarEntidades(t); $('#eEntLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)';
     const lbl = $('#eComp .pagaLbl');
     if(lbl) lbl.textContent = esEntrada(t) ? 'Cobró' : 'Pagó';
+    $('#eCobeeBox').hidden = !(t==='gasto' && (advOn() || $('#eCobeeChk').checked));
   }
   document.querySelectorAll('[data-etipo]').forEach(b => b.onclick = () => setETipo(b.dataset.etipo));
   let editComp = null;   // movimiento compartido abierto en la ventana (null = movimiento propio)
+  function tieneInvDependiente(m){
+    if(!m) return false;
+    try{
+      const lk = JSON.parse(localStorage.getItem(P+'va-inv-links'));
+      if(lk && Array.isArray(lk.ids) && lk.ids.includes(m.id)) return true;
+    }catch(e){}
+    if((m.tipo==='inversion' || m.tipo==='rescate') && localStorage.getItem(P+'va-inv-v1')) return true;
+    return false;
+  }
   function openEdit(m){
+    if(m.origen==='cobee'){   // la compensación Cobee se edita desde su gasto
+      const ref = m.refId ? data.movs.find(x => x.id===m.refId) : (compMovs().find(x => x.compId===m.refComp) || null);
+      if(ref) openEdit(ref); return;
+    }
     if(m.origen==='tricount'){ toast('Viene de Tricount: cámbialo allí y sincroniza'); return; }
     if(m.tipo==='reembolso'){ toast('Para cambiar un reembolso o saldo inicial, bórralo (✕) y créalo de nuevo'); return; }
     editComp = null; $('#eTipoSeg').hidden = false; $('#eComp').hidden = true;
-    const verAdv = !!(data.verAvanzado || esAdv(m.tipo));
+    if($('#eInvWarn')) $('#eInvWarn').hidden = !tieneInvDependiente(m);
+    const verAdv = !!(advOn() || esAdv(m.tipo));
     $('#eTipoSegAdv').hidden = !verAdv;
     if(m.origen==='compartido'){
       const g = comp.find(x => x.id===m.compId); if(!g) return;
       editComp = g; editId = m.id;
+      $('#eCobeeChk').checked = g.pago==='cobee';
       setETipo(g.tipo||'gasto');
       $('#eComp').hidden = false; compPoner($('#eComp'), g);
       $('#eImporte').value = String(g.importe).replace('.', ',');
-      $('#eConcepto').value = g.concepto; $('#eEntidad').value = g.entidad||''; $('#eFecha').value = g.fecha;
+      $('#eConcepto').value = g.concepto; $('#eEntidad').value = nombreInt(g); $('#eFecha').value = g.fecha;
       $('#editBg').hidden = false; return;
     }
-    editId = m.id; setETipo(m.tipo);
+    editId = m.id; $('#eCobeeChk').checked = m.pago==='cobee'; setETipo(m.tipo);
     $('#eImporte').value = String(m.importe).replace('.', ',');
-    $('#eConcepto').value = m.concepto; $('#eEntidad').value = m.entidad||''; $('#eFecha').value = m.fecha;
+    $('#eConcepto').value = m.concepto; $('#eEntidad').value = nombreInt(m); $('#eFecha').value = m.fecha;
     $('#editBg').hidden = false;
   }
+  const EMB = document.documentElement.classList.contains('va-emb');
   function closeEdit(){ editId = null; editComp = null; $('#editBg').hidden = true; }
   $('#eCancel').onclick = closeEdit;
   $('#editBg').onclick = e => { if(e.target.id==='editBg') closeEdit(); };
+  // [K 08-12, F9] Única regla de aviso: el dinero no puede quedar en negativo. Rescate mayor que lo disponible en la plataforma → aviso ANTES de guardar.
+  function rescateNeg(t, intId, imp, prev){
+    if(t!=='rescate' || !intId) return null;
+    let r = null; try{ r = JSON.parse(localStorage.getItem(P+'va-inv-resumen')||'null'); }catch(e){}
+    const cj = r && r.cajas; if(!cj || typeof cj[intId]!=='number') return null;
+    const ya = (prev && prev.tipo==='rescate' && prev.interlocutorId===intId) ? (Number(prev.importe)||0) : 0;
+    const queda = cj[intId] - (imp - ya);
+    return queda < -0.005 ? {queda, disp: cj[intId] + ya} : null;
+  }
+  // Liquidez de Ahorros (lo que sale en «Liquidez estimada» / «Si no gastas más») tras un movimiento hipotético
+  function projActual(){ const now = mensual() ? monthStats(thisMes()) : weekStats(thisMon()); const left = now.budget - now.g + now.inc; return accumulated() + left + (now.active ? now.liq : 0); }
+  function liqNeg(fake, prevId){
+    const antes = projActual(), saved = data.movs; let despues;
+    data.movs = saved.filter(x => x.id!==prevId).concat(fake ? [fake] : []); indexDays();
+    try{ despues = projActual(); } finally { data.movs = saved; indexDays(); }
+    return (despues < -0.005 && despues < antes - 0.005) ? {antes, despues} : null;
+  }
+  // Devuelve el texto del aviso o null. Compartidos: se cuenta como propio solo si pagas tú (el resto lo pone tu pareja).
+  function avisoNeg(t, intId, imp, prev, o){
+    const r = rescateNeg(t, intId, imp, prev);
+    if(r) return 'En la plataforma hay '+fmt(r.disp)+' disponibles (según Inversiones). Con este rescate quedaría en '+fmt(r.queda)+'.\n\nFalta apuntar alguna venta o aportación, o el importe no es correcto.';
+    if(o && o.comp && o.paga!==miRol()) return null;
+    // Sin presupuesto puesto, «lo que te queda» no significa nada todavía → no se avisa
+    if(typeof (mensual() ? data.presupuestoMes : data.presupuesto)!=='number') return null;
+    const fake = {id:'__neg', tipo:t, importe:imp, fecha:o.fecha, _sen:o.sen};
+    const l = liqNeg(fake, prev && prev.id);
+    if(l) return (advOn() ? 'Tu liquidez estimada' : 'Lo que te queda')+' pasaría de '+fmt(l.antes)+' a '+fmt(l.despues)+'.\n\nRevisa el importe o apunta antes el ingreso que falta.';
+    return null;
+  }
+  let negOk = false;
+  function avisarNeg(texto, reintentar){
+    const C = VC(); if(!C || !C.dlg){ negOk = true; try{ reintentar(); } finally { negOk = false; } return; }
+    C.dlg({titulo:'⚠ Saldo negativo', texto, ok:'Guardar igualmente', cancelar:'Revisar'})
+      .then(si => { if(si){ negOk = true; try{ reintentar(); } finally { negOk = false; } } });
+  }
   $('#eSave').onclick = () => {
     const imp = num($('#eImporte').value);
     if(!(imp>0)){ toast('Pon una cantidad'); $('#eImporte').focus(); return; }
-    const ent = esAdv(eTipo) ? ($('#eEntidad').value||'').trim().slice(0,80) : '';
+    const prevM = editComp || data.movs.find(x => x.id===editId) || {};
+    const esDeuE = eTipo==='deuda' || eTipo==='amortizacion';
+    const senE = prevM.deudaId ? sentidoMov(prevM) : 'debo';
+    const ri = resolverInt($('#eEntidad').value, eTipo, !!editComp, esDeuE ? (senE==='me_deben' ? 'deudor' : 'acreedor') : '', id => { const x = VC() && VC().get(id); if(x) $('#eEntidad').value = x.nombre; $('#eSave').onclick(); }); if(!ri) return;
+    if(!negOk){ const av = avisoNeg(eTipo, ri.id, imp, prevM, {fecha: $('#eFecha').value || prevM.fecha || todayIso(), sen: senE, comp: !!editComp, paga: editComp ? low(editComp.paga) : null}); if(av){ avisarNeg(av, () => $('#eSave').onclick()); return; } }
+    const ent = ri.nombre;
+    const ponInt = o => {
+      if(ri.id) o.interlocutorId = ri.id; else delete o.interlocutorId;
+      if(!esDeuE) { delete o.deudaId; return; }
+      const d0 = o.deudaId && VC() ? VC().getDeuda(o.deudaId) : null;
+      const mismo = d0 && (d0.interlocutorId ? d0.interlocutorId===ri.id : (ri.id==='int-kike'||ri.id==='int-ines'));
+      if(!mismo && VC() && ri.id){ const dd = VC().deudaAbierta(ri.id, senE, true, !!editComp && ri.id!=='int-kike' && ri.id!=='int-ines'); if(dd) o.deudaId = dd.id; }
+    };
     if(editComp){
       const r = compLeer($('#eComp'), imp); if(!r) return;
       const g = Object.assign({}, editComp, r, {tipo: eTipo, importe: Math.round(imp*100)/100,
@@ -1100,21 +1365,32 @@
         fecha: $('#eFecha').value || editComp.fecha,
         modPor: miEmail(), ts: Date.now()});
       if(ent) g.entidad = ent; else delete g.entidad;
+      if(eTipo==='gasto' && $('#eCobeeChk').checked && low(g.paga)===miRol()) g.pago = 'cobee'; else delete g.pago;
+      ponInt(g);
       closeEdit(); compGuardar(g, 'Cambios guardados (también para '+pNom()+')'); return;
     }
     const m = data.movs.find(x => x.id===editId); if(!m){ closeEdit(); return; }
+    const avInv = tieneInvDependiente(m);
     Object.assign(m, {tipo: eTipo, importe: Math.round(imp*100)/100,
       concepto: ($('#eConcepto').value||'').trim() || (tipoLabel[eTipo]||'Movimiento'),
       fecha: $('#eFecha').value || m.fecha});
     if(ent) m.entidad = ent; else delete m.entidad;
+    if(eTipo==='gasto' && $('#eCobeeChk').checked) m.pago = 'cobee'; else delete m.pago;
+    ponInt(m);
     save(); closeEdit(); render();
     try{ if(!document.querySelector('[data-page="calendario"]').hidden) drawCalendar(); }catch(e){}
-    toast('Cambios guardados');
+    toast(avInv ? 'Cambios guardados · Inversiones dependientes realizadas' : 'Cambios guardados');
   };
   $('#add').onclick = () => {
     const imp = num($('#importe').value);
     if(!(imp>0)){ toast('Pon una cantidad'); $('#importe').focus(); return; }
-    const ent = esAdv(tipo) ? ($('#entidad').value||'').trim().slice(0,80) : '';
+    const esComp = !$('#compChkBox').hidden && $('#compChk').checked;
+    const esDeu = tipo==='deuda' || tipo==='amortizacion', sen = $('#deuSen').value;
+    const ri = resolverInt($('#entidad').value, tipo, esComp, esDeu ? (sen==='me_deben' ? 'deudor' : 'acreedor') : '', id => { const x = VC() && VC().get(id); if(x) $('#entidad').value = x.nombre; $('#add').onclick(); }); if(!ri) return;
+    if(!negOk){ const r0 = esComp ? compLeer($('#fComp'), imp) : null; const av = avisoNeg(tipo, ri.id, imp, null, {fecha: $('#fecha').value || todayIso(), sen, comp: esComp, paga: r0 ? low(r0.paga) : null}); if(av){ avisarNeg(av, () => $('#add').onclick()); return; } }
+    let deudaId = '';
+    if(esDeu && VC() && ri.id){ const dd = VC().deudaAbierta(ri.id, sen, true, esComp && ri.id!=='int-kike' && ri.id!=='int-ines'); if(dd){ deudaId = dd.id; if(tipo==='deuda' && !dd.principal) VC().upsertDeuda(Object.assign({}, dd, {principal: Math.round(imp*100)/100})); } }
+    const ent = ri.nombre;
     const concepto = ($('#concepto').value||'').trim() || (ent ? (tipoLabel[tipo]+' · '+ent) : (tipoLabel[tipo]||'Movimiento'));
     const fecha = $('#fecha').value || todayIso();
     const k = norm(concepto);
@@ -1125,6 +1401,10 @@
       const g = Object.assign({id: 'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), tipo,
         fecha, concepto, importe: Math.round(imp*100)/100, creadoPor: miEmail(), ts: Date.now()}, r);
       if(ent) g.entidad = ent;
+      if(ri.id) g.interlocutorId = ri.id;
+      if(deudaId) g.deudaId = deudaId;
+      if(tipo==='gasto' && $('#cobeeChk').checked){ if(r.paga===miRol()) g.pago = 'cobee'; else toast('Cobee solo cuenta si pagas tú: no se ha marcado'); }
+      $('#cobeeChk').checked = false;
       save();
       $('#importe').value=''; $('#concepto').value=''; $('#entidad').value=''; $('#compChk').checked = false;
       updateFormEmoji(); curMon = monday(parse(fecha)); curMes = firstOfMonth(parse(fecha));
@@ -1133,6 +1413,10 @@
     }
     const mov = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), fecha, tipo, importe: Math.round(imp*100)/100, concepto};
     if(ent) mov.entidad = ent;
+    if(ri.id) mov.interlocutorId = ri.id;
+    if(deudaId) mov.deudaId = deudaId;
+    if(tipo==='gasto' && $('#cobeeChk').checked) mov.pago = 'cobee';
+    $('#cobeeChk').checked = false;
     data.movs.push(mov);
     save();
     $('#importe').value=''; $('#concepto').value=''; $('#entidad').value='';
@@ -1158,16 +1442,76 @@
   $('#calNext').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()+1, 1); calSel=null; drawCalendar(); };
 
   // ajustes
+  // [K 08-12, F6] Presupuesto por periodo: campo «este periodo», campo «siguiente» y tabla ▦ para editar cualquier periodo suelto.
+  // Modelo: tramos {desde, importe}; un periodo sin cambio propio usa el último anterior (o la cifra base).
+  const presK = () => mensual() ? {lk:'tramosMes', bk:'presupuestoMes'} : {lk:'tramosSem', bk:'presupuesto'};
+  const perAct = () => mensual() ? ym(thisMes()) : iso(thisMon());
+  const perSig = k => mensual() ? ym(addMonths(parse(k+'-01'),1)) : iso(addDays(parse(k),7));
+  const presEn = k => mensual() ? presMesFor(k) : budgetFor(k);
+  function presCompactar(){   // quita cambios que repiten la cifra anterior
+    const {lk, bk} = presK(); let prev = typeof data[bk]==='number' ? data[bk] : null;
+    data[lk] = data[lk].slice().sort((a,b) => a.desde.localeCompare(b.desde)).filter(t => { const dup = prev!==null && Math.abs(t.importe-prev)<0.005; prev = t.importe; return !dup; });
+  }
+  function presDesde(k, v){   // este periodo y los siguientes que no tengan cifra propia
+    const {lk} = presK();
+    data[lk] = data[lk].filter(t => t.desde!==k).concat({desde:k, importe:v});
+    presCompactar();
+  }
+  function presSolo(k, v){   // solo este periodo
+    const {lk} = presK(), kn = perSig(k), keep = presEn(kn);
+    if(!data[lk].some(t => t.desde===kn)) data[lk] = data[lk].concat({desde:kn, importe:keep});
+    presDesde(k, v);
+  }
+  const leerPres = id => { const v = num($(id).value); return (v>=0 && !isNaN(v)) ? Math.round(v*100)/100 : null; };
   $('#budgetSave').onclick = () => {
-    const v = num($('#budget').value);
-    if(!(v>=0) || isNaN(v)){ toast('Pon una cantidad válida'); return; }
-    data[mensual() ? 'presupuestoMes' : 'presupuesto'] = Math.round(v*100)/100;
-    save(); render(); toast('Presupuesto guardado (recalculado desde el inicio)');
+    const v = leerPres('#budget'); if(v===null){ toast('Pon una cantidad válida'); return; }
+    const {bk} = presK();
+    if(typeof data[bk]!=='number'){ data[bk] = v; presCompactar(); save(); render(); toast('Presupuesto guardado'); return; }
+    presDesde(perAct(), v); save(); render(); toast('Presupuesto guardado desde '+tramoTxt(perAct())+' (lo anterior no cambia)');
   };
+  $('#budgetSigSave').onclick = () => {
+    const v = leerPres('#budgetSig'); if(v===null){ toast('Pon una cantidad válida'); return; }
+    const {bk} = presK(), k = perSig(perAct());
+    if(typeof data[bk]!=='number'){ data[bk] = v; presCompactar(); }
+    presDesde(k, v); save(); render(); toast('Presupuesto guardado desde '+tramoTxt(k));
+  };
+  const tramoTxt = k => k.length===7 ? MES[+k.slice(5,7)-1]+' '+k.slice(0,4) : 'la semana del '+(+k.slice(8,10))+' '+MES[+k.slice(5,7)-1]+' '+k.slice(0,4);
+  function presAbrir(){
+    const M = mensual(), act = perAct(), filas = [];
+    let k = M ? data.inicio.slice(0,7) : iso(monday(parse(data.inicio)));
+    let fin = act; for(let n=0;n<3;n++) fin = perSig(fin);
+    for(let g=0; k<=fin && g<600; g++, k=perSig(k)) filas.push(k);
+    filas.reverse();
+    $('#presTit').textContent = M ? 'Presupuesto de cada mes' : 'Presupuesto de cada semana';
+    $('#presList').innerHTML = filas.map(f => '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="flex:1'+(f===act?';font-weight:600':'')+'">'
+      + esc(tramoTxt(f))+(f===act ? ' (ahora)' : f>act ? ' (futuro)' : '')+'</span><input data-per="'+f+'" inputmode="decimal" autocomplete="off" style="width:110px" value="'
+      + String(presEn(f)).replace('.',',')+'"></div>').join('');
+    $('#presBg').hidden = false;
+  }
+  $('#presTablaBtn').onclick = () => {
+    if(typeof data[presK().bk]!=='number'){ toast('Primero pon el presupuesto de este periodo'); return; }
+    presAbrir();
+  };
+  $('#presCancel').onclick = () => { $('#presBg').hidden = true; };
+  $('#presBg').onclick = e => { if(e.target.id==='presBg') $('#presBg').hidden = true; };
+  $('#presSave').onclick = () => {
+    const cambios = [];
+    for(const inp of $('#presList').querySelectorAll('[data-per]')){
+      const v = num(inp.value); if(!(v>=0) || isNaN(v)){ toast('Cantidad no válida en '+tramoTxt(inp.dataset.per)); inp.focus(); return; }
+      const r = Math.round(v*100)/100; if(Math.abs(r - presEn(inp.dataset.per))>=0.005) cambios.push([inp.dataset.per, r]);
+    }
+    cambios.forEach(([k,v]) => presSolo(k, v));
+    $('#presBg').hidden = true; if(cambios.length){ save(); render(); }
+    toast(cambios.length ? cambios.length+' periodo(s) cambiados' : 'Sin cambios');
+  };
+
   document.querySelectorAll('#perSeg button').forEach(b => b.onclick = () => {
     data.periodo = b.dataset.per;
     save(); render(); toast(mensual() ? 'Modo mensual' : 'Modo semanal');
   });
+  $('#deuSen').onchange = () => rotularDeuda($('#deuSen').value);
+  $('#entidad').addEventListener('input', sentidoAuto);
+  $('#invIniQuitar').onclick = async () => { if(!(await window.VAComun.dlg({titulo:'Quitar «Invertido ese día»', texto:'¿Quitar '+fmt(data.invertidoInicial||0)+'? Asegúrate de haber apuntado esas aportaciones como movimientos.', ok:'Quitar', peligro:true}))) return; data.invertidoInicial = 0; save(); render(); toast('Quitado'); };
   $('#inicioSave').onclick = () => {
     const v = $('#inicio').value; if(!v){ toast('Elige una fecha'); return; }
     const nuevo = iso(mensual() ? firstOfMonth(parse(v)) : monday(parse(v)));
@@ -1175,8 +1519,8 @@
     const s = String($('#saldo').value||'').trim() === '' ? 0 : num($('#saldo').value);
     if(isNaN(s)){ toast('Pon un saldo válido'); return; }
     data.inicio = nuevo; data.saldoInicial = Math.round(s*100)/100;
-    if(data.verAvanzado){
-      const iv = String($('#invIni').value||'').trim() === '' ? 0 : num($('#invIni').value);
+    if(advOn()){
+      const iv = data.invertidoInicial||0;
       const dv = String($('#deudaIni').value||'').trim() === '' ? 0 : num($('#deudaIni').value);
       if(isNaN(iv) || isNaN(dv)){ toast('Pon importes válidos en inversión y deuda'); return; }
       data.invertidoInicial = Math.round(iv*100)/100;
@@ -1186,9 +1530,10 @@
   };
   $('#verAdvChk').onchange = () => {
     data.verAvanzado = $('#verAdvChk').checked;
-    if(!data.verAvanzado) setAdvMode(false);
+    if(window.VAComun) window.VAComun.setVerAvanzado(data.verAvanzado);
+    if(!advOn()) setAdvMode(false);
     save(); render(); compPintar();
-    toast(data.verAvanzado ? 'Modo Inversión y Deudas activado' : 'Modo Inversión y Deudas oculto');
+    toast(advOn() ? 'Modo Inversión y Deudas activado' : 'Modo Inversión y Deudas oculto');
   };
 
   // ---------- pintar ----------
@@ -1197,15 +1542,16 @@
     const cls = m.tipo==='ingreso' ? 'in' : m.tipo==='gasto' ? 'out'
       : (m.tipo==='inversion' || m.tipo==='rescate') ? 'inv'
       : (m.tipo==='deuda' || m.tipo==='amortizacion') ? 'debt' : 'reem';
-    const signo = m.tipo==='reembolso' ? '' : (esEntrada(m.tipo) ? '+' : '−');
+    const signo = m.tipo==='reembolso' ? '' : (entradaMov(m) ? '+' : '−');
     const d = parse(m.fecha);
     const meta = [];
     if(withDate) meta.push(`${DIA[d.getDay()].slice(0,3)} ${d.getDate()} ${MES[d.getMonth()]}`);
-    if(m.tipo==='ingreso') meta.push('dinero extra');
-    else if(esAdv(m.tipo)) meta.push(tipoLabel[m.tipo]);
-    if(m.entidad) meta.push(esc(m.entidad));
+    if(m.origen==='cobee') meta.push('compensa el gasto con Cobee');
+    else if(m.tipo==='ingreso') meta.push('dinero extra');
+    else if(esAdv(m.tipo)) meta.push(etiquetaMov(m));
+    { const en = nombreInt(m); if(en) meta.push(esc(en)); }
     li.innerHTML = `<button class="dot ${cls}" aria-label="Cambiar emoticono"></button>
-      <div class="mc"><div class="c"></div><div class="d">${meta.join(' · ')}${m.origen==='tricount'?'<span class="tag">Tricount</span>':''}${m.origen==='compartido'?`<span class="tag">${esc(compTag(m))}</span>`:''}</div></div>
+      <div class="mc"><div class="c"></div><div class="d">${meta.join(' · ')}${m.origen==='tricount'?'<span class="tag">Tricount</span>':''}${m.origen==='compartido'?`<span class="tag">${esc(compTag(m))}</span>`:''}${m.pago==='cobee'||m.origen==='cobee'?'<span class="tag">Cobee</span>':''}</div></div>
       <div class="ma ${cls}">${signo}${fmt(m.importe)}</div>
       <button class="del" aria-label="Borrar">✕</button>`;
     li.querySelector('.c').textContent = m.concepto;
@@ -1223,9 +1569,12 @@
     del.onclick = () => {
       if(!del.classList.contains('sure')){ del.classList.add('sure'); del.textContent='¿Borrar?';
         setTimeout(()=>{ del.classList.remove('sure'); del.textContent='✕'; },3000); return; }
+      if(m.origen==='cobee'){ toast('Es la compensación de un gasto con Cobee: quita «Pagado con Cobee» en el gasto o borra el gasto'); return; }
       if(m.id===editId) closeEdit();
       if(m.origen==='compartido'){ compBorrar(m.compId); return; }
-      data.movs = data.movs.filter(x=>x.id!==m.id); save(); render(); toast('Borrado');
+      const avInv = tieneInvDependiente(m);
+      data.movs = data.movs.filter(x=>x.id!==m.id); save(); render();
+      toast(avInv ? 'Borrado · Inversiones dependientes realizadas' : 'Borrado');
     };
     return li;
   }
@@ -1244,10 +1593,10 @@
     $('#progBar').style.width = (Math.max(0, 1-used)*100)+'%';
     $('#prog').classList.toggle('over', left<0);
     $('#acc').textContent = fmt(acc);
-    $('#proj').textContent = fmt(proj);
+    $('#proj').textContent = (proj < -0.005 ? '⚠ ' : '') + fmt(proj);
     tono('#left', left, now.budget>0); tono('#acc', acc); tono('#proj', proj);
-    $('#projLbl').innerHTML = data.verAvanzado ? 'Liquidez estimada<br>el domingo:' : 'Si no gastas más,<br>el domingo:';
-    $('#accLbl').innerHTML = data.verAvanzado ? 'Liquidez hasta<br>la semana pasada' : 'Ahorrado hasta<br>la semana pasada';
+    $('#projLbl').innerHTML = advOn() ? 'Liquidez estimada<br>el domingo:' : 'Si no gastas más,<br>el domingo:';
+    $('#accLbl').innerHTML = advOn() ? 'Liquidez hasta<br>la semana pasada' : 'Ahorrado hasta<br>la semana pasada';
     pintarPatrimonio(proj);
 
     // semana seleccionada
@@ -1284,10 +1633,10 @@
     $('#progBar').style.width = (Math.max(0, 1-used)*100)+'%';
     $('#prog').classList.toggle('over', left<0);
     $('#acc').textContent = fmt(acc);
-    $('#proj').textContent = fmt(proj);
+    $('#proj').textContent = (proj < -0.005 ? '⚠ ' : '') + fmt(proj);
     tono('#left', left, now.budget>0); tono('#acc', acc); tono('#proj', proj);
-    $('#projLbl').innerHTML = data.verAvanzado ? 'Liquidez estimada<br>a fin de mes:' : 'Si no gastas más,<br>a fin de mes:';
-    $('#accLbl').innerHTML = data.verAvanzado ? 'Liquidez hasta<br>el mes pasado' : 'Ahorrado hasta<br>el mes pasado';
+    $('#projLbl').innerHTML = advOn() ? 'Liquidez estimada<br>a fin de mes:' : 'Si no gastas más,<br>a fin de mes:';
+    $('#accLbl').innerHTML = advOn() ? 'Liquidez hasta<br>el mes pasado' : 'Ahorrado hasta<br>el mes pasado';
     pintarPatrimonio(proj);
 
     const isThis = ym(curMes)===ym(thisMes());
@@ -1308,19 +1657,23 @@
     const cnt = {}, ecnt = {};
     data.movs.concat(compMovs()).forEach(m => {
       if(m.concepto) cnt[m.concepto]=(cnt[m.concepto]||0)+1;
-      if(m.entidad) ecnt[m.entidad]=(ecnt[m.entidad]||0)+1;
     });
     $('#conceptos').innerHTML = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,30).map(c=>`<option value="${esc(c)}">`).join('');
-    $('#entidades').innerHTML = Object.keys(ecnt).sort((a,b)=>ecnt[b]-ecnt[a]).slice(0,30).map(c=>`<option value="${esc(c)}">`).join('');
+    llenarEntidades(editId||editComp ? eTipo : tipo);
 
     // ajustes
-    const M = mensual(), pres = M ? data.presupuestoMes : data.presupuesto;
+    const M = mensual(), baseP = M ? data.presupuestoMes : data.presupuesto;
+    const pres = typeof baseP!=='number' ? null : M ? presMesFor(ym(thisMes())) : budgetFor(iso(thisMon()));
     if(document.activeElement!==$('#budget')) $('#budget').value = typeof pres==='number' ? String(pres).replace('.',',') : '';
+    const presS = typeof baseP!=='number' && !(data[M ? 'tramosMes' : 'tramosSem']||[]).length ? null : presEn(perSig(perAct()));
+    if(document.activeElement!==$('#budgetSig')) $('#budgetSig').value = typeof presS==='number' ? String(presS).replace('.',',') : '';
+    $('#budgetLbl').textContent = M ? 'Este mes' : 'Esta semana';
+    $('#budgetSigLbl').textContent = M ? 'El mes que viene' : 'La semana que viene';
     $('#budget').placeholder = M ? 'Pon tu presupuesto mensual' : 'Pon tu presupuesto semanal';
     document.querySelectorAll('#perSeg button').forEach(b => b.classList.toggle('on', b.dataset.per===data.periodo));
-    $('#budgetTit').textContent = M ? 'Presupuesto mensual' : 'Presupuesto semanal';
-    $('#budgetHint').textContent = M ? 'Lo que tienes para gastar cada mes (p. ej. lo que cobraste el mes pasado). Vale para todos los meses: si lo cambias, se recalcula el ahorro desde el mes de inicio.'
-      : 'Vale para todas las semanas, también las pasadas: si lo cambias, se recalcula el ahorro desde la semana de inicio.';
+    $('#budgetTitTxt').textContent = M ? 'Presupuesto mensual' : 'Presupuesto semanal';
+    $('#budgetHint').textContent = M ? 'Lo que tienes para gastar cada mes (p. ej. lo que cobraste el mes pasado). Cada mes sigue con la cifra del anterior hasta que la cambies; los meses pasados no se tocan (▦ para ver o corregir uno suelto).'
+      : 'Cada semana sigue con la cifra de la anterior hasta que la cambies; las semanas pasadas no se tocan (▦ para ver o corregir una suelta).';
     $('#inicioLbl').textContent = M ? 'Contar el ahorro desde el mes de' : 'Contar el ahorro desde la semana del';
     $('#saldoLbl').textContent = M ? 'Dinero que tenías ahorrado ese día 1' : 'Dinero que tenías ahorrado ese lunes';
     $('#inicioHint').textContent = M ? 'Para cuadrar con el banco: pon lo que tenías el día 1 de este mes y elige este mes.'
@@ -1331,11 +1684,14 @@
     document.querySelectorAll('#histMode button').forEach(x => x.classList.toggle('on', x.dataset.mode===histMode));
     if(document.activeElement!==$('#inicio')) $('#inicio').value = data.inicio;
     if(document.activeElement!==$('#saldo')) $('#saldo').value = String(data.saldoInicial).replace('.',',');
-    $('#verAdvChk').checked = !!data.verAvanzado;
-    $('#inicioAdvBox').hidden = !data.verAvanzado;
-    if(document.activeElement!==$('#invIni')) $('#invIni').value = String(data.invertidoInicial||0).replace('.',',');
+    $('#verAdvChk').checked = advOn(); $('#advEstado').textContent = advOn() ? 'activado' : 'oculto';
+    $('#inicioAdvBox').hidden = !advOn();
+    $('#invIniLegacy').hidden = !(data.invertidoInicial); $('#invIniVal').textContent = fmt(data.invertidoInicial||0);
+    { const pend = advOn() ? cajaInvPendiente() : []; const box = $('#invMigBox'); box.hidden = !pend.length;
+      if(pend.length) box.innerHTML = `Inversiones tiene ${pend.length} aportación(es)/retirada(s) apuntadas allí a mano que aún no están aquí. Desde el modelo v4 todo el dinero vive en Ahorros: <button type="button" class="btn sec" id="invMigBtn" style="width:auto;padding:4px 10px;margin:0">Pasarlas a Ahorros</button>`;
+      const b = document.getElementById('invMigBtn'); if(b) b.onclick = () => { const n = pasarCajaInv(); toast(n+' movimiento(s) pasados desde Inversiones'); }; }
     if(document.activeElement!==$('#deudaIni')) $('#deudaIni').value = String(data.deudaInicial||0).replace('.',',');
-    if(!data.verAvanzado && advMode) setAdvMode(false);
+    if(!advOn() && advMode) setAdvMode(false);
     compFormVis();
 
     drawHistory();
@@ -1435,7 +1791,7 @@
     for(let dd=1; dd<=days; dd++){
       const date = new Date(y,mo,dd), k = iso(date), info = byDay[k];
       const g = info ? info.g : 0; total += g;
-      const perDay = (mensual() ? (data.presupuestoMes||0)/days : budgetFor(iso(monday(date)))/7) || 1;
+      const perDay = (mensual() ? presMesFor(ym(date))/days : budgetFor(iso(monday(date)))/7) || 1;
       const r = g/perDay;
       let cls = k>hoy ? 'fut' : g<=0 ? '' : r<0.5 ? 'l1' : r<1 ? 'l2' : r<2 ? 'l3' : 'l4';
       if(k<data.inicio) cls += ' pre';
@@ -1491,14 +1847,56 @@
   // ---------- copia de seguridad ----------
   // Ajustes arriba del fichero (antes quedaban al final, tras cientos de movimientos) [K 04-12]; mismas claves → Recuperar copia sigue igual
   const copiaOrdenada = () => { const {movs, ...resto} = data; return {...ajustesDe(data), ...resto, movs}; };
-  $('#export').onclick = () => {
+  function descargarSoloAhorros(){
     const blob = new Blob([JSON.stringify(copiaOrdenada(),null,1)],{type:'application/json'});
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'ahorros-copia-'+todayIso()+'.json';
     try{ document.body.appendChild(a); a.click(); a.remove(); }catch(e){}
     try{ navigator.clipboard.writeText(JSON.stringify(copiaOrdenada())).catch(()=>{}); }catch(e){}
-    toast('Copia descargada');
+    toast('Copia de Ahorros descargada');
+  }
+  $('#export').onclick = () => {
+    if(window.VABackup){
+      window.VABackup.openExportDialog({ moduloActual:'ahorros', datosActuales: copiaOrdenada(), onSingleExport: descargarSoloAhorros, onDone: msg => toast(msg) });
+    } else descargarSoloAhorros();
   };
+  // Test: copiar de producción (lo lanza Comunes › Datos de prueba; el botón queda oculto aquí) [K 08-12, F1]
+  async function copiarDeProd(){
+    if(!nubeUser || !nube() || !nube().fetchProd) return 'sin cuenta: entra con Google en Ahorros';
+    const prod = await nube().fetchProd(nubeUser.uid);
+    const movsVivos = (prod.movs||[]).filter(m => m && !m.borrado);
+    copiaAuto('antes copiar desde producción');
+    const ids = new Set(data.movs.map(m=>m.id)); let added = 0;
+    movsVivos.forEach(m => { const {ts, ...clean} = m; if(!ids.has(clean.id)){ data.movs.push(clean); ids.add(clean.id); added++; } });
+    if(prod.ajustes) aplicarAjustesCopia(prod.ajustes);
+    if(prod.ajustes && prod.ajustes.emojis) Object.assign(data.emojis, prod.ajustes.emojis);
+    save(); render(); compPintar(); updateFormEmoji();
+    if(Array.isArray(prod.comp) && prod.comp.length && nube().compSet){ for(const g of prod.comp){ await nube().compSet(COMP_PAR, g); } }
+    await enCola(subir);
+    return `+${added} movimientos` + (prod.comp && prod.comp.length ? ` y ${prod.comp.length} compartidos` : '');
+  }
+  if(TEST && $('#copyProdAh')){
+    $('#copyProdAh').onclick = async () => {
+      if(!nubeUser || !nube() || !nube().fetchProd){ toast('Entra con Google primero para leer producción'); return; }
+      try{
+        toast('Leyendo datos de producción…');
+        const prod = await nube().fetchProd(nubeUser.uid);
+        const movsVivos = (prod.movs||[]).filter(m => m && !m.borrado);
+        copiaAuto('antes copiar desde producción');
+        const ids = new Set(data.movs.map(m=>m.id)); let added = 0;
+        movsVivos.forEach(m => { const {ts, ...clean} = m; if(!ids.has(clean.id)){ data.movs.push(clean); ids.add(clean.id); added++; } });
+        if(prod.ajustes) aplicarAjustesCopia(prod.ajustes);
+        if(prod.ajustes && prod.ajustes.emojis) Object.assign(data.emojis, prod.ajustes.emojis);
+        save(); render(); compPintar(); updateFormEmoji();
+        if(Array.isArray(prod.comp) && prod.comp.length && nube().compSet){
+          for(const g of prod.comp){ await nube().compSet(COMP_PAR, g); }
+        }
+        toast(`Copiado de producción: +${added} movs` + (prod.comp && prod.comp.length ? ` y ${prod.comp.length} compartidos` : ''));
+      }catch(e){
+        toast(/permission/i.test(e && (e.code||e.message) || '') ? 'Esta cuenta de test no tiene permiso para leer producción' : 'No se pudo leer producción');
+      }
+    };
+  }
   function aplicarAjustesCopia(d){
     if(d.inicio) data.inicio = d.inicio;
     if(typeof d.saldoInicial==='number') data.saldoInicial = d.saldoInicial;
@@ -1508,6 +1906,8 @@
     if(typeof d.presupuesto==='number') data.presupuesto = d.presupuesto;
     if(typeof d.presupuestoMes==='number') data.presupuestoMes = d.presupuestoMes;
     if(d.periodo==='mes' || d.periodo==='semana') data.periodo = d.periodo;
+    if(Array.isArray(d.tramosSem)) data.tramosSem = d.tramosSem;
+    if(Array.isArray(d.tramosMes)) data.tramosMes = d.tramosMes;
   }
   $('#recupFileBtn').onclick = () => $('#importFile').click();
   $('#recupClose').onclick = () => { $('#recupBg').hidden = true; };
@@ -1517,11 +1917,20 @@
     const r = new FileReader();
     r.onload = () => {
       try{
+        const parsed = JSON.parse(r.result);
         const conAj = $('#recupAjChk').checked;
-        const added = fusionar(JSON.parse(r.result), conAj);
         $('#recupBg').hidden = true;
-        toast(added ? (added===1 ? 'Recuperado 1 movimiento' : `Recuperados ${added} movimientos`) + (conAj ? ' y ajustes' : '')
-          : (conAj ? 'Ajustes recuperados de la copia' : 'No había nada nuevo en la copia'));
+        if(window.VABackup && window.VABackup.isUnifiedBackup(parsed)){
+          window.VABackup.openRestoreUnifiedDialog(parsed, {
+            moduloActual: 'ahorros',
+            onApplyCurrent: d => fusionar(d, conAj),
+            onDone: msg => toast(msg)
+          });
+        } else {
+          const added = fusionar(parsed, conAj);
+          toast(added ? (added===1 ? 'Recuperado 1 movimiento' : `Recuperados ${added} movimientos`) + (conAj ? ' y ajustes' : '')
+            : (conAj ? 'Ajustes recuperados de la copia' : 'No había nada nuevo en la copia'));
+        }
       }catch(err){ toast('Ese archivo no es una copia válida'); }
       e.target.value='';
     };
@@ -1655,6 +2064,14 @@
         const aj = await fs.getDoc(fs.doc(db,ROOT,uid,'meta','ajustes'));
         return {movs, ajustes: aj.exists() ? aj.data() : null};
       },
+      async fetchProd(uid){
+        const {fs} = M;
+        const movs = plano(await fs.getDocs(fs.collection(db,'usuarios',uid,'movs')));
+        const aj = await fs.getDoc(fs.doc(db,'usuarios',uid,'meta','ajustes'));
+        const compSnap = await fs.getDocs(fs.collection(db,'compartidos','pareja','gastos'));
+        const compList = []; compSnap.forEach(d => compList.push(d.data()));
+        return {movs, ajustes: aj.exists() ? aj.data() : null, comp: compList};
+      },
       async write(uid, ops){
         const {fs} = M; const porCubo = {}; let ajustes = null;
         ops.forEach(o => { if(o.ajustes) ajustes = o.ajustes; else (porCubo[cubo(o.mov.id)] ||= {})[o.mov.id] = o.mov; });
@@ -1686,14 +2103,16 @@
   function nubeGuardarCfg(c){ try{ localStorage.setItem(NUBE_KEY, JSON.stringify(c)); }catch(e){} }
 
   // Retrocompatible con dispositivos en v6: si entidad está vacía o los campos v7 están por defecto, genera la misma firma exacta que v6
-  const firmaMov = m => [m.id, m.fecha, m.tipo, m.importe, m.concepto, m.origen||''].join('|') + (m.entidad ? '|'+m.entidad : '');
+  const firmaMov = m => [m.id, m.fecha, m.tipo, m.importe, m.concepto, m.origen||''].join('|') + (m.entidad ? '|'+m.entidad : '')
+    + (m.interlocutorId ? '|i:'+m.interlocutorId : '') + (m.deudaId ? '|deu:'+m.deudaId : '') + (m.divisa ? '|d:'+m.divisa+':'+(m.importeDivisa||0) : '') + (m.pago ? '|p:'+m.pago : '');   // [F2] campos nuevos solo si existen (firma v6/v7 intacta)
   const ajustesDe = d => ({presupuesto: typeof d.presupuesto==='number' ? d.presupuesto : null, inicio: d.inicio,
     saldoInicial: d.saldoInicial||0, invertidoInicial: d.invertidoInicial||0, deudaInicial: d.deudaInicial||0,
     verAvanzado: !!d.verAvanzado, emojis: d.emojis||{}, periodo: d.periodo, presupuestoMes: d.presupuestoMes ?? null,
-    pareja: d.pareja||'', parejaNombre: d.parejaNombre||''});
+    pareja: d.pareja||'', parejaNombre: d.parejaNombre||'', tramosSem: d.tramosSem||[], tramosMes: d.tramosMes||[]});
   const firmaAj = a => {
     const base = [a.presupuesto ?? null, a.inicio, a.saldoInicial||0, Object.keys(a.emojis||{}).sort().map(k => k+'='+a.emojis[k]), a.periodo, a.presupuestoMes ?? null, a.pareja||'', a.parejaNombre||''];
     if(a.verAvanzado || a.invertidoInicial || a.deudaInicial) base.push(!!a.verAvanzado, a.invertidoInicial||0, a.deudaInicial||0);
+    if((a.tramosSem||[]).length || (a.tramosMes||[]).length) base.push('t', a.tramosSem||[], a.tramosMes||[]);   // [F6] solo si hay tramos (firma anterior intacta)
     return JSON.stringify(base);
   };
 
@@ -1776,6 +2195,8 @@
         if(typeof ra.presupuesto==='number') data.presupuesto = ra.presupuesto;
         if(typeof ra.presupuestoMes==='number') data.presupuestoMes = ra.presupuestoMes;
         if(ra.periodo==='mes' || ra.periodo==='semana') data.periodo = ra.periodo;
+        if(Array.isArray(ra.tramosSem)) data.tramosSem = ra.tramosSem;
+        if(Array.isArray(ra.tramosMes)) data.tramosMes = ra.tramosMes;
         if(has(ra.pareja)){ data.pareja = ra.pareja; data.parejaNombre = ra.parejaNombre||''; }
         data.emojis = emojisUnion; c.aj = firmaAj(ra); cambia = true;
       } else if(fl===c.aj){   // sin cambios pendientes aquí: manda la nube
@@ -1783,7 +2204,8 @@
           invertidoInicial: ra.invertidoInicial||0, deudaInicial: ra.deudaInicial||0, verAvanzado: !!ra.verAvanzado,
           emojis: ra.emojis||{}, periodo: ra.periodo==='mes' ? 'mes' : 'semana',
           presupuestoMes: typeof ra.presupuestoMes==='number' ? ra.presupuestoMes : null,
-          pareja: ra.pareja||'', parejaNombre: ra.parejaNombre||''});
+          pareja: ra.pareja||'', parejaNombre: ra.parejaNombre||'',
+          tramosSem: Array.isArray(ra.tramosSem) ? ra.tramosSem : [], tramosMes: Array.isArray(ra.tramosMes) ? ra.tramosMes : []});
         c.aj = firmaAj(ra); cambia = cambia || fl!==c.aj;
       } else { data.emojis = emojisUnion; }
     }
@@ -1816,7 +2238,7 @@
 
   async function nubeArrancar(user){
     nubeListo = true; nubeError = '';
-    if(!user){ nubeUser = null; if(nubeUnsub){ nubeUnsub(); nubeUnsub = null; } nubeEstado(); compArrancar(); return; }
+    if(!user){ nubeUser = null; if(nubeUnsub){ nubeUnsub(); nubeUnsub = null; } nubeEstado(); compArrancar(); colaAhorros(); if(enlazarInterlocutores() + enlazarDeudas()) render(); return; }
     const c = nubeCfg();
     if(c.uid && c.uid!==user.uid && !nubeOk(c)){ nubeGuardarCfg({}); return nubeArrancar(user); }   // la otra cuenta nunca sincronizó: se libera
     if(c.uid && c.uid!==user.uid){
@@ -1834,8 +2256,188 @@
     if(nubeUnsub) nubeUnsub();
     nubeUnsub = nube().listen(user.uid, r => enCola(async () => { aplicarNube(r); await subir(); }), nubeFallo);
     nubeEstado();
+    colaAhorros();
+    if(VC()) VC().setMiRol(miRol());
+    if(enlazarInterlocutores() + enlazarDeudas()){ render(); }
   }
 
+  // ---------- Órdenes de Test desde Comunes (copiar / demo / vaciar / restaurar) [K 08-12, F1] ----------
+  function demoAhorros(){
+    const hoy = new Date(), mov = [];
+    const f = (mAtras, dia) => iso(new Date(hoy.getFullYear(), hoy.getMonth()-mAtras, Math.min(dia, 28)));
+    const add = (id, fecha, tipo, importe, concepto, entidad, extra) => { if(fecha <= todayIso()) mov.push(Object.assign({id:'demo-a-'+id, fecha, tipo, importe, concepto}, entidad ? {entidad} : {}, extra||{})); };
+    // [F4] Cabeceras demo (las crea también Comunes; aquí por si se carga la demo solo desde Ahorros)
+    const c = VC();
+    if(c){
+      const dPa = c.getDeuda('demo-deu-padre');
+      if(!dPa || dPa.borrado) c.upsertDeuda({id:'demo-deu-padre', interlocutorId:(c.buscarPorNombre('Padre (demo)')||{}).id||'demo-int-padre', sentido:'debo', estado:'abierta', principal:6000, interes:0, nota:'Préstamo del coche (demo)', demo:true, borrado:false});
+      const dCa = c.getDeuda('demo-deu-carlos');
+      if(!dCa || dCa.borrado){ const o = c.buscarPorNombre('Amigo Carlos') || c.upsert({id:'demo-int-carlos', nombre:'Amigo Carlos', roles:['deudor'], demo:true, borrado:false}); c.upsertDeuda({id:'demo-deu-carlos', interlocutorId:o.id, sentido:'me_deben', estado:'abierta', principal:800, interes:0, nota:'Préstamo a Carlos (demo)', demo:true, borrado:false}); }
+      const dCe = c.getDeuda('demo-deu-cerrada');
+      if(!dCe || dCe.borrado) c.upsertDeuda({id:'demo-deu-cerrada', interlocutorId:(c.buscarPorNombre('Padre (demo)')||{}).id||'demo-int-padre', sentido:'debo', estado:'cerrada', principal:1000, interes:0, nota:'Préstamo antiguo pagado (demo)', demo:true, borrado:false});
+      const dPa2 = c.getDeuda('demo-deu-pareja');
+      if(!dPa2 || dPa2.borrado) c.upsertDeuda({id:'demo-deu-pareja', sentido:'me_deben', compartido:true, estado:'abierta', principal:400, interes:0, nota:'Adelanto vacaciones pareja (demo)', demo:true, borrado:false});
+    }
+    [2,1,0].forEach(m => {
+      add('merc1-'+m, f(m,3), 'gasto', 62.4, 'Mercadona'); add('merc2-'+m, f(m,17), 'gasto', 48.15, 'Mercadona');
+      add('gaso-'+m, f(m,9), 'gasto', 55, 'Gasolina'); add('rest-'+m, f(m,13), 'gasto', 32.5, 'Restaurante');
+      add('netf-'+m, f(m,5), 'gasto', 12.99, 'Netflix'); add('luz-'+m, f(m,20), 'gasto', 61.3, 'Luz');
+    });
+    add('wall', f(1,22), 'ingreso', 40, 'Venta Wallapop');
+    add('cobee-'+0, f(0,6), 'gasto', 9.8, 'Menú del día (Cobee)', '', {pago:'cobee'});   // [F6] gasto con Cobee: el ingreso en especie lo calcula la app
+    add('cobee-'+1, f(1,6), 'gasto', 11.5, 'Menú del día (Cobee)', '', {pago:'cobee'});
+    add('hist-r4', iso(new Date(hoy.getFullYear()-1, 0, 15)), 'inversion', 3000, 'Aportación histórica (antes del inicio)', 'Renta 4');
+    add('inv-ct', f(2,6), 'inversion', 1500, 'Aportación Clicktrade', 'Clicktrade');
+    add('inv-tr', f(2,8), 'inversion', 1000, 'Aportación Trade Republic', 'Trade Republic');
+    add('inv-tr2', f(1,10), 'inversion', 1500, 'Liquidez Trade Republic', 'Trade Republic');
+    add('inv-cr', f(1,4), 'inversion', 500, 'Compra cripto', 'Exchange cripto');
+    add('resc-tr', f(0,2), 'rescate', 4000, 'Rescate mayor que la liquidez (debe avisar en F2)', 'Trade Republic');
+    add('deu-pa', f(2,1), 'deuda', 6000, 'Préstamo de papá', 'Padre (demo)', {deudaId:'demo-deu-padre'});
+    add('amo-pa1', f(1,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre'});
+    add('amo-pa2', f(0,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre'});
+    add('deu-ca', f(2,12), 'deuda', 800, 'Préstamo a Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos'});
+    add('amo-ca', f(0,5), 'amortizacion', 300, 'Cobro parcial Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos'});
+    add('deu-cer', f(2,2), 'deuda', 1000, 'Préstamo antiguo papá', 'Padre (demo)', {deudaId:'demo-deu-cerrada'});
+    add('amo-cer', f(1,15), 'amortizacion', 1000, 'Devolución total préstamo antiguo', 'Padre (demo)', {deudaId:'demo-deu-cerrada'});
+    add('deu-par', f(1,18), 'deuda', 400, 'Adelanto vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja'});
+    add('amo-par', f(0,4), 'amortizacion', 150, 'Devolución parcial vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja'});
+    copiaAuto('antes de cargar demo');
+    const ids = new Set(data.movs.map(m => m.id)); let n = 0;
+    mov.forEach(m => { if(!ids.has(m.id)){ data.movs.push(m); n++; } });
+    enlazarInterlocutores();
+    if(!data.inicio){ data.inicio = iso(mensual() ? firstOfMonth(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1)) : monday(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1))); data.saldoInicial = 2500; }
+    if(typeof data.presupuesto!=='number') data.presupuesto = 250;
+    if(typeof data.presupuestoMes!=='number') data.presupuestoMes = 1000;
+    { const k = ym(thisMes()); if(!data.tramosMes.some(t => t.desde===k)) data.tramosMes = data.tramosMes.concat({desde:k, importe:1200}).sort((x,y) => x.desde.localeCompare(y.desde)); }   // [F6] tramo demo: este mes 1.200
+    save(); render();
+    return n;
+  }
+  async function colaAhorros(){
+    if(!window.VAComun || !TEST) return;
+    await window.VAComun.cola.ejecutar('Ahorros', {
+      copiar: copiarDeProd,
+      demo: async () => {
+        const n = demoAhorros(); let c = '';
+        if(nubeUser && miRol() && nube().compSet){
+          const yo = miRol(), otro = otroRol(), hoyD = new Date();
+          const fC = (mA, d) => { const x = iso(new Date(hoyD.getFullYear(), hoyD.getMonth()-mA, Math.min(d, 28))); return x <= todayIso() ? x : todayIso(); };
+          const comps = [
+            {id:'demo-c-cena', tipo:'gasto', fecha: todayIso(), concepto:'Cena compartida 50/50 (demo)', importe: 60, paga: yo, partes:[{e:yo, n:30}, {e:otro, n:30}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-super', tipo:'gasto', fecha: fC(0,4), concepto:'Compra súper desigual (demo)', importe: 90, paga: otro, partes:[{e:yo, n:60}, {e:otro, n:30}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-blabla', tipo:'ingreso', fecha: fC(0,3), concepto:'BlaBlaCar compartido (demo)', importe: 40, paga: yo, partes:[{e:yo, n:20}, {e:otro, n:20}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-saldar', tipo:'reembolso', fecha: fC(0,2), concepto:'Pago parcial saldar (demo)', importe: 15, paga: otro, partes:[{e:yo, n:15}, {e:otro, n:0}], creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-hipo-ini', tipo:'deuda', fecha: fC(2,1), concepto:'Hipoteca piso (demo)', importe: 120000, paga: yo, partes:[{e:yo, n:60000}, {e:otro, n:60000}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()},
+            {id:'demo-c-hipo-c1', tipo:'amortizacion', fecha: fC(0,1), concepto:'Cuota hipoteca (demo)', importe: 700, paga: yo, partes:[{e:yo, n:350}, {e:otro, n:350}], entidad:'Banco Hipoteca', interlocutorId:'demo-int-hipoteca', deudaId:'demo-deu-hipoteca', creadoPor: miEmail(), ts: Date.now()}
+          ];
+          let okC = 0, errC = '';
+          for(const g of comps){
+            try{
+              await nube().compSet(COMP_PAR, g);
+              const idx = comp.findIndex(x => x.id===g.id); if(idx>=0) comp[idx] = g; else comp.push(g);
+              okC++;
+            }catch(e){ errC = e.code||e.message; }
+          }
+          compPar = COMP_PAR; compCache(); render(); compPintar();
+          c = okC ? ` + ${okC} compartidos` : ` (compartidos no guardados: ${errC})`;
+        }
+        await enCola(subir);
+        return `${n} movimientos demo${c}`;
+      },
+      vaciar: async () => {
+        copiaAuto('antes de vaciar Test');
+        const n = data.movs.length; data.movs = []; save(); render();
+        let c = 0;
+        if(nubeUser && compPar && nube().compDel){ for(const g of comp.slice()){ try{ await nube().compDel(compPar, g.id); c++; }catch(e){} } comp = []; compCache(); }
+        await enCola(subir);
+        return `${n} movimientos borrados` + (c ? ` y ${c} compartidos` : '');
+      },
+      restaurar: async d => {
+        if(!d || !d.ahorros) return 'la copia no trae Ahorros';
+        const n = fusionar(d.ahorros, false); await enCola(subir);
+        return `+${n} movimientos (fusión sin borrar)`;
+      }
+    });
+  }
+  // ---------- [K 08-12, F7] Movimiento desde una notificación del móvil ----------
+  // MacroDroid abre …/Ahorros/#n=<app>|<título>|<texto>. Lo que va tras # no sale del móvil (no llega al servidor).
+  // Se rellena el formulario y [K] confirma con «Añadir». Reglas por banco en NOTIF_REGLAS (con muestras reales); si ninguna encaja, lector genérico.
+  const NOTIF_RARAS = P + 'va-notif-raras';
+  const NOTIF_REGLAS = [];   // {app: /regex de la app/, re: /regex del texto/, f: match => ({tipo, importe, concepto, pago})}
+  function numNotif(t){
+    t = String(t).replace(/\s/g, '');
+    if(t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+    else if(t.includes(',')) t = t.replace(',', '.');
+    else if(/\.\d{3}$/.test(t)) t = t.replace(/\./g, '');
+    const n = parseFloat(t); return isNaN(n) ? null : Math.round(n*100)/100;
+  }
+  function leerNotif(raw){
+    const partes = String(raw).split('|'), app = (partes.length >= 3 ? partes[0] : '').trim();
+    const titulo = (partes.length >= 3 ? partes[1] : partes.length === 2 ? partes[0] : '').trim();
+    const texto = (partes.length >= 3 ? partes.slice(2).join('|') : partes[partes.length-1]).trim();
+    const todo = (titulo + ' ' + texto).trim();
+    for(const r of NOTIF_REGLAS){ if(r.app.test(app)){ const mm = todo.match(r.re); if(mm){ const o = r.f(mm); if(o && o.importe > 0) return Object.assign({app, raw: todo, regla: true}, o); } } }
+    const mImp = todo.match(/([+\-−]?)\s*(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR\b)/i) || todo.match(/(?:€|EUR)\s*([+\-−]?)\s*(\d+(?:[.,]\d{1,2})?)/i);
+    if(!mImp) return {app, raw: todo, importe: null};
+    const importe = numNotif(mImp[2]);
+    const entra = /recibid|has recibido|te ha (enviado|pagado|devuelto)|te han|ingreso|abono|devoluci|reembols|n[oó]mina|cobro|received|refund/i.test(todo) || mImp[1] === '+';
+    let concepto = '';
+    const mEn = texto.match(/\b(?:en|a|de|at|to|from)\s+([^.,·|\n]{2,40}?)(?:\s+(?:con|por|el|desde)\b|[.,·|\n]|$)/i);
+    if(mEn && !/^\d/.test(mEn[1])) concepto = mEn[1].trim();
+    if(!concepto) concepto = titulo && !/€|\d/.test(titulo) ? titulo : (app || 'Notificación');
+    const pago = /cobee/i.test(app + ' ' + todo) && !entra ? 'cobee' : '';
+    return {app, raw: todo, importe, tipo: entra ? 'ingreso' : 'gasto', concepto, pago, regla: false};
+  }
+  function guardarRara(o){
+    const ts = new Date().toISOString();
+    try{ const l = JSON.parse(localStorage.getItem(NOTIF_RARAS) || '[]'); l.push({ts, app: o.app, texto: o.raw, propuesta: o.importe > 0 ? {tipo: o.tipo, importe: o.importe, concepto: o.concepto, pago: o.pago||''} : null}); localStorage.setItem(NOTIF_RARAS, JSON.stringify(l.slice(-50))); }catch(e){}
+    pintarRaras(); return ts;
+  }
+  function pintarRaras(){
+    let l = []; try{ l = JSON.parse(localStorage.getItem(NOTIF_RARAS) || '[]'); }catch(e){}
+    $('#notifRarasCard').hidden = !l.length;
+    $('#notifRarasTxt').textContent = l.length ? l.length + ' guardada(s) en este móvil. Cópialas y pásaselas a Claude para que la app aprenda a leerlas.' : '';
+  }
+  $('#notifRarasCopiar').onclick = () => { const t = localStorage.getItem(NOTIF_RARAS) || '[]'; try{ navigator.clipboard.writeText(t).then(() => toast('Copiadas')).catch(() => toast('No se ha podido copiar')); }catch(e){ toast('No se ha podido copiar'); } };
+  $('#notifRarasBorrar').onclick = async () => { if(!(await window.VAComun.dlg({titulo:'Vaciar lista', texto:'¿Vaciar la lista de notificaciones por aprender?', ok:'Vaciar', peligro:true}))) return; localStorage.removeItem(NOTIF_RARAS); pintarRaras(); };
+  $('#notifDescartar').onclick = () => { $('#notifBox').hidden = true; $('#importe').value = ''; $('#concepto').value = ''; $('#cobeeChk').checked = false; };
+  function posibleDuplicado(o){
+    const f0 = parse(todayIso());
+    return data.movs.concat(compMovs()).find(m => m.tipo === o.tipo && Math.abs(m.importe - o.importe) <= 1
+      && Math.abs((parse(m.fecha) - f0) / 864e5) <= 2);
+  }
+  function recibirNotif(){
+    const h = location.hash || ''; if(!/^#n=/.test(h)) return;
+    let raw = h.slice(3); try{ raw = decodeURIComponent(raw.replace(/\+/g, '%20')); }catch(e){}
+    try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    const o = leerNotif(raw);
+    const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
+    $('#notifBox').hidden = false; $('#notifRaw').textContent = (o.app ? o.app + ': ' : '') + o.raw; $('#notifDup').hidden = true;
+    notifTs = null;
+    if(!(o.importe > 0)){ $('#notifEstado').textContent = 'No he sabido leer el importe: apúntalo a mano. La guardo en Ajustes › Notificaciones por aprender.'; notifTs = guardarRara(o); return; }
+    if(advOn() && esAdv(tipo)) setAdvMode(false);
+    setTipo(o.tipo);
+    $('#importe').value = String(o.importe).replace('.', ','); $('#concepto').value = o.concepto; $('#fecha').value = todayIso();
+    if(o.pago === 'cobee' && !$('#cobeeChkBox').hidden) $('#cobeeChk').checked = true;
+    updateFormEmoji();
+    $('#notifEstado').textContent = (o.regla ? 'Leída con la regla de ' + (o.app || 'este banco') : 'Leída con el lector genérico: revisa importe, tipo y concepto') + '. Pulsa «Añadir» para guardarla.';
+    if(!o.regla) notifTs = guardarRara(o);
+    const d = posibleDuplicado(o);
+    if(d){ $('#notifDup').hidden = false; $('#notifDup').textContent = '⚠ Posible duplicado: ' + d.concepto + ' · ' + fmt(d.importe) + ' · ' + d.fecha; }
+  }
+  // Lo que finalmente se apunta (corregido a mano) se guarda junto a la notificación: sirve para escribir la regla del banco.
+  let notifTs = null;
+  document.addEventListener('click', e => {
+    if(!notifTs || $('#notifBox').hidden || !e.target.closest || !e.target.closest('#add')) return;
+    const imp = num($('#importe').value); if(!(imp > 0)) return;
+    try{ const l = JSON.parse(localStorage.getItem(NOTIF_RARAS) || '[]'), x = l.find(r => r.ts===notifTs);
+      if(x){ x.apuntado = {tipo, importe: Math.round(imp*100)/100, concepto: ($('#concepto').value||'').trim(), pago: $('#cobeeChk').checked ? 'cobee' : ''}; localStorage.setItem(NOTIF_RARAS, JSON.stringify(l)); } }catch(err){}
+    notifTs = null;
+  }, true);
+  window.addEventListener('hashchange', recibirNotif);
+  setTimeout(recibirNotif, 300); pintarRaras();
+  $('#add').addEventListener('click', () => { setTimeout(() => { if(!$('#importe').value) $('#notifBox').hidden = true; }, 50); });
+
+  if(window.VAComun){ window.VAComun.onCambio(() => { render(); compPintar(); }); if(window.VAComun.cola.activa('Ahorros')) setTimeout(colaAhorros, 9000); }
   $('#avisoNube').onclick = () => showTab('ajustes');
   // Recuperar ajustes (periodo, presupuestos, inicio, saldo) de las copias guardadas en ESTE navegador:
   // copias antes de sincronizar + app antigua "Mis ahorros" (solo lectura). No toca movimientos.
@@ -1888,6 +2490,13 @@
   render();
   compPintar();
   tcRender();
+  // [K 08-12, F9] Editor embebido: Inversiones › Operaciones abre aquí el movimiento de dinero (#editar=<id>) con la misma hoja de Ahorros
+  if(EMB){
+    const id = decodeURIComponent((location.hash.match(/editar=([^&]+)/) || [])[1] || '');
+    const m = data.movs.find(x => x.id===id);
+    if(m){ openEdit(m); VC().embebido('#editBg'); } else VC().embebido('#editBg', 'no-encontrado');
+    $('#editBg').addEventListener('click', e => { if(e.target === $('#editBg')) closeEdit(); });
+  }
 })();
 </script>
 </body>

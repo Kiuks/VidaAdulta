@@ -26,7 +26,7 @@
       cripto: 'Cripto',
       otros: 'Otros'
     },
-    OP_ORDEN: { compra: 1, dividendo_staking: 2, traspaso: 3, venta: 4 }
+    OP_ORDEN: { compra: 1, dividendo_staking: 2, comision: 2, traspaso: 3, venta: 4 }
   };
 
   // ---------- Utilidades de fecha y número ----------
@@ -194,11 +194,41 @@
     return null;
   }
 
+  // ---------- [K 08-12, F3] INV_PRECIO: precios manuales con fecha (la gráfica interpola entre fechas) ----------
+  let PRECIOS_MAN = new Map();   // activoId -> [{fecha, precio}] ordenado
+  function setPreciosManuales(lista) {
+    const m = new Map();
+    (lista || []).forEach(p => {
+      if (!p || p.borrado || !p.activoId || !(Number(p.precio) > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(String(p.fecha || ''))) return;
+      if (!m.has(p.activoId)) m.set(p.activoId, []);
+      m.get(p.activoId).push({ fecha: p.fecha, precio: Number(p.precio) });
+    });
+    m.forEach(arr => arr.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0)));
+    PRECIOS_MAN = m;
+  }
+  // Precio manual (divisa del activo) en una fecha: antes del primero = primero; entre dos = interpolado; después = último. Sin fecha = último.
+  function precioManualEn(activo, fechaIso) {
+    const pts = activo && PRECIOS_MAN.get(activo.id);
+    if (pts && pts.length) {
+      if (!fechaIso || fechaIso >= pts[pts.length - 1].fecha) return { precio: pts[pts.length - 1].precio, fecha: pts[pts.length - 1].fecha };
+      if (fechaIso <= pts[0].fecha) return { precio: pts[0].precio, fecha: pts[0].fecha };
+      for (let i = 1; i < pts.length; i++) {
+        if (fechaIso <= pts[i].fecha) {
+          const a = pts[i - 1], b = pts[i], t = daysBetween(a.fecha, fechaIso) / Math.max(1, daysBetween(a.fecha, b.fecha));
+          return { precio: a.precio + (b.precio - a.precio) * t, fecha: fechaIso };
+        }
+      }
+    }
+    if (activo && Number(activo.precioManual) > 0) return { precio: Number(activo.precioManual), fecha: activo.precioManualFecha || '' };   // datos antiguos aún sin migrar
+    return null;
+  }
+
   function getAssetPriceEUR(activo, prices, fechaIso, fallbackEur) {
     if (!activo) return { priceEUR: fallbackEur || 0, date: fechaIso || '', source: 'ninguna' };
-    if (activo.fuentePrecio === 'manual' && Number(activo.precioManual) > 0) {
+    const pmF = precioManualEn(activo, fechaIso);
+    if (activo.fuentePrecio === 'manual' && pmF) {
       const fx = getFxToEur(activo.divisa || 'EUR', prices, fechaIso);
-      return { priceEUR: Number(activo.precioManual) * fx, date: activo.precioManualFecha || fechaIso || '', source: 'manual' };
+      return { priceEUR: pmF.precio * fx, date: pmF.fecha || fechaIso || '', source: 'manual' };
     }
     const entry = lookupPriceEntry(activo, prices);
     if (entry) {
@@ -213,9 +243,9 @@
         return { priceEUR: Number(entry.price) * getFxToEur(div, prices, null), date: entry.date || '', source: entry.source || activo.fuentePrecio || 'mercado' };
       }
     }
-    if (Number(activo.precioManual) > 0) {
+    if (pmF) {
       const fx = getFxToEur(activo.divisa || 'EUR', prices, fechaIso);
-      return { priceEUR: Number(activo.precioManual) * fx, date: activo.precioManualFecha || '', source: 'manual' };
+      return { priceEUR: pmF.precio * fx, date: pmF.fecha || '', source: 'manual' };
     }
     return { priceEUR: Number(fallbackEur) || 0, date: '', source: 'coste' };
   }
@@ -228,9 +258,11 @@
       escenarioNegro: 'cero', // 'cero' | 'declarar' | 'multa'
       clases: [],             // vacío = todas
       subclases: [],          // vacío = todas
+      activoIds: [],          // vacío = todos
       sector: '',
       mercado: '',
       cuentaId: '',
+      cuentaIds: [],          // vacío = todas
       incluirEfectivo: true
     };
   }
@@ -246,6 +278,7 @@
     if (!activo) return false;
     if (filtros.clases && filtros.clases.length && !filtros.clases.includes(activo.clase || 'otros')) return false;
     if (filtros.subclases && filtros.subclases.length && !filtros.subclases.includes(activo.subclase || '')) return false;
+    if (filtros.activoIds && filtros.activoIds.length && !filtros.activoIds.includes(activo.id)) return false;
     if (filtros.sector && norm(activo.sector) !== norm(filtros.sector)) return false;
     if (filtros.mercado && norm(activo.mercado) !== norm(filtros.mercado)) return false;
     return true;
@@ -281,6 +314,12 @@
   }
 
   function applyOpToFifo(fifo, op, cuentasMap) {
+    // [F3] Comisión de custodia (antes INV_CAJA): solo resta liquidez de la plataforma
+    if (op.tipo === 'comision') {
+      const impC = Math.max(0, Number(op.precioUnitario) || 0) * (Number(op.tipoCambioEUR) > 0 ? Number(op.tipoCambioEUR) : 1);
+      if (op.cuentaId) fifo.cashByCuenta.set(op.cuentaId, (fifo.cashByCuenta.get(op.cuentaId) || 0) - impC);
+      return;
+    }
     const fisc = getOpFiscalidad(op, cuentasMap);
     const qty = Math.max(0, Number(op.cantidad) || 0);
     const px = Math.max(0, Number(op.precioUnitario) || 0);
@@ -310,10 +349,13 @@
         lots.push({ qty, costEUR: Math.max(0, valEUR), fechaFiscal: op.fecha, cuentaId: op.cuentaId || '', opId: op.id });
         if (px > 0) fifo.lastCostPerUnit.set(op.activoId, px * fx);
       } else if (op.mueveCaja && op.cuentaId) {
-        fifo.cashByCuenta.set(op.cuentaId, (fifo.cashByCuenta.get(op.cuentaId) || 0) + valEUR);
+        // [F5] Retención en origen (p. ej. Clicktrade): llega el neto; tributa el bruto y la retención se descuenta en Impuestos
+        const retEUR = Math.max(0, Number(op.retencion) || 0) * fx;
+        fifo.cashByCuenta.set(op.cuentaId, (fifo.cashByCuenta.get(op.cuentaId) || 0) + valEUR - retEUR);
       }
       if (valEUR > 0) {
-        fifo.realized.push({ anio, fecha: op.fecha, activoId: op.activoId, cuentaId: op.cuentaId || '', fiscalidad: fisc, proceedsEUR: valEUR, costEUR: 0, gainEUR: valEUR, tipo: 'dividendo_staking' });
+        fifo.realized.push({ anio, fecha: op.fecha, activoId: op.activoId, cuentaId: op.cuentaId || '', fiscalidad: fisc, proceedsEUR: valEUR, costEUR: 0, gainEUR: valEUR, tipo: 'dividendo_staking',
+          retencionEUR: r2(Math.max(0, Number(op.retencion) || 0) * fx) });
       }
       return;
     }
@@ -501,6 +543,23 @@
     };
   }
 
+  // ---------- [K 08-12, F5] Resumen de un ejercicio (solo blanco = lo declarable) para el módulo Impuestos ----------
+  // Base del ahorro = ganancias/pérdidas de ventas + dividendos del año; compensa pérdidas IMP_PERDIDA de los 4 años anteriores.
+  // Es una ESTIMACIÓN: lo declarado (IMP_EJERCICIO) manda.
+  function resumenEjercicio(realized, perdidas, anio) {
+    const ev = (realized || []).filter(e => e && e.fiscalidad !== 'negro' && Number(e.anio) === Number(anio));
+    const ventas = r2(ev.filter(e => e.tipo === 'venta').reduce((s, e) => s + (Number(e.gainEUR) || 0), 0));
+    const dividendos = r2(ev.filter(e => e.tipo === 'dividendo_staking').reduce((s, e) => s + (Number(e.gainEUR) || 0), 0));
+    const retenciones = r2(ev.reduce((s, e) => s + (Number(e.retencionEUR) || 0), 0));
+    const bruto = r2(ventas + dividendos);
+    const disp = r2((perdidas || []).filter(p => p && !p.borrado && Number(p.ejercicio) < Number(anio) && Number(anio) - Number(p.ejercicio) <= CONST.ANIOS_PRESCRIPCION)
+      .reduce((s, p) => s + (Number(p.importe) || 0), 0));
+    const compensadas = bruto > 0 ? r2(Math.min(bruto, disp)) : 0;
+    const base = r2(Math.max(0, bruto - compensadas));
+    const cuota = irpfAhorro(base);
+    return { anio: Number(anio), ventas, dividendos, bruto, perdidasDisponibles: disp, compensadas, base, cuota, retenciones, resultado: r2(cuota - retenciones), perdidaNueva: bruto < 0 ? r2(-bruto) : 0 };
+  }
+
   // ---------- Foto actual de la cartera (KPIs, posiciones, efectivo, desgloses) ----------
   function computePortfolio(state, prices, rawFiltros, hoyIso) {
     const filtros = Object.assign(defaultFiltros(), rawFiltros || {});
@@ -513,6 +572,10 @@
     const fifo = createFifoState();
     sortOps(state.ops || []).forEach(op => applyOpToFifo(fifo, op, cuentasMap));
     (state.caja || []).forEach(c => applyCajaToFifo(fifo, c, prices));
+
+    const ctaSet = (filtros.cuentaIds && filtros.cuentaIds.length)
+      ? new Set(filtros.cuentaIds)
+      : (filtros.cuentaId ? new Set([filtros.cuentaId]) : null);
 
     // Posiciones abiertas
     const posiciones = [];
@@ -528,7 +591,7 @@
       if (!activo) continue;
       if (!matchAssetFilter(activo, fisc, filtros)) continue;
 
-      const filteredLots = filtros.cuentaId ? lots.filter(l => l.cuentaId === filtros.cuentaId) : lots;
+      const filteredLots = ctaSet ? lots.filter(l => ctaSet.has(l.cuentaId)) : lots;
       const qty = r8(filteredLots.reduce((s, l) => s + l.qty, 0));
       if (qty <= 1e-8) continue;
 
@@ -591,7 +654,7 @@
     const seenCuentas = new Set();
     cuentas.forEach(c => {
       seenCuentas.add(c.id);
-      if (filtros.cuentaId && c.id !== filtros.cuentaId) return;
+      if (ctaSet && !ctaSet.has(c.id)) return;
       const saldo = r2(fifo.cashByCuenta.get(c.id) || 0);
       const fisc = c.fiscalidad === 'negro' ? 'negro' : 'blanco';
       if (!matchFiscalidad(fisc, filtros)) return;
@@ -607,7 +670,7 @@
       });
     });
     // Efectivo sin asignar (si un movimiento de Ahorros no emparejó con ninguna cuenta aún)
-    if (!filtros.cuentaId && matchFiscalidad('blanco', filtros) && fifo.cashByCuenta.has('__sin_asignar__')) {
+    if (!ctaSet && matchFiscalidad('blanco', filtros) && fifo.cashByCuenta.has('__sin_asignar__')) {
       const saldo = r2(fifo.cashByCuenta.get('__sin_asignar__') || 0);
       if (Math.abs(saldo) > 0.005 || (semaforosPorCuenta.get('__sin_asignar__') || 0) > 0) {
         efectivoBlancoEUR += saldo;
@@ -630,7 +693,7 @@
     const brutoTotal = r2(brutoBlanco + brutoNegro);
 
     const realizedFilt = fifo.realized.filter(ev => {
-      if (filtros.cuentaId && ev.cuentaId !== filtros.cuentaId) return false;
+      if (ctaSet && !ctaSet.has(ev.cuentaId)) return false;
       const a = activosMap.get(ev.activoId);
       return a ? matchAssetFilter(a, ev.fiscalidad, filtros) : matchFiscalidad(ev.fiscalidad, filtros);
     });
@@ -680,27 +743,34 @@
     impuestos.blanco.tEff = allocateBlockTaxes(posBlanco, impuestos.blanco.cuotaIRPF);
     impuestos.negro.tEff = allocateBlockTaxes(posNegro, impuestos.negro.totalNegro);
 
-    // Desgloses para gráficas y resumen (Bruto y Neto)
-    const agg = (fn, useNeto = false) => {
+    // Desgloses para gráficas y resumen (Bruto y Neto, con key estable para filtrado interactivo)
+    const aggKeyed = (keyFn, lblFn, useNeto = false) => {
       const m = new Map();
       const denom = useNeto ? netoTotal : brutoTotal;
       posiciones.forEach(p => {
-        const k = fn(p) || 'Sin clasificar';
+        const k = keyFn(p) || 'otros';
+        const lbl = lblFn(p) || k;
         const val = useNeto ? p.valorNetoEUR : p.valorEUR;
-        m.set(k, r2((m.get(k) || 0) + val));
+        const prev = m.get(k);
+        m.set(k, { key: k, label: prev ? prev.label : lbl, valorEUR: r2((prev ? prev.valorEUR : 0) + val) });
       });
-      return [...m.entries()].map(([label, valorEUR]) => ({
-        label, valorEUR, pct: denom > 0 ? r2((valorEUR / denom) * 100) : 0
+      return [...m.values()].map(o => ({
+        key: o.key, label: o.label, valorEUR: o.valorEUR, pct: denom > 0 ? r2((o.valorEUR / denom) * 100) : 0
       })).sort((a, b) => b.valorEUR - a.valorEUR);
     };
-    const desgloseClase = agg(p => CONST.CLASE_LABELS[p.activo.clase] || 'Otros', false);
-    const desgloseClaseNeto = agg(p => CONST.CLASE_LABELS[p.activo.clase] || 'Otros', true);
+    const agg = (fn, useNeto = false) => aggKeyed(fn, fn, useNeto);
+    const desgloseClase = aggKeyed(p => p.activo.clase || 'otros', p => CONST.CLASE_LABELS[p.activo.clase] || 'Otros', false);
+    const desgloseClaseNeto = aggKeyed(p => p.activo.clase || 'otros', p => CONST.CLASE_LABELS[p.activo.clase] || 'Otros', true);
     if (filtros.incluirEfectivo && efectivoTotalEUR > 0.01) {
-      desgloseClase.push({ label: 'Efectivo', valorEUR: efectivoTotalEUR, pct: brutoTotal > 0 ? r2((efectivoTotalEUR / brutoTotal) * 100) : 0 });
+      desgloseClase.push({ key: 'efectivo', label: 'Efectivo', valorEUR: efectivoTotalEUR, pct: brutoTotal > 0 ? r2((efectivoTotalEUR / brutoTotal) * 100) : 0 });
       desgloseClase.sort((a, b) => b.valorEUR - a.valorEUR);
-      desgloseClaseNeto.push({ label: 'Efectivo', valorEUR: efectivoTotalEUR, pct: netoTotal > 0 ? r2((efectivoTotalEUR / netoTotal) * 100) : 0 });
+      desgloseClaseNeto.push({ key: 'efectivo', label: 'Efectivo', valorEUR: efectivoTotalEUR, pct: netoTotal > 0 ? r2((efectivoTotalEUR / netoTotal) * 100) : 0 });
       desgloseClaseNeto.sort((a, b) => b.valorEUR - a.valorEUR);
     }
+
+    const activoLabel = p => (p.activo.clase === 'fondo' ? (p.activo.nombre || p.activo.simbolo) : (p.activo.simbolo || p.activo.nombre));
+    const desgloseActivo = aggKeyed(p => p.activoId, activoLabel, false);
+    const desgloseActivoNeto = aggKeyed(p => p.activoId, activoLabel, true);
 
     // Subtotal % de cada posición respecto al total filtrado de la cartera (Bruto y Neto)
     posiciones.forEach(p => {
@@ -708,7 +778,7 @@
       p.pctCarteraNeto = netoTotal > 0 ? r2((p.valorNetoEUR / netoTotal) * 100) : 0;
     });
 
-    // Desglose por Cuenta / Bróker (posiciones + efectivo si activo; Bruto y Neto)
+    // Desglose por Cuenta / Bróker (posiciones + efectivo si activo; Bruto y Neto, con key = cuentaId)
     const buildDesgloseCuenta = (useNeto) => {
       const ctaMapAgg = new Map();
       const denom = useNeto ? netoTotal : brutoTotal;
@@ -716,22 +786,25 @@
         const totalQtyPos = p.qty || 1;
         const baseVal = useNeto ? p.valorNetoEUR : p.valorEUR;
         (p.cuentas || []).forEach(bc => {
-          const ctaObj = cuentasMap.get(bc.cuentaId);
+          const cid = bc.cuentaId || '__sin_asignar__';
+          const ctaObj = cuentasMap.get(cid);
           const lbl = ctaObj ? ctaObj.nombre : 'Sin asignar';
           const valParte = baseVal * (bc.qty / totalQtyPos);
-          ctaMapAgg.set(lbl, r2((ctaMapAgg.get(lbl) || 0) + valParte));
+          const prev = ctaMapAgg.get(cid);
+          ctaMapAgg.set(cid, { key: cid, label: lbl, valorEUR: r2((prev ? prev.valorEUR : 0) + valParte) });
         });
       });
       if (filtros.incluirEfectivo) {
         cajasPorCuenta.forEach(c => {
           if (Math.abs(c.saldoEUR) > 0.005) {
-            ctaMapAgg.set(c.nombre, r2((ctaMapAgg.get(c.nombre) || 0) + c.saldoEUR));
+            const prev = ctaMapAgg.get(c.cuentaId);
+            ctaMapAgg.set(c.cuentaId, { key: c.cuentaId, label: c.nombre, valorEUR: r2((prev ? prev.valorEUR : 0) + c.saldoEUR) });
           }
         });
       }
-      return [...ctaMapAgg.entries()]
-        .filter(([, v]) => Math.abs(v) > 0.005)
-        .map(([label, valorEUR]) => ({ label, valorEUR, pct: denom > 0 ? r2((valorEUR / denom) * 100) : 0 }))
+      return [...ctaMapAgg.values()]
+        .filter(o => Math.abs(o.valorEUR) > 0.005)
+        .map(o => ({ key: o.key, label: o.label, valorEUR: o.valorEUR, pct: denom > 0 ? r2((o.valorEUR / denom) * 100) : 0 }))
         .sort((a, b) => b.valorEUR - a.valorEUR);
     };
     const desgloseCuenta = buildDesgloseCuenta(false);
@@ -759,6 +832,8 @@
       realized: fifo.realized,
       desgloseClase,
       desgloseClaseNeto,
+      desgloseActivo,
+      desgloseActivoNeto,
       desgloseSubclase: agg(p => p.activo.subclase || p.activo.simbolo, false),
       desgloseSubclaseNeto: agg(p => p.activo.subclase || p.activo.simbolo, true),
       desgloseCuenta,
@@ -788,6 +863,9 @@
       return { dates: [], bruto: [], neto: [], aportado: [] };
     }
 
+    const ctaSetH = (filtros.cuentaIds && filtros.cuentaIds.length)
+      ? new Set(filtros.cuentaIds)
+      : (filtros.cuentaId ? new Set([filtros.cuentaId]) : null);
     const fifo = createFifoState();
     let oi = 0, ci = 0;
     const dates = [], bruto = [], neto = [], aportado = [];
@@ -810,8 +888,9 @@
     }
 
     function priceOnDate(activo, d, fallbackEur) {
-      if (activo.fuentePrecio === 'manual' && Number(activo.precioManual) > 0) {
-        return Number(activo.precioManual) * fxOnDate(activo.divisa || 'EUR', d);
+      if (activo.fuentePrecio === 'manual') {
+        const pm = precioManualEn(activo, d);
+        if (pm) return pm.precio * fxOnDate(activo.divisa || 'EUR', d);
       }
       let p = pricePtrs.get(activo.id);
       if (!p) {
@@ -825,7 +904,8 @@
           return Number(s[p.idx][1]) * fxOnDate(p.entry.currency || activo.divisa || 'EUR', d);
         }
       }
-      if (Number(activo.precioManual) > 0) return Number(activo.precioManual) * fxOnDate(activo.divisa || 'EUR', d);
+      const pm2 = precioManualEn(activo, d);
+      if (pm2) return pm2.precio * fxOnDate(activo.divisa || 'EUR', d);
       return fallbackEur || 0;
     }
 
@@ -844,7 +924,7 @@
         if (!activo || !matchAssetFilter(activo, fisc, filtros)) continue;
         let qty = 0, cost = 0;
         for (let i = 0; i < lots.length; i++) {
-          if (filtros.cuentaId && lots[i].cuentaId !== filtros.cuentaId) continue;
+          if (ctaSetH && !ctaSetH.has(lots[i].cuentaId)) continue;
           qty += lots[i].qty;
           cost += lots[i].costEUR;
         }
@@ -859,7 +939,7 @@
       let ef = 0;
       if (filtros.incluirEfectivo) {
         for (const [cid, saldo] of fifo.cashByCuenta.entries()) {
-          if (filtros.cuentaId && cid !== filtros.cuentaId) continue;
+          if (ctaSetH && !ctaSetH.has(cid)) continue;
           const c = cuentasMap.get(cid);
           const fisc = (c && c.fiscalidad === 'negro') ? 'negro' : 'blanco';
           if (!matchFiscalidad(fisc, filtros)) continue;
@@ -874,7 +954,7 @@
         else continue;
       }
       const realizedDay = fifo.realized.filter(ev => {
-        if (filtros.cuentaId && ev.cuentaId !== filtros.cuentaId) return false;
+        if (ctaSetH && !ctaSetH.has(ev.cuentaId)) return false;
         const a = activosMap.get(ev.activoId);
         return a ? matchAssetFilter(a, ev.fiscalidad, filtros) : matchFiscalidad(ev.fiscalidad, filtros);
       });
@@ -890,7 +970,61 @@
     return { dates, bruto, neto, aportado };
   }
 
-  // ---------- Puente Ahorros.MOV -> INV_CAJA ----------
+  // ---------- [K 08-12, F2] Caja única: liquidez de plataforma desde AHO_MOV ----------
+  // AHO_MOV inversion/rescate con interlocutorId (o nombre) de una plataforma → apunte de caja virtual (no se guarda).
+  // Se toman TODOS (también el histórico anterior al inicio de Ahorros).
+  function cajaDesdeAhorros(ahorrosMovs, cuentas) {
+    const vivas = (cuentas || []).filter(c => c && !c.borrado);
+    const ids = new Set(vivas.map(c => c.id));
+    const porNombre = new Map();
+    vivas.forEach(c => { porNombre.set(norm(c.nombre), c.id); (c.alias || []).forEach(a => porNombre.set(norm(a), c.id)); });
+    const out = [];
+    (ahorrosMovs || []).forEach(m => {
+      if (!m || m.borrado || !m.id || !m.fecha) return;
+      if (m.tipo !== 'inversion' && m.tipo !== 'rescate') return;
+      const cid = (m.interlocutorId && ids.has(m.interlocutorId)) ? m.interlocutorId : (porNombre.get(norm(m.entidad || '')) || '');
+      out.push({ id: 'ah-' + m.id, ahorrosId: m.id, deAhorros: true, cuentaId: cid, fecha: m.fecha, tipo: m.tipo === 'inversion' ? 'aportacion' : 'retirada',
+        importe: r2(Number(m.importe) || 0), divisa: 'EUR', tipoCambioEUR: 1, concepto: m.concepto || '', ts: Number(m.ts) || 0 });
+    });
+    return out;
+  }
+  // Vista de caja = AHO_MOV (dinero) + INV_CAJA propio de Inversiones (dividendo/comisión y aportaciones a mano aún no pasadas a Ahorros).
+  // El antiguo puente (ahorrosMovId) se ignora: ese dinero ya viene de AHO_MOV.
+  function cajaVista(state, ahorrosMovs) {
+    const deAh = cajaDesdeAhorros(ahorrosMovs, state.cuentas);
+    const enAh = new Set((ahorrosMovs || []).filter(m => m && !m.borrado).map(m => m.id));
+    const propios = (state.caja || []).filter(c => c && !c.borrado && !c.ahorrosMovId && !enAh.has('inv-' + c.id));
+    return deAh.concat(propios);
+  }
+  // «⚠ Revisar cuenta»: saldo de cada plataforma día a día; primer día en que queda < 0 (no bloquea).
+  function revisarCuentas(state, caja, prices) {
+    const cuentasMap = new Map((state.cuentas || []).filter(c => c && !c.borrado).map(c => [c.id, c]));
+    const ev = [];
+    sortOps(state.ops || []).forEach(op => ev.push({ fecha: op.fecha, op }));
+    (caja || []).forEach(c => { if (c && !c.borrado && c.fecha) ev.push({ fecha: c.fecha, c }); });
+    ev.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+    const fifo = createFifoState();
+    const out = {};
+    for (let i = 0; i < ev.length;) {
+      const d = ev[i].fecha;
+      while (i < ev.length && ev[i].fecha === d) { const e = ev[i++]; if (e.op) applyOpToFifo(fifo, e.op, cuentasMap); else applyCajaToFifo(fifo, e.c, prices); }
+      fifo.cashByCuenta.forEach((v, cid) => { if (!out[cid] && v < -0.005) out[cid] = { fecha: d, saldoEUR: r2(v) }; });
+    }
+    return out;
+  }
+  // [F9] Dinero disponible hoy por plataforma (sin filtros): lo lee Ahorros para avisar antes de guardar un rescate
+  function cajaFinal(state, caja, prices) {
+    const cuentasMap = new Map((state.cuentas || []).filter(c => c && !c.borrado).map(c => [c.id, c]));
+    const ev = [];
+    sortOps(state.ops || []).forEach(op => ev.push({ fecha: op.fecha, op }));
+    (caja || []).forEach(c => { if (c && !c.borrado && c.fecha) ev.push({ fecha: c.fecha, c }); });
+    ev.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+    const fifo = createFifoState();
+    ev.forEach(e => { if (e.op) applyOpToFifo(fifo, e.op, cuentasMap); else applyCajaToFifo(fifo, e.c, prices); });
+    const out = {}; fifo.cashByCuenta.forEach((v, cid) => { out[cid] = r2(v); }); return out;
+  }
+
+  // ---------- Puente Ahorros.MOV -> INV_CAJA (obsoleto desde F2; se mantiene para leer datos antiguos) ----------
   function reconcileAhorrosBridge(state, ahorrosMovs) {
     const fechaCorte = (state.config && state.config.fechaInicioPuente) || '2026-12-07';
     const cuentas = (state.cuentas || []).filter(c => c && !c.borrado);
@@ -1181,7 +1315,14 @@
     computeBollinger,
     computeBmsb,
     getSingleAssetVolume,
+    lookupPriceEntry,
     reconcileAhorrosBridge,
+    cajaDesdeAhorros,
+    resumenEjercicio,
+    setPreciosManuales,
+    precioManualEn,
+    cajaVista,
+    revisarCuentas, cajaFinal,
     parseGenericOpsCsv,
     CSV_TEMPLATE,
     decryptPricesEnvelope

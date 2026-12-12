@@ -1,17 +1,20 @@
 // Menú común de VidaAdulta: cualquier botón con data-apps abre esta hoja para saltar entre módulos.
-// Visibilidad de Inversiones: solo si "Mostrar Inversión y Deudas" (verAvanzado) está activo en Ahorros,
-// o si Inversiones ya tiene operaciones/caja cargadas (si está vacío y desmarcas el flag, desaparece),
-// o si ya estás dentro de /Inversiones/.
+// Visibilidad de Inversiones [K 08-12]: manda SOLO el interruptor "Mostrar Inversión y Deudas" (verAvanzado), que desde F1 vive en Comunes (COM_AJUSTES).
+// Antes también se mostraba si había operaciones cargadas → con el histórico importado el interruptor no hacía nada.
+// Único caso sin interruptor: navegador donde Ahorros nunca se ha abierto (no hay ajustes) → se muestra si hay datos de Inversiones.
 (function () {
   const esTest = /VidaAdultaTest|AhorrosTest|InversionesTest/i.test(location.pathname);
   const P = esTest ? 'test-' : '';
-  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones)\//i) || [])[1] || '';
+  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Comunes)\//i) || [])[1] || '';
 
   function verInv() {
     if (/^Inversiones$/i.test(actual)) return true;
+    try { if (window.VAComun && window.VAComun.modulos) return !!window.VAComun.modulos().inversiones; } catch (e) {}
+    // [K 08-12, F1] Manda COM_AJUSTES (página Comunes); si aún no existe, el interruptor antiguo de Ahorros.
+    try { const v = window.VAComun && window.VAComun.verAvanzado(); if (typeof v === 'boolean') return v; } catch (e) {}
     try {
       const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null');
-      if (ah && ah.verAvanzado === true) return true;
+      if (ah && typeof ah === 'object') return ah.verAvanzado === true;
       const inv = JSON.parse(localStorage.getItem(P + 'va-inv-v1') || 'null');
       if (inv) {
         const hasOps = Array.isArray(inv.ops) && inv.ops.some(x => x && !x.borrado);
@@ -22,12 +25,27 @@
     return false;
   }
 
+  window.vaVerInversiones = verInv;
+
   function construirLista() {
+    // [K 08-12, F9] Manda el interruptor de cada módulo (Comunes › Módulos visibles); la pantalla en la que estás siempre sale.
+    let mv = null; try { mv = window.VAComun && window.VAComun.modulos ? window.VAComun.modulos() : null; } catch (e) {}
+    if (mv) {
+      const TODOS = [['Ahorros', '💰', 'ahorros'], ['Tareas', '☑️', 'tareas'], ['Inversiones', '📈', 'inversiones'], ['Deudas', '🤝', 'deudas'], ['Impuestos', '🧾', 'impuestos']];
+      const out = TODOS.filter(([r, , k]) => mv[k] || r.toLowerCase() === actual.toLowerCase()).map(([r, i]) => ({ nombre: r, icono: i, ruta: r }));
+      out.push({ nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' });
+      return out;
+    }
     const mods = [
       { nombre: 'Ahorros', icono: '💰', ruta: 'Ahorros' },
       { nombre: 'Tareas', icono: '☑️', ruta: 'Tareas' }
     ];
     if (verInv()) mods.push({ nombre: 'Inversiones', icono: '📈', ruta: 'Inversiones' });
+    // [K 08-12, F4] Deudas: solo si hay alguna DEU_DEUDA (también la compartida con la pareja → a Inés le aparece)
+    try { if (/^Deudas$/i.test(actual) || (window.VAComun && window.VAComun.deudas().length)) mods.push({ nombre: 'Deudas', icono: '🤝', ruta: 'Deudas' }); } catch (e) {}
+    // [K 08-12, F5] Impuestos: con «Mostrar Inversión y Deudas» o si ya hay datos de Impuestos
+    try { if (/^Impuestos$/i.test(actual) || verInv() || (window.VAComun && (window.VAComun.impPerdidas().length || window.VAComun.impEjercicios().length))) mods.push({ nombre: 'Impuestos', icono: '🧾', ruta: 'Impuestos' }); } catch (e) {}
+    mods.push({ nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' });
     return mods;
   }
 
