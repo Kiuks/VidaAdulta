@@ -6,6 +6,15 @@
   const esTest = /VidaAdultaTest|AhorrosTest|InversionesTest/i.test(location.pathname);
   const P = esTest ? 'test-' : '';
   const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Comunes)\//i) || [])[1] || '';
+  const actualKey = actual.toLowerCase();
+  const APP_META = {
+    ahorros: { nombre: 'Ahorros', icono: '💰', ruta: 'Ahorros' },
+    inversiones: { nombre: 'Inversiones', icono: '📈', ruta: 'Inversiones' },
+    tareas: { nombre: 'Tareas', icono: '☑️', ruta: 'Tareas' },
+    deudas: { nombre: 'Deudas', icono: '🤝', ruta: 'Deudas' },
+    impuestos: { nombre: 'Impuestos', icono: '🧾', ruta: 'Impuestos' },
+    comunes: { nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' }
+  };
 
   function verInv() {
     if (/^Inversiones$/i.test(actual)) return true;
@@ -59,8 +68,362 @@
 #vaMenu .rej{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 #vaMenu a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 6px;border-radius:14px;background:#f3f6fa;color:#0c3a6d;text-decoration:none;font-size:15px}
 #vaMenu a b{font-size:30px;font-weight:normal}
-#vaMenu a.on{outline:2px solid #174d8a;background:#e6effa}`;
+#vaMenu a.on{outline:2px solid #174d8a;background:#e6effa}
+#vaTopBars{position:sticky;top:0;left:0;right:0;z-index:30;flex:none;width:100%}
+#vaTopBars #testbar{display:block;width:100%;background:#ffcf4a!important;color:#3a2a00!important;text-align:center;font:700 12px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif!important;padding:5px 8px!important;border-bottom:1px solid #e6b835}
+#vaTopBars #testbar[hidden]{display:none!important}
+#vaNegBanner{background:#fdecee;color:#9b1c1c;border-bottom:1px solid #f5c2c7;padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#vaNegBanner[hidden]{display:none}
+#vaNegBanner a{color:#9b1c1c;text-decoration:underline;cursor:pointer;white-space:nowrap}
+nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
+[data-va-bell-slot]{display:contents}
+[data-va-bell]{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.16);color:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer;flex:none;align-self:flex-start;transition:background .18s,border-color .18s,box-shadow .18s}
+[data-va-bell].has-pend{background:#f59e0b;border-color:#fde68a;box-shadow:0 0 0 2px rgba(245,158,11,.38),0 2px 8px rgba(0,0,0,.22)}
+[data-va-bell]:active{filter:brightness(1.08)}
+[data-va-bell][hidden]{display:none!important}
+[data-va-bell] .va-bdg{position:absolute;top:-5px;right:-5px;background:#d6404d;color:#fff;font:700 10px/16px system-ui,sans-serif;min-width:16px;height:16px;border-radius:99px;padding:0 4px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.25);font-style:normal}
+#vaBandeja{position:fixed;inset:0;background:rgba(12,24,42,.52);display:none;align-items:flex-end;justify-content:center;z-index:1050}
+#vaBandeja.on{display:flex}
+#vaBandeja .hoja{background:#fff;width:100%;max-width:580px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233}
+#vaBandeja .cab{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:#0c3a6d;font-weight:700;font-size:17px}
+#vaBandeja .cab span{flex:1}
+#vaBandeja .cab button{border:0;background:#eef2f7;border-radius:50%;width:34px;height:34px;font-size:16px;color:#0c3a6d;cursor:pointer}
+#vaBandeja .bn-neg{background:#fdecee;color:#9b1c1c;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px}
+#vaBandeja .bn-neg a{color:#9b1c1c;font-weight:700}
+#vaBandeja .bn-it{border:1px solid #e3e8ef;border-radius:12px;padding:10px;margin-bottom:8px;background:#fafcff}
+#vaBandeja .bn-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#vaBandeja .bn-top input[type=checkbox]{width:18px;height:18px;accent-color:#0c3a6d;flex:none;margin:0}
+#vaBandeja .bn-tag{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;background:#eef2f7;color:#0c3a6d}
+#vaBandeja .bn-tag.warn{background:#fff3cd;color:#8a5200}
+#vaBandeja .bn-tag.tr{background:#e6f4ea;color:#1e6b34}
+#vaBandeja .bn-del{margin-left:auto;border:0;background:none;color:#8a99ad;font-size:15px;cursor:pointer;padding:2px 6px}
+#vaBandeja .bn-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#vaBandeja input[type=text],#vaBandeja select{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #cfd8e3;border-radius:8px;font-size:13.5px;background:#fff;color:#172233}
+#vaBandeja .bn-raw{font-size:11.5px;color:#68778d;margin-top:5px;word-break:break-word}
+#vaBandeja .bn-act{width:100%;border:0;border-radius:11px;padding:12px;font-size:14.5px;font-weight:700;background:#0c3a6d;color:#fff;cursor:pointer;margin-top:8px}
+#vaBandeja .bn-act:disabled{opacity:.45;cursor:default}
+#vaBandeja .bn-sec{border:0;border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:700;background:#eef2f7;color:#0c3a6d;cursor:pointer;margin-top:6px}
+#vaBandeja .bn-other{display:flex;align-items:center;gap:10px;border:1px solid #d9e4f2;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#f4f8fd;font-size:13.5px;color:#172233}
+#vaBandeja .bn-other span{flex:1;line-height:1.35}
+#vaBandeja .bn-ir{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:9px;padding:7px 12px;font-size:13px;font-weight:700;background:#0c3a6d;color:#fff;text-decoration:none;white-space:nowrap;flex:none}
+#vaBandeja .bn-ir:active{filter:brightness(1.1)}
+#vaBandeja .bn-av{display:flex;align-items:center;gap:10px;border:1px solid #d2e4f8;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#f0f6ff;font-size:13.5px;color:#172233}
+#vaBandeja .bn-av .bn-av-txt{flex:1;min-width:0;line-height:1.35}
+#vaBandeja .bn-av .bn-av-txt b{display:block;color:#0c3a6d;font-size:13px}
+#vaBandeja .bn-av .bn-av-ok{border:0;border-radius:9px;padding:7px 10px;font-size:12.5px;font-weight:700;background:#0c3a6d;color:#fff;cursor:pointer;white-space:nowrap;flex:none}
+#vaToastAv{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 24px);background:#0c3a6d;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(12,24,42,.32);font:600 13.5px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;z-index:1350;cursor:pointer;display:none}
+#vaToastAv.on{display:block}
+#vaBandeja details{margin-top:10px;font-size:12.5px;color:#68778d}`;
   document.head.appendChild(st);
+
+  // [K 12-12, Q24] Aviso permanente (no descartable) en todos los módulos mientras alguna bolsa o plataforma esté en negativo
+  const nb = document.createElement('div');
+  nb.id = 'vaNegBanner'; nb.hidden = true;
+  const escM = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtM = n => (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  function getNegItems() {
+    const items = [];
+    const pref = actual ? '../' : './';
+    try {
+      const r = JSON.parse(localStorage.getItem(P + 'va-inv-resumen') || 'null');
+      const cj = r && r.cajas;
+      if (cj) Object.keys(cj).forEach(id => {
+        if (typeof cj[id] === 'number' && cj[id] < -0.005) {
+          const o = window.VAComun && window.VAComun.get ? window.VAComun.get(id) : null;
+          items.push({ modulo: 'inversiones', ico: '📈', nom: (o && o.nombre) || 'Plataforma', val: cj[id], url: pref + 'Inversiones/#tab=operaciones&cuenta=' + encodeURIComponent(id) });
+        }
+      });
+    } catch (e) {}
+    try {
+      const bn = JSON.parse(localStorage.getItem(P + 'va-bolsas-neg') || '[]');
+      if (Array.isArray(bn)) bn.forEach(x => {
+        if (x && typeof x.saldo === 'number' && x.saldo < -0.005) {
+          items.push({ modulo: 'ahorros', ico: '💰', nom: x.nombre || 'Bolsa', val: x.saldo, url: pref + 'Ahorros/#patrimonio' });
+        }
+      });
+    } catch (e) {}
+    return items;
+  }
+  function pintarNegBanner() {
+    if (document.documentElement.classList.contains('va-emb')) { nb.hidden = true; return; }
+    const items = getNegItems();
+    if (!items.length) { nb.hidden = true; nb.innerHTML = ''; pintarCampana(); if (bnEl && bnEl.classList.contains('on')) pintarBandeja(); return; }
+    nb.hidden = false;
+    nb.innerHTML = '<span>⚠ Saldo negativo:</span>' + items.map(it => `<a href="${it.url}">${it.ico} ${escM(it.nom)} (${fmtM(it.val)})</a>`).join('<span>·</span>');
+    pintarCampana();
+    if (bnEl && bnEl.classList.contains('on')) pintarBandeja();
+  }
+
+  // [K 13-12, Paso 4] Campana 🔔 arriba a la derecha en cabecera común + Hoja transparente de Bandeja (COM_BANDEJA)
+  const APPS_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>';
+  function unificarBotonApps() {
+    document.querySelectorAll('[data-apps]').forEach(btn => {
+      if (btn.querySelector('svg')) return;
+      btn.innerHTML = `<span style="display:flex;height:1.35rem;align-items:center;justify-content:center">${APPS_SVG}</span>Apps`;
+    });
+  }
+  let bellBtn = null;
+  function inyectarCampana() {
+    if (document.documentElement.classList.contains('va-emb') || bellBtn) return;
+    const slot = document.querySelector('[data-va-bell-slot]');
+    const hdr = document.querySelector('header');
+    if (!slot && !hdr) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('data-va-bell', ''); b.setAttribute('aria-label', 'Bandeja'); b.title = 'Bandeja';
+    b.innerHTML = '🔔<i class="va-bdg" hidden></i>';
+    b.onclick = () => abrirBandeja();
+    if (slot) {
+      slot.appendChild(b);
+    } else {
+      if (getComputedStyle(hdr).position === 'static') hdr.style.position = 'relative';
+      b.style.position = 'absolute'; b.style.top = 'calc(12px + env(safe-area-inset-top))'; b.style.right = '12px';
+      hdr.appendChild(b);
+    }
+    bellBtn = b;
+  }
+  function pintarCampana() {
+    if (!bellBtn) return;
+    const C = window.VAComun;
+    const pend = C && C.bandeja ? C.bandeja(false).length : 0;
+    const avs = C && C.avisosPareja ? C.avisosPareja(false).length : 0;
+    const negs = getNegItems().length;
+    const badge = pend + avs + negs;
+    bellBtn.hidden = false;
+    bellBtn.classList.toggle('has-pend', badge > 0);
+    const bi = bellBtn.querySelector('.va-bdg');
+    if (bi) { bi.hidden = badge === 0; bi.textContent = badge > 99 ? '99+' : String(badge); }
+  }
+
+  const bnEl = document.createElement('div');
+  bnEl.id = 'vaBandeja';
+  const parseNumM = v => {
+    let s = String(v || '').trim().replace(/\s/g, '');
+    if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if (s.includes(',')) s = s.replace(',', '.');
+    const n = parseFloat(s); return isNaN(n) ? 0 : Math.round(n * 100) / 100;
+  };
+  function dupAhorros(it) {
+    if (it.modulo !== 'ahorros' || !(it.importe > 0) || it.tipo === 'traspaso') return null;
+    try {
+      const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null');
+      const cp = JSON.parse(localStorage.getItem(P + 'va-ahorros-compartidos') || 'null');
+      const movs = (ah && Array.isArray(ah.movs) ? ah.movs : []).concat(cp && Array.isArray(cp.list) ? cp.list : []);
+      const f0 = new Date((it.fecha || new Date().toISOString().slice(0, 10)) + 'T12:00:00').getTime();
+      return movs.find(m => m && m.tipo === it.tipo && Math.abs((Number(m.importe) || 0) - it.importe) <= 1 && Math.abs((new Date((m.fecha || '2000-01-01') + 'T12:00:00').getTime() - f0) / 864e5) <= 2) || null;
+    } catch (e) { return null; }
+  }
+  function pintarBandeja() {
+    const C = window.VAComun;
+    const negs = getNegItems();
+    const pend = C && C.bandeja ? C.bandeja(false) : [];
+    const avs = C && C.avisosPareja ? C.avisosPareja(false) : [];
+    const modDe = x => String((x && x.modulo) || 'ahorros').toLowerCase();
+    const negsProp = negs.filter(x => modDe(x) === actualKey);
+    const negsOtros = negs.filter(x => modDe(x) !== actualKey);
+    const pendProp = pend.filter(x => modDe(x) === actualKey);
+    const pendOtros = pend.filter(x => modDe(x) !== actualKey);
+    const avsProp = avs.filter(x => modDe(x) === actualKey);
+    const avsOtros = avs.filter(x => modDe(x) !== actualKey);
+    const otrosMap = new Map();
+    const sumarOtro = mod => { otrosMap.set(mod, (otrosMap.get(mod) || 0) + 1); };
+    negsOtros.forEach(x => sumarOtro(modDe(x)));
+    pendOtros.forEach(x => sumarOtro(modDe(x)));
+    avsOtros.forEach(x => sumarOtro(modDe(x)));
+    const histTodos = C && C.bandeja ? C.bandeja(true).filter(x => x.estado !== 'pendiente') : [];
+    const hist = (actualKey && actualKey !== 'comunes' ? histTodos.filter(x => modDe(x) === actualKey) : histTodos).slice(0, 25);
+    const mv = C && C.modulos ? C.modulos() : { ahorros: true, inversiones: true, bolsas: false };
+    const bolsas = C && C.cuentas ? C.cuentas() : [];
+    const plats = C && C.plataformas ? C.plataformas().filter(x => !x.borrado) : [];
+    const optsBolsa = sel => `<option value="">Sin bolsa</option>` + bolsas.map(b => `<option value="${escM(b.id)}"${b.id === sel ? ' selected' : ''}>${escM(b.nombre)}</option>`).join('');
+    const optsPlat = sel => `<option value="">— Plataforma —</option>` + plats.map(p => `<option value="${escM(p.id)}"${p.id === sel ? ' selected' : ''}>${escM(p.nombre)}</option>`).join('');
+    const total = pend.length + avs.length + negs.length;
+    const pref = actual ? '../' : './';
+
+    let html = `<div class="hoja" role="dialog" aria-modal="true"><div class="cab"><span>🔔 Bandeja${total ? ' (' + total + ')' : ''}</span><button type="button" data-bn-x aria-label="Cerrar">✕</button></div>`;
+    if (negsProp.length) {
+      html += `<div class="bn-neg"><b>⚠ Saldo negativo:</b> ` + negsProp.map(it => `<a href="${it.url}">${it.ico} ${escM(it.nom)} (${fmtM(it.val)})</a>`).join(' · ') + `</div>`;
+    }
+    if (avsProp.length) {
+      html += avsProp.map(av => {
+        const meta = APP_META[modDe(av)] || { icono: '🔔' };
+        return `<div class="bn-av" data-av-id="${escM(av.id)}">
+          <div class="bn-av-txt"><b>${meta.icono} ${escM(av.titulo || 'Aviso')}</b>${escM(av.mensaje || '')}</div>
+          <button type="button" class="bn-av-ok" data-av-ok="${escM(av.id)}">✓ Visto</button>
+        </div>`;
+      }).join('');
+      if (avsProp.length > 1) html += `<button type="button" class="bn-sec" id="vaAvTodos" style="width:100%;margin:0 0 8px">Marcar todos como vistos</button>`;
+    }
+    if (pendProp.length) {
+      html += pendProp.map(it => {
+        const esInv = modDe(it) === 'inversiones';
+        const modOculto = esInv ? !mv.inversiones : !mv.ahorros;
+        const dup = !esInv ? dupAhorros(it) : null;
+        const chk = !modOculto && !dup && (Number(it.importe) > 0);
+        const modTag = esInv ? '📈 Inversiones' : '💰 Ahorros';
+        const impVal = it.importe > 0 ? String(it.importe).replace('.', ',') : '';
+        return `<div class="bn-it" data-bn-id="${escM(it.id)}">
+          <div class="bn-top">
+            <input type="checkbox" data-bn-chk${chk ? ' checked' : ''}${modOculto ? ' disabled' : ''}>
+            <span class="bn-tag">${modTag}</span>
+            ${it.emparejado ? '<span class="bn-tag tr">Traspaso emparejado</span>' : ''}
+            ${it.pago === 'cobee' ? '<span class="bn-tag">Cobee</span>' : ''}
+            ${dup ? `<span class="bn-tag warn">⚠ Posible duplicado (${escM(dup.concepto)})</span>` : ''}
+            ${modOculto ? '<span class="bn-tag warn">Módulo oculto</span>' : ''}
+            <button type="button" class="bn-del" data-bn-del="${escM(it.id)}" title="Descartar">✕</button>
+          </div>
+          <div class="bn-grid">
+            <input type="text" inputmode="decimal" data-bn-imp placeholder="Importe (€)" value="${escM(impVal)}">
+            <input type="text" data-bn-con placeholder="Concepto" value="${escM(it.concepto || '')}">
+          </div>
+          ${esInv ? `<div class="bn-grid" style="margin-top:6px">
+            <select data-bn-plat>${optsPlat(it.plataformaId || '')}</select>
+            <input type="text" inputmode="decimal" data-bn-ret placeholder="Retención (€, opc.)" value="${it.retencion ? escM(String(it.retencion).replace('.', ',')) : ''}">
+          </div>` : `<div class="bn-grid" style="margin-top:6px">
+            <select data-bn-tipo>
+              <option value="gasto"${it.tipo === 'gasto' ? ' selected' : ''}>− Gasto</option>
+              <option value="ingreso"${it.tipo === 'ingreso' ? ' selected' : ''}>+ Ingreso</option>
+              ${mv.bolsas || it.tipo === 'traspaso' ? `<option value="traspaso"${it.tipo === 'traspaso' ? ' selected' : ''}>⇄ Traspaso</option>` : ''}
+            </select>
+            ${mv.bolsas || it.bolsaId ? `<select data-bn-bolsa>${optsBolsa(it.bolsaId || '')}</select>` : `<input type="text" disabled value="${escM(it.fecha || '')}">`}
+          </div>
+          ${(mv.bolsas || it.bolsaDestinoId) && it.tipo === 'traspaso' ? `<div style="margin-top:6px"><select data-bn-bdest>${optsBolsa(it.bolsaDestinoId || '')}</select></div>` : ''}`}
+          ${it.raw ? `<div class="bn-raw">${it.app ? escM(it.app) + ': ' : ''}${escM(it.raw)}</div>` : ''}
+        </div>`;
+      }).join('');
+      html += `<button type="button" class="bn-act" id="vaBnAceptar">Aceptar marcadas</button>`;
+    }
+    if (otrosMap.size) {
+      const ordenApps = ['ahorros', 'inversiones', 'tareas', 'deudas', 'impuestos', 'comunes'];
+      const modsOtros = [...otrosMap.keys()].sort((a, b) => {
+        const ia = ordenApps.indexOf(a), ib = ordenApps.indexOf(b);
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+      });
+      html += `<div style="margin-top:${(pendProp.length || negsProp.length) ? '10px' : '0'}">` + modsOtros.map(mod => {
+        const n = otrosMap.get(mod) || 0;
+        const meta = APP_META[mod] || { nombre: mod.charAt(0).toUpperCase() + mod.slice(1), icono: '🔔', ruta: mod };
+        const txtN = n === 1 ? '1 notificación' : n + ' notificaciones';
+        return `<div class="bn-other" data-bn-other="${escM(mod)}">
+          <span>Tienes ${txtN} en <b>${escM(meta.nombre)}</b></span>
+          <a class="bn-ir" href="${pref}${meta.ruta}/#bandeja=1">${meta.icono} Ir</a>
+        </div>`;
+      }).join('') + `</div>`;
+    }
+    if (hist.length) {
+      html += `<details><summary>Historial / entrenamiento (${hist.length})</summary><div style="margin-top:6px">` +
+        hist.map(x => `<div style="padding:4px 0;border-bottom:1px solid #eef2f7">${x.estado === 'aceptada' ? '✔' : '✕'} <b>${escM(x.concepto || x.app || '')}</b> ${x.importe ? fmtM(x.importe) : ''} <span style="opacity:.7">(${escM(x.fecha || '')})</span></div>`).join('') +
+        `<button type="button" class="bn-sec" id="vaBnCopiar">Copiar JSON (para reglas)</button></div></details>`;
+    }
+    html += `</div>`;
+    bnEl.querySelectorAll('input.va-mc-sel-inp').forEach(inp => { if (inp._vaMcApi && inp._vaMcApi.destroy) inp._vaMcApi.destroy(); });
+    bnEl.innerHTML = html;
+    if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects(bnEl);
+
+    bnEl.querySelector('[data-bn-x]').onclick = () => bnEl.classList.remove('on');
+    bnEl.querySelectorAll('.bn-neg a').forEach(a => a.addEventListener('click', () => bnEl.classList.remove('on')));
+    bnEl.querySelectorAll('[data-av-ok]').forEach(b => {
+      b.onclick = () => {
+        if (C && C.marcarAvisoLeido) C.marcarAvisoLeido(b.dataset.avOk);
+        pintarBandeja(); pintarCampana();
+        if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
+      };
+    });
+    const btnAvT = bnEl.querySelector('#vaAvTodos');
+    if (btnAvT) btnAvT.onclick = () => {
+      if (C && C.marcarAvisosModuloLeidos) C.marcarAvisosModuloLeidos(actualKey);
+      pintarBandeja(); pintarCampana();
+      if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
+    };
+    bnEl.querySelectorAll('[data-bn-tipo]').forEach(sel => {
+      sel.onchange = () => {
+        const el = sel.closest('.bn-it'), x = el && C.bandeja(true).find(r => r.id === el.dataset.bnId);
+        if (x) { C.upsertBandeja(Object.assign({}, x, { tipo: sel.value })); pintarBandeja(); }
+      };
+    });
+    bnEl.querySelectorAll('[data-bn-del]').forEach(b => {
+      b.onclick = () => {
+        const x = C.bandeja(true).find(r => r.id === b.dataset.bnDel);
+        if (x) C.upsertBandeja(Object.assign({}, x, { estado: 'descartada' }));
+        pintarBandeja(); pintarCampana();
+      };
+    });
+    const btnCop = bnEl.querySelector('#vaBnCopiar');
+    if (btnCop) btnCop.onclick = () => {
+      const txt = JSON.stringify(C.bandeja(true).slice(0, 50));
+      try { navigator.clipboard.writeText(txt); btnCop.textContent = '¡Copiado!'; } catch (e) {}
+    };
+    const btnAc = bnEl.querySelector('#vaBnAceptar');
+    if (btnAc) btnAc.onclick = () => {
+      const rows = [...bnEl.querySelectorAll('.bn-it')].filter(el => el.querySelector('[data-bn-chk]')?.checked);
+      if (!rows.length) return;
+      let nAh = 0, nInv = 0;
+      let ahData = null, invData = null;
+      const leerAh = () => {
+        if (ahData) return ahData;
+        try { ahData = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null'); } catch (e) {}
+        if (!ahData || !Array.isArray(ahData.movs)) ahData = { v: 1, movs: [], emojis: {}, periodo: 'mes', saldoInicial: 0 };
+        return ahData;
+      };
+      const leerInv = () => {
+        if (invData) return invData;
+        try { invData = JSON.parse(localStorage.getItem(P + 'va-inv-v1') || 'null'); } catch (e) {}
+        if (!invData || !Array.isArray(invData.ops)) invData = { v: 1, cuentas: [], activos: [], ops: [], caja: [], config: {} };
+        return invData;
+      };
+      rows.forEach(el => {
+        const id = el.dataset.bnId;
+        const orig = C.bandeja(true).find(r => r.id === id);
+        if (!orig) return;
+        const imp = parseNumM(el.querySelector('[data-bn-imp]')?.value);
+        if (!(imp > 0)) return;
+        const concepto = (el.querySelector('[data-bn-con]')?.value || '').trim() || orig.concepto || 'Notificación';
+        const fecha = orig.fecha || new Date().toISOString().slice(0, 10);
+        if (orig.modulo === 'inversiones') {
+          const cuentaId = el.querySelector('[data-bn-plat]')?.value || orig.plataformaId || '';
+          const ret = parseNumM(el.querySelector('[data-bn-ret]')?.value);
+          const inv = leerInv();
+          const op = {
+            id: 'op-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            fecha, cuentaId, activoId: '', tipo: 'dividendo_staking', cantidad: 0, precioUnitario: imp,
+            comision: 0, divisa: 'EUR', tipoCambioEUR: 1, mueveCaja: true, origenCaja: true, retencion: ret,
+            nota: concepto, ts: Date.now()
+          };
+          inv.ops.push(op); nInv++;
+          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', importe: imp, concepto, plataformaId: cuentaId, retencion: ret, apuntado: { modulo: 'inversiones', opId: op.id, importe: imp, cuentaId, retencion: ret } }));
+        } else {
+          const tipoM = el.querySelector('[data-bn-tipo]')?.value || orig.tipo || 'gasto';
+          const bolsaId = el.querySelector('[data-bn-bolsa]')?.value || '';
+          const bolsaDestinoId = tipoM === 'traspaso' ? (el.querySelector('[data-bn-bdest]')?.value || orig.bolsaDestinoId || '') : '';
+          const ah = leerAh();
+          const mov = {
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            fecha, tipo: tipoM, importe: imp, concepto
+          };
+          if (orig.pago === 'cobee' && (tipoM === 'gasto' || tipoM === 'ingreso')) mov.pago = 'cobee';
+          if (bolsaId && !mov.pago) mov.bolsaId = bolsaId;
+          if (tipoM === 'traspaso' && bolsaDestinoId) mov.bolsaDestinoId = bolsaDestinoId;
+          ah.movs.push(mov); nAh++;
+          C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', tipo: tipoM, importe: imp, concepto, bolsaId, bolsaDestinoId, apuntado: { modulo: 'ahorros', movId: mov.id, tipo: tipoM, importe: imp, concepto, bolsaId, bolsaDestinoId } }));
+        }
+      });
+      if (nAh && ahData) { try { localStorage.setItem(P + 'va-ahorros-v1', JSON.stringify(ahData)); } catch (e) {} }
+      if (nInv && invData) { try { localStorage.setItem(P + 'va-inv-v1', JSON.stringify(invData)); } catch (e) {} }
+      if (nAh || nInv) window.dispatchEvent(new CustomEvent('va-bandeja-aplicada', { detail: { nAh, nInv } }));
+      pintarBandeja(); pintarCampana();
+      if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
+    };
+  }
+  function abrirBandeja() { pintarBandeja(); bnEl.classList.add('on'); }
+  function checkHashBandeja() {
+    if (document.documentElement.classList.contains('va-emb')) return;
+    const h = location.hash || '';
+    if (!/(?:^#|&)bandeja=1(?:&|$)/i.test(h)) return;
+    const limpio = h.replace(/^#/, '').split('&').filter(p => p && !/^bandeja=1$/i.test(p)).join('&');
+    try { history.replaceState(null, '', location.pathname + location.search + (limpio ? '#' + limpio : '')); } catch (e) {}
+    setTimeout(() => abrirBandeja(), 60);
+  }
+  bnEl.addEventListener('click', e => { if (e.target === bnEl) bnEl.classList.remove('on'); });
+  window.vaAbrirBandeja = abrirBandeja;
+  window.vaPintarBandeja = pintarBandeja;
 
   const m = document.createElement('div');
   m.id = 'vaMenu';
@@ -70,8 +433,52 @@
       mods.map(x => `<a href="../${x.ruta}/"${x.ruta.toLowerCase() === actual.toLowerCase() ? ' class="on"' : ''}><b>${x.icono}</b>${x.nombre}</a>`).join('')}</div></div>`;
   }
   pintarMenu();
-  const montar = () => document.body.appendChild(m);
+  function fijarBarrasComunes() {
+    if (document.documentElement.classList.contains('va-emb')) return;
+    let wrap = document.getElementById('vaTopBars');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'vaTopBars';
+      document.body.insertBefore(wrap, document.body.firstChild);
+    }
+    const tb = document.getElementById('testbar');
+    if (tb) {
+      if (esTest) tb.textContent = 'ENTORNO DE PRUEBAS · VidaAdulta Test (datos aislados)';
+      if (tb.parentNode !== wrap) wrap.insertBefore(tb, wrap.firstChild);
+    }
+    if (nb.parentNode !== wrap) wrap.appendChild(nb);
+  }
+  const toastAv = document.createElement('div');
+  toastAv.id = 'vaToastAv';
+  let tAvTimer = null;
+  toastAv.onclick = () => { toastAv.classList.remove('on'); abrirBandeja(); };
+  window.addEventListener('va-aviso-pareja', ev => {
+    const av = ev && ev.detail; if (!av || document.documentElement.classList.contains('va-emb')) return;
+    toastAv.textContent = '🔔 ' + (av.titulo || 'Aviso') + (av.mensaje ? ': ' + av.mensaje : '');
+    toastAv.classList.add('on');
+    clearTimeout(tAvTimer);
+    tAvTimer = setTimeout(() => toastAv.classList.remove('on'), 5000);
+    pintarCampana();
+    if (bnEl.classList.contains('on')) pintarBandeja();
+  });
+
+  const montar = () => {
+    document.body.appendChild(m);
+    document.body.appendChild(bnEl);
+    document.body.appendChild(toastAv);
+    fijarBarrasComunes();
+    unificarBotonApps();
+    inyectarCampana();
+    pintarNegBanner();
+    pintarCampana();
+    if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects(document.body);
+    checkHashBandeja();
+  };
   if (document.body) montar(); else document.addEventListener('DOMContentLoaded', montar);
+  window.addEventListener('hashchange', checkHashBandeja);
+  window.addEventListener('storage', e => { if (e.key === P + 'va-inv-resumen' || e.key === P + 'va-bolsas-neg') pintarNegBanner(); if (e.key === P + 'va-comun-v1') pintarCampana(); });
+  if (window.VAComun && window.VAComun.onCambio) window.VAComun.onCambio(() => { pintarNegBanner(); pintarCampana(); if (bnEl.classList.contains('on')) pintarBandeja(); });
+  window.vaPintarNegBanner = pintarNegBanner;
   const cerrar = () => m.classList.remove('on');
   m.addEventListener('click', e => { if (e.target === m || e.target.closest('.cab button')) cerrar(); });
   m.addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.classList.contains('on')) { e.preventDefault(); cerrar(); } });

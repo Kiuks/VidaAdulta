@@ -22,7 +22,7 @@
     messagingSenderId: '138424289640',
     appId: '1:138424289640:web:8ece34477a2c0566602edd'
   };
-  const ROLES = ['plataforma', 'acreedor', 'deudor'];
+  const ROLES = ['plataforma', 'acreedor', 'deudor', 'cuenta'];
   const SISTEMA = [
     { id: 'int-kike', nombre: 'Kike', roles: ['acreedor', 'deudor'], compartido: true, sistema: true, ts: 1 },
     { id: 'int-ines', nombre: 'Inés', roles: ['acreedor', 'deudor'], compartido: true, sistema: true, ts: 1 }
@@ -32,8 +32,8 @@
   const nid = () => 'int-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   function cargar() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.items ||= {}; s.ajustes ||= {}; s.pend ||= {}; s.deudas ||= {}; s.imp ||= {}; s.imp.perdidas ||= {}; s.imp.ejercicios ||= {}; return s; } } catch (e) {}
-    return { v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, imp: { perdidas: {}, ejercicios: {} } };
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.items ||= {}; s.ajustes ||= {}; s.pend ||= {}; s.deudas ||= {}; s.imp ||= {}; s.imp.perdidas ||= {}; s.imp.ejercicios ||= {}; s.bandeja ||= {}; s.notifComp ||= {}; s.avisos ||= {}; return s; } } catch (e) {}
+    return { v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, imp: { perdidas: {}, ejercicios: {} }, bandeja: {}, notifComp: {}, avisos: {} };
   }
   let st = cargar();
   function guardar() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
@@ -74,6 +74,11 @@
     if (!obj.creadoPor && nube.user) obj.creadoPor = nube.user.email || nube.user.uid;
     st.items[obj.id] = obj; st.pend[obj.id] = prev && prev.compartido !== obj.compartido ? 'mover' : 1;
     guardar(); programar(); emitir();
+    if (obj.compartido && !obj.demo && !(opciones && opciones.silencioso)) {
+      const quien = rolActual() === 'ines' ? 'Inés' : 'Kike';
+      const acc = obj.borrado ? 'ha eliminado' : prev ? 'ha editado' : 'ha añadido';
+      avisarPareja('comunes', 'Interlocutor compartido', `${quien} ${acc} «${obj.nombre}»`);
+    }
     return obj;
   }
   function borrar(id) {
@@ -94,7 +99,7 @@
       const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null');
       if (ah && Array.isArray(ah.movs)) {
         const nombres = [o.nombre].concat(o.alias || []).map(norm);
-        const n = ah.movs.filter(m => m && (m.interlocutorId === id || (m.entidad && nombres.includes(norm(m.entidad))))).length;
+        const n = ah.movs.filter(m => m && (m.interlocutorId === id || m.bolsaId === id || m.bolsaDestinoId === id || m.bolsaRecibeId === id || (m.entidad && nombres.includes(norm(m.entidad))))).length;
         if (n) usos.push(`${n} en Ahorros`);
       }
     } catch (e) {}
@@ -124,9 +129,9 @@
       // forzar (Copiar de producción / Recuperar copia): revive la plataforma que «Vaciar» dejó borrada con ts más nuevo
       const revive = !!(forzar && l && l.borrado && !c.borrado);
       if (l && (Number(l.ts) || 0) >= cts && !revive) return;
-      const roles = new Set([...(l && l.roles || []), 'plataforma']);
       const otrosRoles = (l && l.roles || []).filter(r => r !== 'plataforma');
       const borradoReal = !!c.borrado && !otrosRoles.length;
+      const roles = c.borrado ? new Set(otrosRoles) : new Set([...(l && l.roles || []), 'plataforma']);
       st.items[c.id] = limpiar(Object.assign({}, l || {}, { id: c.id, nombre: c.nombre, fiscalidad: c.fiscalidad, divisa: c.divisa, roles: [...roles],
         compartido: l ? l.compartido : false, borrado: borradoReal, demo: !!(c.demo || /^demo-/.test(c.id)), ts: revive ? Math.max(Date.now(), (Number(l.ts) || 0) + 1) : (cts || Date.now()) }));
       st.pend[c.id] = 1; n++;
@@ -162,7 +167,7 @@
   function setMiRol(r) { if ((r === 'kike' || r === 'ines') && st.rol !== r) { st.rol = r; guardar(); } }
   function sentidoDe(d) { if (!d) return ''; if (d.compartido && d.sentidos) return d.sentidos[miRol()] || d.sentido || 'debo'; return d.sentido || 'debo'; }
   function interlocutorDe(d) { if (!d) return null; if (d.compartido && !d.interlocutorId) return get(miRol() === 'ines' ? 'int-kike' : 'int-ines'); return get(d.interlocutorId); }
-  function upsertDeuda(o) {
+  function upsertDeuda(o, opciones) {
     if (!o) return null;
     const prev = o.id ? st.deudas[o.id] : null;
     const d = Object.assign({}, prev || {}, o, { id: o.id || nidD(), ts: Date.now() });
@@ -174,6 +179,12 @@
     if (!d.creadoPor && nube.user) d.creadoPor = nube.user.email || nube.user.uid;
     st.deudas[d.id] = d; st.pend['deu:' + d.id] = 1;
     guardar(); programar(); emitir();
+    if (d.compartido && !d.demo && !(opciones && opciones.silencioso)) {
+      const quien = rolActual() === 'ines' ? 'Inés' : 'Kike';
+      const acc = d.borrado ? 'ha eliminado' : prev ? 'ha editado' : 'ha añadido';
+      const nomInt = (interlocutorDe(d) && interlocutorDe(d).nombre) || '';
+      avisarPareja('deudas', 'Deuda compartida', `${quien} ${acc} deuda${nomInt ? ' (' + nomInt + ')' : ''}${d.nota ? ': ' + d.nota : ''}`);
+    }
     return d;
   }
   // Cabecera abierta para ese interlocutor (o la pareja); si no hay, la crea mínima.
@@ -207,13 +218,14 @@
     try { const ah = JSON.parse(localStorage.getItem(P + 'va-ahorros-v1') || 'null'); if (ah && typeof ah.verAvanzado === 'boolean') return ah.verAvanzado; } catch (e) {}
     return null;
   }
-  // [K 08-12, F9] Un interruptor por módulo (solo ocultan menú y pantallas: las tablas existen siempre).
-  // Por defecto Ahorros y Tareas; los demás siguen al antiguo «Mostrar Inversión y Deudas» (verAvanzado), que se mantiene = inversiones || deudas.
-  const MODULOS = ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos'];
+  // [K 08-12, F9; 13-12 Bolsas Q5] Un interruptor por módulo (solo ocultan menú y pantallas: las tablas existen siempre).
+  // Por defecto Ahorros y Tareas; Bolsas apagado por defecto (Inés no ve cambios).
+  const MODULOS = ['ahorros', 'tareas', 'inversiones', 'deudas', 'impuestos', 'bolsas'];
   function modulos() {
     const av = verAvanzado() === true, m = st.ajustes.modulos;
-    return Object.assign({ ahorros: true, tareas: true, inversiones: av, deudas: av, impuestos: av }, m && typeof m === 'object' ? m : {});
+    return Object.assign({ ahorros: true, tareas: true, inversiones: av, deudas: av, impuestos: av, bolsas: false }, m && typeof m === 'object' ? m : {});
   }
+  function cuentas() { return lista('cuenta').filter(x => !x.sistema); }
   function setModulos(cambios) {
     const m = Object.assign(modulos(), cambios || {});
     MODULOS.forEach(k => { m[k] = !!m[k]; });
@@ -222,9 +234,254 @@
   }
   function setVerAvanzado(b) { setModulos({ inversiones: !!b, deudas: !!b, impuestos: !!b }); }
 
+  // ---------- [K 13-12, Paso 4] COM_BANDEJA (notificaciones recibidas para revisar en lote, en nube) ----------
+  const nidB = () => 'bn-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const hoyIso = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  function numNotif(t) {
+    t = String(t || '').replace(/\s/g, '');
+    if (t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+    else if (t.includes(',')) t = t.replace(',', '.');
+    else if (/\.\d{3}$/.test(t)) t = t.replace(/\./g, '');
+    const n = parseFloat(t); return isNaN(n) ? null : Math.round(n * 100) / 100;
+  }
+  function bandeja(incluirTodo) {
+    return Object.values(st.bandeja || {})
+      .filter(x => x && x.id && !x.borrado && (incluirTodo || x.estado === 'pendiente'))
+      .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+  }
+  function upsertBandeja(o) {
+    if (!o) return null;
+    st.bandeja ||= {};
+    const prev = o.id ? st.bandeja[o.id] : null;
+    const x = Object.assign({ estado: 'pendiente', modulo: 'ahorros', fecha: hoyIso(), tipo: 'gasto' }, prev || {}, o, { id: o.id || nidB(), ts: Date.now() });
+    if (!x.borrado) delete x.borrado;
+    st.bandeja[x.id] = x; st.pend['bn:' + x.id] = 1;
+    guardar(); programar(); emitir();
+    return x;
+  }
+  function buscarBolsaPorTexto(app, todo) {
+    const ctas = cuentas();
+    const aN = norm(app), tN = norm(todo);
+    for (const c of ctas) {
+      const names = [c.nombre].concat(c.alias || []).map(norm).filter(Boolean);
+      if (names.some(n => aN && (aN.includes(n) || n.includes(aN)))) return c.id;
+    }
+    for (const c of ctas) {
+      const names = [c.nombre].concat(c.alias || []).map(norm).filter(Boolean);
+      if (names.some(n => n.length >= 3 && tN.includes(n))) return c.id;
+    }
+    return '';
+  }
+  function buscarPlatPorTexto(app, todo) {
+    const plats = plataformas().filter(x => !x.borrado);
+    const aN = norm(app), tN = norm(todo);
+    for (const c of plats) {
+      const names = [c.nombre].concat(c.alias || []).map(norm).filter(Boolean);
+      if (names.some(n => aN && (aN.includes(n) || n.includes(aN)))) return c.id;
+    }
+    for (const c of plats) {
+      const names = [c.nombre].concat(c.alias || []).map(norm).filter(Boolean);
+      if (names.some(n => n.length >= 3 && tN.includes(n))) return c.id;
+    }
+    return '';
+  }
+  function parseNotif(raw) {
+    const partes = String(raw || '').split('|');
+    const app = (partes.length >= 3 ? partes[0] : '').trim();
+    const titulo = (partes.length >= 3 ? partes[1] : partes.length === 2 ? partes[0] : '').trim();
+    const texto = (partes.length >= 3 ? partes.slice(2).join('|') : partes[partes.length - 1]).trim();
+    const todo = (titulo + ' ' + texto).trim();
+    const mImp = todo.match(/([+\-−]?)\s*(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR\b|\$|USD\b)/i)
+      || todo.match(/(?:€|EUR|\$|USD)\s*([+\-−]?)\s*(\d+(?:[.,]\d{1,2})?)/i);
+    const importe = mImp ? numNotif(mImp[2]) : null;
+    const esDiv = /dividendo|dividend|staking|cup[oó]n|recompensa|reward/i.test(todo);
+    const platId = buscarPlatPorTexto(app, todo);
+    const bolsaId = buscarBolsaPorTexto(app, todo);
+    const soloPlat = platId && !bolsaId;
+    if (esDiv || soloPlat) {
+      let retencion = 0;
+      const mRet = todo.match(/retenci[oó]n[^0-9]{0,12}(\d+(?:[.,]\d{1,2})?)/i);
+      if (mRet) retencion = numNotif(mRet[1]) || 0;
+      const concepto = (titulo && !/€|\$|\d/.test(titulo)) ? titulo : (esDiv ? ('Dividendo ' + (app || '')).trim() : (app || 'Dividendo'));
+      return { app, raw: todo, importe, modulo: 'inversiones', tipo: 'dividendo_staking', concepto, plataformaId: platId, retencion, fecha: hoyIso(), regla: false };
+    }
+    if (!(importe > 0)) return { app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: app || 'Notificación', bolsaId, pago: '', fecha: hoyIso(), regla: false };
+    const entra = /recibid|has recibido|te ha (enviado|pagado|devuelto)|te han|ingreso|abono|devoluci|reembols|n[oó]mina|cobro|received|refund/i.test(todo) || (mImp && mImp[1] === '+');
+    let concepto = '';
+    const mEn = texto.match(/\b(?:en|a|de|at|to|from)\s+([^.,·|\n]{2,40}?)(?:\s+(?:con|por|el|desde)\b|[.,·|\n]|$)/i);
+    if (mEn && !/^\d/.test(mEn[1])) concepto = mEn[1].trim();
+    if (!concepto) concepto = titulo && !/€|\$|\d/.test(titulo) ? titulo : (app || 'Notificación');
+    const pago = /cobee/i.test(app + ' ' + todo) ? 'cobee' : '';
+    return { app, raw: todo, importe, modulo: 'ahorros', tipo: entra ? 'ingreso' : 'gasto', concepto, bolsaId: pago === 'cobee' ? '' : bolsaId, pago, fecha: hoyIso(), regla: false };
+  }
+  function recibirEnBandeja(raw) {
+    const o = parseNotif(raw);
+    // [Q8] Emparejar traspaso entre bolsas: 2 notificaciones opuestas del mismo importe (±0,01 €), ±2 días y bolsas distintas → 1 fila Traspaso
+    if (o.modulo === 'ahorros' && o.importe > 0 && o.bolsaId && (o.tipo === 'gasto' || o.tipo === 'ingreso')) {
+      const f0 = new Date(o.fecha + 'T12:00:00').getTime();
+      const opuesto = o.tipo === 'gasto' ? 'ingreso' : 'gasto';
+      const par = bandeja(false).find(x =>
+        x.modulo === 'ahorros' && x.tipo === opuesto && x.bolsaId && x.bolsaId !== o.bolsaId &&
+        Math.abs((Number(x.importe) || 0) - o.importe) <= 0.011 &&
+        Math.abs((new Date((x.fecha || hoyIso()) + 'T12:00:00').getTime() - f0) / 864e5) <= 2
+      );
+      if (par) {
+        const oriId = o.tipo === 'gasto' ? o.bolsaId : par.bolsaId;
+        const destId = o.tipo === 'ingreso' ? o.bolsaId : par.bolsaId;
+        const nomOri = (get(oriId) && get(oriId).nombre) || 'Bolsa';
+        const nomDest = (get(destId) && get(destId).nombre) || 'Bolsa';
+        return upsertBandeja(Object.assign({}, par, {
+          tipo: 'traspaso', bolsaId: oriId, bolsaDestinoId: destId,
+          concepto: `Traspaso ${nomOri} → ${nomDest}`,
+          raw: `${par.raw || ''} // ${o.raw || ''}`.trim(), emparejado: true
+        }));
+      }
+    }
+    return upsertBandeja(Object.assign({ estado: 'pendiente' }, o));
+  }
+  function migrarNotifRaras() {
+    const k = P + 'va-notif-raras';
+    let l = []; try { l = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) {}
+    if (!Array.isArray(l) || !l.length) return 0;
+    let n = 0;
+    l.forEach((r, idx) => {
+      if (!r) return;
+      const id = 'bn-mig-' + String(r.ts || idx).replace(/[^a-zA-Z0-9]/g, '').slice(-14) + '-' + idx;
+      if (st.bandeja && st.bandeja[id]) return;
+      const p = r.propuesta || {};
+      const ap = r.apuntado || null;
+      upsertBandeja({
+        id, estado: ap ? 'aceptada' : 'pendiente', modulo: 'ahorros',
+        fecha: String(r.ts || hoyIso()).slice(0, 10),
+        tipo: (ap && ap.tipo) || p.tipo || 'gasto',
+        importe: (ap && ap.importe) || p.importe || null,
+        concepto: (ap && ap.concepto) || p.concepto || r.app || 'Notificación',
+        pago: (ap && ap.pago) || p.pago || '',
+        app: r.app || '', raw: r.texto || '', apuntado: ap
+      });
+      n++;
+    });
+    try { localStorage.removeItem(k); } catch (e) {}
+    return n;
+  }
+
+  // ---------- [K 13-12, Paso 4] Notificaciones salientes a tu pareja (ntfy, opción 1B, activables por app) ----------
+  function notifCfg(rol) {
+    const r = rol || miRol() || 'kike';
+    const c = (st.notifComp || {})[r] || {};
+    return { canal: String(c.canal || ''), tareas: !!c.tareas, ahorros: !!c.ahorros, ts: Number(c.ts) || 0 };
+  }
+  function setNotifCfg(cambios, rol) {
+    const r = rol || miRol() || 'kike';
+    st.notifComp ||= {};
+    const prev = notifCfg(r);
+    const next = {
+      canal: String(cambios && cambios.canal !== undefined ? cambios.canal : prev.canal).trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64),
+      tareas: cambios && cambios.tareas !== undefined ? !!cambios.tareas : prev.tareas,
+      ahorros: cambios && cambios.ahorros !== undefined ? !!cambios.ahorros : prev.ahorros,
+      ts: Date.now()
+    };
+    st.notifComp[r] = next; st.pend['ntf:' + r] = 1;
+    guardar(); programar(); emitir();
+    return next;
+  }
+  function enviarNtfy(canal, appKey, titulo, mensaje) {
+    if (!canal) return Promise.resolve({ ok: false, error: 'sin-canal' });
+    const tit = (esTest ? '[TEST] ' : '') + String(titulo || 'VidaAdulta');
+    const body = String(mensaje || '');
+    if (typeof window.VA_NTFY_HOOK === 'function') {
+      try { window.VA_NTFY_HOOK({ canal, app: appKey, titulo: tit, mensaje: body }); } catch (e) {}
+      return Promise.resolve({ ok: true, mock: true });
+    }
+    const safeTitle = tit.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '').trim() || 'VidaAdulta';
+    return fetch('https://ntfy.sh/' + encodeURIComponent(canal), {
+      method: 'POST',
+      headers: { Title: safeTitle, Tags: appKey === 'tareas' ? 'white_check_mark' : 'moneybag' },
+      body
+    }).then(r => ({ ok: r.ok, status: r.status })).catch(e => ({ ok: false, error: String(e && e.message || e) }));
+  }
+  const rolActual = () => {
+    let yo = miRol();
+    if (!yo && nube.user && nube.user.email) { yo = /^lound/i.test(nube.user.email) ? 'kike' : 'ines'; setMiRol(yo); }
+    return yo || 'kike';
+  };
+  const nidAv = () => 'av-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  function avisosPareja(incluirLeidos) {
+    const yo = rolActual();
+    return Object.values(st.avisos || {})
+      .filter(a => a && a.id && !a.borrado && a.para === yo && (incluirLeidos || !a.leido))
+      .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+  }
+  function guardarAvisoPareja(av) {
+    if (!av || !av.id) return null;
+    st.avisos ||= {};
+    st.avisos[av.id] = av;
+    st.pend['av:' + av.id] = 1;
+    guardar();
+    if (nube.user) subir(); else programar();
+    emitir();
+    return av;
+  }
+  function marcarAvisoLeido(id) {
+    const a = (st.avisos || {})[id]; if (!a) return false;
+    guardarAvisoPareja(Object.assign({}, a, { leido: true, ts: Date.now() }));
+    return true;
+  }
+  function marcarAvisosModuloLeidos(modulo) {
+    const m = String(modulo || '').toLowerCase();
+    const pendAv = avisosPareja(false).filter(a => !m || String(a.modulo || '').toLowerCase() === m);
+    if (!pendAv.length) return 0;
+    const now = Date.now();
+    pendAv.forEach((a, i) => {
+      st.avisos[a.id] = Object.assign({}, a, { leido: true, ts: now + i });
+      st.pend['av:' + a.id] = 1;
+    });
+    guardar();
+    if (nube.user) subir(); else programar();
+    emitir();
+    return pendAv.length;
+  }
+  function avisarPareja(appKey, titulo, mensaje) {
+    if (appKey && typeof appKey === 'object') {
+      const o = appKey;
+      appKey = o.modulo || o.app || 'ahorros';
+      titulo = o.titulo || 'VidaAdulta';
+      mensaje = o.mensaje || '';
+    }
+    const mod = String(appKey || 'ahorros').toLowerCase();
+    const yo = rolActual(), otro = yo === 'kike' ? 'ines' : 'kike';
+    // 1) Aviso en tiempo real para la campana 🔔 / Bandeja de la otra ventana/dispositivo (vía Firestore compartido)
+    guardarAvisoPareja({
+      id: nidAv(), para: otro, de: yo, modulo: mod,
+      titulo: String(titulo || 'VidaAdulta'), mensaje: String(mensaje || ''),
+      fecha: hoyIso(), leido: false, ts: Date.now()
+    });
+    // 2) Push externo vía ntfy (si la pareja tiene canal y app activados)
+    const cfg = notifCfg(otro);
+    if (cfg.canal && cfg[mod]) enviarNtfy(cfg.canal, mod, titulo, mensaje);
+    return true;
+  }
+  function probarNotifPareja() {
+    const yo = rolActual(), otro = yo === 'kike' ? 'ines' : 'kike';
+    const msg = (yo === 'kike' ? 'Kike' : 'Inés') + ' ha enviado un aviso de prueba.';
+    guardarAvisoPareja({
+      id: nidAv(), para: otro, de: yo, modulo: 'ahorros',
+      titulo: 'VidaAdulta · prueba de pareja', mensaje: msg,
+      fecha: hoyIso(), leido: false, ts: Date.now()
+    });
+    const cfg = notifCfg(otro);
+    if (!cfg.canal) return Promise.resolve({ ok: true, soloApp: true });
+    return enviarNtfy(cfg.canal, 'ahorros', 'VidaAdulta · prueba de pareja', msg);
+  }
+  function probarNotif() {
+    const cfg = notifCfg();
+    if (!cfg.canal) return Promise.resolve({ ok: false, error: 'Pon primero un canal privado de ntfy' });
+    return enviarNtfy(cfg.canal, 'tareas', 'VidaAdulta · prueba', 'Notificaciones activas correctamente.');
+  }
+
   // ---------- Nube ----------
   const nube = { user: null, estado: 'sin-nube', compartidoOk: null, error: '' };
-  let M = null, auth = null, db = null, tSubir = null, subiendo = false;
+  let M = null, auth = null, db = null, tSubir = null, subiendo = false, unsubNotif = null, unsubAvisos = null;
   const hayMock = () => !!(window.VA_NUBE || window.VA_INV_NUBE || window.VA_TAR_NUBE);
   async function cargarSdk() {
     if (M) return true;
@@ -243,6 +500,9 @@
   const docDeuPriv = uid => M.fs.doc(db, ROOT, uid, 'maestros', 'deudas');
   const docDeuComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'deudas');
   const docImp = (uid, col) => M.fs.doc(db, ROOT, uid, 'imp', col);
+  const docBandeja = uid => M.fs.doc(db, ROOT, uid, 'bandeja', 'items');
+  const docNotifComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'notif');
+  const docAvisosComp = () => M.fs.doc(db, COMP, 'pareja', 'maestros', 'avisos');
   async function leerNube(uid) {
     if (M.mock) return M.mock.leer(uid);
     const { fs } = M;
@@ -255,7 +515,11 @@
     try { const s = await fs.getDoc(docDeuComp()); dc = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
     const imp = {};
     for (const col of Object.keys(IMP_COL)) { try { const s = await fs.getDoc(docImp(uid, col)); imp[col] = s.exists() ? (s.data().items || {}) : {}; } catch (e) {} }
-    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc, imp };
+    let bn = {}, ntf = null, avs = null;
+    try { const s = await fs.getDoc(docBandeja(uid)); bn = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
+    try { const s = await fs.getDoc(docNotifComp()); ntf = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
+    try { const s = await fs.getDoc(docAvisosComp()); avs = s.exists() ? (s.data().items || {}) : {}; } catch (e) {}
+    return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc, imp, bandeja: bn, notifComp: ntf, avisos: avs };
   }
   function fusionarRemoto(r) {
     let cambio = false;
@@ -263,16 +527,16 @@
     const rev = (x, l) => (r.revivir && l && l.borrado && !x.borrado) ? Object.assign({}, x, { ts: Math.max(Date.now(), (Number(l.ts) || 0) + 1) }) : x;
     const mezcla = items => Object.values(items || {}).forEach(x0 => {
       if (!x0 || !x0.id) return;
-      const l = st.items[x0.id], x = rev(x0, l); if (x !== x0) st.pend[x.id] = 1;
-      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.items[x.id] = x; delete st.pend[x.id]; cambio = true; }
+      const l = st.items[x0.id], x = rev(x0, l), revivido = x !== x0;
+      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.items[x.id] = x; if (revivido || r.revivir) st.pend[x.id] = 1; else delete st.pend[x.id]; cambio = true; }
       else if ((Number(l.ts) || 0) > (Number(x.ts) || 0) && !st.pend[x.id]) st.pend[x.id] = 1;
     });
     mezcla(r.priv); if (r.comp) mezcla(r.comp);
     st.deudas ||= {};
     [r.deuPriv, r.deuComp].forEach(items => Object.values(items || {}).forEach(x0 => {
       if (!x0 || !x0.id) return;
-      const l = st.deudas[x0.id], x = rev(x0, l); if (x !== x0) st.pend['deu:' + x.id] = 1;
-      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.deudas[x.id] = x; delete st.pend['deu:' + x.id]; cambio = true; }
+      const l = st.deudas[x0.id], x = rev(x0, l), revivido = x !== x0;
+      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.deudas[x.id] = x; if (revivido || r.revivir) st.pend['deu:' + x.id] = 1; else delete st.pend['deu:' + x.id]; cambio = true; }
       else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend['deu:' + x.id] = 1;
     }));
     st.imp ||= {};
@@ -280,10 +544,31 @@
       st.imp[col] ||= {};
       Object.values((r.imp || {})[col] || {}).forEach(x0 => {
         if (!x0 || !x0.id) return;
-        const l = st.imp[col][x0.id], k = IMP_COL[col] + ':' + x0.id, x = rev(x0, l); if (x !== x0) st.pend[k] = 1;
-        if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.imp[col][x.id] = x; delete st.pend[k]; cambio = true; }
+        const l = st.imp[col][x0.id], k = IMP_COL[col] + ':' + x0.id, x = rev(x0, l), revivido = x !== x0;
+        if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.imp[col][x.id] = x; if (revivido || r.revivir) st.pend[k] = 1; else delete st.pend[k]; cambio = true; }
         else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend[k] = 1;
       });
+    });
+    st.bandeja ||= {};
+    Object.values(r.bandeja || {}).forEach(x0 => {
+      if (!x0 || !x0.id) return;
+      const l = st.bandeja[x0.id], x = rev(x0, l), revivido = x !== x0;
+      if (!l || (Number(x.ts) || 0) > (Number(l.ts) || 0)) { st.bandeja[x.id] = x; if (revivido || r.revivir) st.pend['bn:' + x.id] = 1; else delete st.pend['bn:' + x.id]; cambio = true; }
+      else if ((Number(l.ts) || 0) > (Number(x.ts) || 0)) st.pend['bn:' + x.id] = 1;
+    });
+    st.notifComp ||= {};
+    Object.entries(r.notifComp || {}).forEach(([rol, c]) => {
+      if (!c || (rol !== 'kike' && rol !== 'ines')) return;
+      const l = st.notifComp[rol];
+      if (!l || (Number(c.ts) || 0) > (Number(l.ts) || 0)) { st.notifComp[rol] = c; delete st.pend['ntf:' + rol]; cambio = true; }
+      else if ((Number(l.ts) || 0) > (Number(c.ts) || 0)) st.pend['ntf:' + rol] = 1;
+    });
+    st.avisos ||= {};
+    Object.values(r.avisos || {}).forEach(x0 => {
+      if (!x0 || !x0.id) return;
+      const l = st.avisos[x0.id];
+      if (!l || (Number(x0.ts) || 0) > (Number(l.ts) || 0)) { st.avisos[x0.id] = x0; delete st.pend['av:' + x0.id]; cambio = true; }
+      else if ((Number(l.ts) || 0) > (Number(x0.ts) || 0)) st.pend['av:' + x0.id] = 1;
     });
     const remotos = new Set([...Object.keys(r.priv || {}), ...Object.keys(r.comp || {})]);
     Object.keys(st.items).forEach(id => { if (!remotos.has(id) && !st.pend[id]) st.pend[id] = 1; });
@@ -291,9 +576,12 @@
     else if (typeof st.ajustes.verAvanzado === 'boolean' && (!r.aj || (Number(st.ajustes.ts) || 0) > (Number(r.aj.ts) || 0))) st.pend._aj = 1;
     guardar(); if (cambio) emitir();
   }
+  let subirProm = null;
   async function subir() {
-    if (!nube.user || !M || subiendo) return;
+    if (!nube.user || !M) return;
+    if (subiendo && subirProm) { await subirProm; if (!Object.keys(st.pend).length) return; }
     subiendo = true;
+    subirProm = (async () => {
     try {
       const uid = nube.user.uid, ids = Object.keys(st.pend);
       for (const id of ids) {
@@ -302,51 +590,124 @@
           if (M.mock) await M.mock.escribirAj(uid, st.ajustes); else await M.fs.setDoc(docAj(uid), st.ajustes);
           if (st.pend._aj === marca) delete st.pend._aj; continue;
         }
+        if (id.startsWith('bn:')) {
+          const x = (st.bandeja || {})[id.slice(3)]; if (!x) { delete st.pend[id]; continue; }
+          const xW = Object.assign({ borrado: false }, x);
+          if (M.mock) { if (M.mock.escribirBandeja) await M.mock.escribirBandeja(uid, xW); }
+          else await M.fs.setDoc(docBandeja(uid), { items: { [x.id]: xW } }, { merge: true });
+          if (st.bandeja[x.id] && st.bandeja[x.id].ts === x.ts) delete st.pend[id];
+          continue;
+        }
+        if (id.startsWith('ntf:')) {
+          const rol = id.slice(4), c = (st.notifComp || {})[rol]; if (!c) { delete st.pend[id]; continue; }
+          if (nube.compartidoOk === false) continue;
+          if (M.mock) { if (M.mock.escribirNotif) await M.mock.escribirNotif(rol, c); }
+          else await M.fs.setDoc(docNotifComp(), { items: { [rol]: c } }, { merge: true });
+          if (st.notifComp[rol] && st.notifComp[rol].ts === c.ts) delete st.pend[id];
+          continue;
+        }
+        if (id.startsWith('av:')) {
+          const av = (st.avisos || {})[id.slice(3)]; if (!av) { delete st.pend[id]; continue; }
+          if (nube.compartidoOk === false) continue;
+          const avW = Object.assign({ borrado: false }, av);
+          if (M.mock) { if (M.mock.escribirAviso) await M.mock.escribirAviso(avW); }
+          else await M.fs.setDoc(docAvisosComp(), { items: { [av.id]: avW } }, { merge: true });
+          if (st.avisos[av.id] && st.avisos[av.id].ts === av.ts) delete st.pend[id];
+          continue;
+        }
         const colImp = Object.keys(IMP_COL).find(col => id.startsWith(IMP_COL[col] + ':'));
         if (colImp) {
           const x = (st.imp[colImp] || {})[id.slice(IMP_COL[colImp].length + 1)]; if (!x) { delete st.pend[id]; continue; }
-          if (M.mock) { if (M.mock.escribirImp) await M.mock.escribirImp(uid, colImp, x); }
-          else await M.fs.setDoc(docImp(uid, colImp), { items: { [x.id]: x } }, { merge: true });
+          const xW = Object.assign({ borrado: false }, x);
+          if (M.mock) { if (M.mock.escribirImp) await M.mock.escribirImp(uid, colImp, xW); }
+          else await M.fs.setDoc(docImp(uid, colImp), { items: { [x.id]: xW } }, { merge: true });
           if (st.imp[colImp][x.id] && st.imp[colImp][x.id].ts === x.ts) delete st.pend[id];
           continue;
         }
         if (id.startsWith('deu:')) {
           const d = st.deudas[id.slice(4)]; if (!d) { delete st.pend[id]; continue; }
           if (d.compartido && nube.compartidoOk === false) continue;
-          if (M.mock) { if (M.mock.escribirDeuda) await M.mock.escribirDeuda(uid, d); }
-          else await M.fs.setDoc(d.compartido ? docDeuComp() : docDeuPriv(uid), { items: { [d.id]: d } }, { merge: true });
+          const dW = Object.assign({ borrado: false }, d);
+          if (M.mock) { if (M.mock.escribirDeuda) await M.mock.escribirDeuda(uid, dW); }
+          else await M.fs.setDoc(d.compartido ? docDeuComp() : docDeuPriv(uid), { items: { [d.id]: dW } }, { merge: true });
           if (st.deudas[d.id] && st.deudas[d.id].ts === d.ts) delete st.pend[id];
           continue;
         }
         const o = st.items[id]; if (!o) { delete st.pend[id]; continue; }
         if (o.compartido && nube.compartidoOk === false) continue;   // reglas aún sin publicar: se queda pendiente
         try {
-          if (M.mock) await M.mock.escribir(uid, o);
+          const oW = Object.assign({ borrado: false }, o);
+          if (M.mock) await M.mock.escribir(uid, oW);
           else {
             const { fs } = M;
-            await fs.setDoc(o.compartido ? docComp() : docPriv(uid), { items: { [id]: o } }, { merge: true });
+            await fs.setDoc(o.compartido ? docComp() : docPriv(uid), { items: { [id]: oW } }, { merge: true });
             if (marca === 'mover') { try { await fs.updateDoc(o.compartido ? docPriv(uid) : docComp(), { ['items.' + id]: fs.deleteField() }); } catch (e) {} }
           }
           if (st.items[id] && st.items[id].ts === o.ts) delete st.pend[id];
         } catch (e) {
-          if (o.compartido) nube.compartidoOk = false; else throw e;
+          if (o.compartido && /permission/i.test(e && (e.code || e.message) || '')) nube.compartidoOk = false; else throw e;
         }
       }
       nube.error = ''; guardar();
     } catch (e) {
       nube.error = /permission/i.test(e && (e.code || e.message) || '') ? 'Sin permiso en la nube para el maestro común.' : 'Sin conexión con la nube; se reintentará.';
-    } finally { subiendo = false; emitir(); }
+    } finally { subiendo = false; subirProm = null; emitir(); }
+    })();
+    return subirProm;
   }
   function programar() { if (!nube.user) return; clearTimeout(tSubir); tSubir = setTimeout(subir, 800); }
   async function arrancar() {
     if (!(await cargarSdk())) return;
     const alEntrar = async u => {
+      if (unsubNotif) { try { unsubNotif(); } catch (e) {} unsubNotif = null; }
+      if (unsubAvisos) { try { unsubAvisos(); } catch (e) {} unsubAvisos = null; }
       nube.user = u ? { uid: u.uid, email: u.email || '' } : null;
       if (!u) { nube.estado = 'sin-cuenta'; emitir(); return; }
+      if (u.email) setMiRol(/^lound/i.test(u.email) ? 'kike' : 'ines');
       if (st.uid && st.uid !== u.uid && Object.keys(st.items).length) { nube.estado = 'otra-cuenta'; nube.error = 'Este navegador tiene interlocutores de otra cuenta: no se sincronizan.'; nube.user = null; emitir(); return; }
       st.uid = u.uid; guardar();
       try { fusionarRemoto(await leerNube(u.uid)); nube.estado = 'ok'; await subir(); }
       catch (e) { nube.error = 'No se pudo leer el maestro común de la nube.'; }
+      // Escucha en tiempo real de canales ntfy y avisos in-app de la pareja (instantáneo entre 2 ventanas)
+      if (!M.mock && M.fs && M.fs.onSnapshot) {
+        try {
+          unsubNotif = M.fs.onSnapshot(docNotifComp(), snap => {
+            if (!snap.exists()) return;
+            const ntf = snap.data().items || {};
+            let cambio = false;
+            st.notifComp ||= {};
+            Object.entries(ntf).forEach(([rol, c]) => {
+              if (!c || (rol !== 'kike' && rol !== 'ines')) return;
+              const l = st.notifComp[rol];
+              if (!l || (Number(c.ts) || 0) > (Number(l.ts) || 0)) { st.notifComp[rol] = c; delete st.pend['ntf:' + rol]; cambio = true; }
+            });
+            if (cambio) { guardar(); emitir(); }
+          }, () => {});
+        } catch (e) {}
+        try {
+          let priAv = true;
+          unsubAvisos = M.fs.onSnapshot(docAvisosComp(), snap => {
+            if (!snap.exists()) { priAv = false; return; }
+            const avs = snap.data().items || {};
+            let cambio = false; const nuevos = [];
+            st.avisos ||= {};
+            const yo = rolActual();
+            Object.values(avs).forEach(x0 => {
+              if (!x0 || !x0.id) return;
+              const l = st.avisos[x0.id];
+              if (!l || (Number(x0.ts) || 0) > (Number(l.ts) || 0)) {
+                if (!priAv && !l && x0.para === yo && !x0.leido && !x0.borrado) nuevos.push(x0);
+                st.avisos[x0.id] = x0; delete st.pend['av:' + x0.id]; cambio = true;
+              }
+            });
+            priAv = false;
+            if (cambio) {
+              guardar(); emitir();
+              nuevos.forEach(av => { try { window.dispatchEvent(new CustomEvent('va-aviso-pareja', { detail: av })); } catch (e) {} });
+            }
+          }, () => {});
+        } catch (e) {}
+      }
       emitir();
     };
     if (M.mock) { M.mock.init(alEntrar); return; }
@@ -371,6 +732,46 @@
     const imp = {};
     for (const col of Object.keys(IMP_COL)) { try { const s = await fs.getDoc(fs.doc(db, 'usuarios', uid, 'imp', col)); imp[col] = s.exists() ? (s.data().items || {}) : {}; } catch (e) {} }
     return { priv: p.exists() ? (p.data().items || {}) : {}, comp: c, aj: a.exists() ? a.data() : null, deuPriv: dp, deuComp: dc, imp };
+  }
+
+  // Solo Test: espejo completo desde producción (ddmm interlocutores/deudas + ddvv impuestos + customizing módulos),
+  // elevando ts para ganar a lápidas de «Vaciar» y marcando todo como pendiente de subir a la nube de Test.
+  function aplicarDesdeProd(p) {
+    if (!p || typeof p !== 'object') return { ints: 0, deus: 0, perds: 0, ejers: 0, aj: false };
+    const now = Date.now();
+    const bump = (x, prev) => Object.assign({}, x, { ts: Math.max(now, (Number(prev && prev.ts) || 0) + 1) });
+    const espejoMap = (dest, incomingObj, pref) => {
+      const seen = new Set(); let vivos = 0;
+      Object.values(incomingObj || {}).forEach(x => {
+        if (!x || !x.id) return;
+        seen.add(x.id);
+        dest[x.id] = bump(x, dest[x.id]);
+        st.pend[pref + x.id] = 1;
+        if (!x.borrado) vivos++;
+      });
+      Object.keys(dest).forEach(id => {
+        if (!seen.has(id) && dest[id] && !dest[id].borrado) {
+          dest[id] = Object.assign({}, dest[id], { borrado: true, ts: Math.max(now, (Number(dest[id].ts) || 0) + 1) });
+          st.pend[pref + id] = 1;
+        }
+      });
+      return vivos;
+    };
+    const allInt = Object.assign({}, p.priv || {}, p.comp || {});
+    const ints = espejoMap(st.items, allInt, '');
+    st.deudas ||= {};
+    const allDeu = Object.assign({}, p.deuPriv || {}, p.deuComp || {});
+    const deus = espejoMap(st.deudas, allDeu, 'deu:');
+    st.imp ||= { perdidas: {}, ejercicios: {} };
+    const perds = espejoMap(st.imp.perdidas ||= {}, (p.imp && p.imp.perdidas) || {}, 'perd:');
+    const ejers = espejoMap(st.imp.ejercicios ||= {}, (p.imp && p.imp.ejercicios) || {}, 'ejer:');
+    let aj = false;
+    if (p.aj && typeof p.aj === 'object') {
+      st.ajustes = Object.assign({}, p.aj, { ts: Math.max(now, (Number(st.ajustes && st.ajustes.ts) || 0) + 1) });
+      st.pend._aj = 1; aj = true;
+    }
+    guardar(); programar(); emitir();
+    return { ints, deus, perds, ejers, aj };
   }
 
   // ---------- Cola de órdenes Test (Comunes → Ahorros → Tareas → Inversiones → Comunes) ----------
@@ -410,7 +811,8 @@
         s.textContent = `#vaDlg{position:fixed;inset:0;background:rgba(12,24,42,.52);z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px}
 #vaDlg .h{background:#fff;width:100%;max-width:420px;border-radius:16px;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 #vaDlg .t{font-weight:700;font-size:16px;color:#0c3a6d;margin-bottom:6px}#vaDlg .x{font-size:14px;line-height:1.45;color:#3b4a5e;white-space:pre-line}
-#vaDlg input{width:100%;box-sizing:border-box;margin-top:10px;padding:11px 12px;border:1px solid #cfd8e3;border-radius:10px;font-size:15px}
+#vaDlg input,#vaDlg select{width:100%;box-sizing:border-box;margin-top:10px;padding:11px 12px;border:1px solid #cfd8e3;border-radius:10px;font-size:15px;background:#fff;color:#172233}
+#vaDlg .slbl{display:block;font-size:12.5px;color:#68778d;margin-top:10px;margin-bottom:-6px}
 #vaDlg .bs{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#vaDlg button{border:0;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer}
 #vaDlg .no{background:#eef2f7;color:#0c3a6d}#vaDlg .si{background:#0c3a6d;color:#fff}#vaDlg .si.red{background:#c0392b}`;
         document.head.appendChild(s);
@@ -419,14 +821,31 @@
       const bg = document.createElement('div'); bg.id = 'vaDlg';
       bg.innerHTML = `<div class="h" role="dialog" aria-modal="true">${o.titulo ? `<div class="t">${esc(o.titulo)}</div>` : ''}${o.texto ? `<div class="x">${esc(o.texto)}</div>` : ''}
         ${o.campo ? `<input type="text" value="${esc(o.campo.valor || '')}" placeholder="${esc(o.campo.placeholder || '')}">` : ''}
+        ${o.select ? `${o.select.label ? `<label class="slbl">${esc(o.select.label)}</label>` : ''}<select data-sel>${(o.select.opciones || []).map(op => `<option value="${esc(op.value)}"${op.value === o.select.valor ? ' selected' : ''}>${esc(op.label)}</option>`).join('')}</select>` : ''}
         ${o.check ? `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer"><input type="checkbox" data-chk style="width:18px;height:18px;margin:0"${o.check.valor ? ' checked' : ''}>${esc(o.check.texto || '')}</label>` : ''}
         <div class="bs">${o.soloOk ? '' : `<button type="button" class="no">${esc(o.cancelar || 'Cancelar')}</button>`}<button type="button" class="si${o.peligro ? ' red' : ''}">${esc(o.ok || 'Aceptar')}</button></div></div>`;
       document.body.appendChild(bg);
-      const inp = bg.querySelector('input[type=text]');
+      unificarSelects(bg);
+      const inp = bg.querySelector('input[type=text]:not(.va-mc-sel-inp)');
       const fin = v => { bg.remove(); document.removeEventListener('keydown', kd, true); res(v); };
       const chk = bg.querySelector('[data-chk]');
-      const ok = () => { if (inp) { const v = inp.value.trim(); if (!v) { inp.focus(); return; } fin(chk ? { texto: v, check: chk.checked } : v); } else fin(chk ? { check: chk.checked } : true); };
-      const kd = e => { if (e.key === 'Escape') { e.preventDefault(); fin(o.soloOk ? true : null); } else if (e.key === 'Enter') { e.preventDefault(); ok(); } };
+      const sel = bg.querySelector('[data-sel]');
+      const ok = () => {
+        if (inp) {
+          const v = inp.value.trim(); if (!v) { inp.focus(); return; }
+          if (chk || sel) fin(Object.assign({ texto: v }, chk ? { check: chk.checked } : {}, sel ? { select: sel.value } : {}));
+          else fin(v);
+        } else if (chk || sel) {
+          fin(Object.assign({}, chk ? { check: chk.checked } : {}, sel ? { select: sel.value } : {}));
+        } else fin(true);
+      };
+      const kd = e => {
+        if (e.key === 'Escape') {
+          const mcOpen = document.querySelector('.va-mc:not([hidden])');
+          if (mcOpen) { e.preventDefault(); e.stopPropagation(); mcOpen.hidden = true; return; }
+          e.preventDefault(); fin(o.soloOk ? true : null);
+        } else if (e.key === 'Enter') { e.preventDefault(); ok(); }
+      };
       document.addEventListener('keydown', kd, true);
       bg.querySelector('.si').onclick = ok;
       const no = bg.querySelector('.no'); if (no) no.onclick = () => fin(null);
@@ -457,19 +876,30 @@
       const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const rolesIni = x ? (x.roles || []) : (o.roles || []);
       const uso = x ? enUso(x.id) : [];
+      const enComunes = /\/Comunes\//i.test(location.pathname);
+      const navBtns = [];
+      if (x && !x.sistema) {
+        if (!enComunes) navBtns.push({ lbl: '⚙️ Ver en Comunes', url: '../Comunes/#int=' + encodeURIComponent(x.id) });
+        else {
+          if ((x.roles || []).includes('plataforma')) navBtns.push({ lbl: '📈 Ver en Inversiones', url: '../Inversiones/#tab=operaciones&cuenta=' + encodeURIComponent(x.id) });
+          if (deudas().some(d => d.interlocutorId === x.id)) navBtns.push({ lbl: '🤝 Ver en Deudas', url: '../Deudas/#int=' + encodeURIComponent(x.id) });
+        }
+      }
       const bg = document.createElement('div'); bg.id = 'vaInt';
       bg.innerHTML = `<div class="m" role="dialog" aria-modal="true"><div class="hd"><b>${esc(x ? x.nombre : 'Nuevo interlocutor')}</b><button type="button" data-x>✕</button></div>
         <label class="f">Nombre</label><input type="text" data-k="nombre" maxlength="80" autocomplete="off" value="${esc(x ? x.nombre : (o.nombre || ''))}">
-        <label class="f">Roles</label><div class="roles">${['plataforma', 'acreedor', 'deudor'].map(r => `<label class="chk"><input type="checkbox" data-rol="${r}"${rolesIni.includes(r) ? ' checked' : ''}>${{ plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor' }[r]}</label>`).join('')}</div>
+        <label class="f">Roles</label><div class="roles">${['plataforma', 'acreedor', 'deudor', 'cuenta'].map(r => `<label class="chk"><input type="checkbox" data-rol="${r}"${rolesIni.includes(r) ? ' checked' : ''}>${{ plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor', cuenta: 'Bolsa / Cuenta' }[r]}</label>`).join('')}</div>
         <div data-plat><label class="f">Fiscalidad</label><select data-k="fisc"><option value="blanco">Blanco</option><option value="negro">Negro</option></select>
           <label class="f">Divisa</label><select data-k="div"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option></select></div>
         <label class="chk" style="margin-top:12px"><input type="checkbox" data-k="comp"${(x ? x.compartido : o.compartido) ? ' checked' : ''}>Compartido (lo ve también tu pareja)</label>
         <div class="sm">${uso.length ? 'En uso en este navegador: ' + esc(uso.join(' · ')) + ' (no se puede borrar).' : ''}</div>
         ${x ? `<label class="f">Fusionar con (este desaparece y su nombre queda como alias de aquel; para juntar duplicados)</label><select data-k="fus"><option value="">— no fusionar —</option>${lista().filter(y => y.id !== x.id && !y.sistema).map(y => `<option value="${esc(y.id)}">${esc(y.nombre)}</option>`).join('')}</select>` : ''}
-        <button type="button" class="b pri" data-ok>Guardar</button>${x && !uso.length ? '<button type="button" class="b red" data-del>Borrar</button>' : ''}</div>`;
+        <button type="button" class="b pri" data-ok>${o.volver ? 'Guardar y volver' : 'Guardar'}</button>${navBtns.map((nb, i) => `<button type="button" class="b" style="background:#eef2f7;color:#0c3a6d" data-nav="${i}">${esc(nb.lbl)}</button>`).join('')}${x && !uso.length ? '<button type="button" class="b red" data-del>Borrar</button>' : ''}</div>`;
       document.body.appendChild(bg);
+      bg.querySelectorAll('[data-nav]').forEach(b => { b.onclick = () => { const u = navBtns[+b.dataset.nav].url; bg.remove(); location.href = u; }; });
       const q = s => bg.querySelector(s);
       q('[data-k="fisc"]').value = (x && x.fiscalidad) || 'blanco'; q('[data-k="div"]').value = (x && x.divisa) || 'EUR';
+      unificarSelects(bg);
       const platVis = () => { q('[data-plat]').hidden = !q('[data-rol="plataforma"]').checked; };
       bg.querySelectorAll('[data-rol]').forEach(c => { c.onchange = platVis; }); platVis();
       const fin = v => { bg.remove(); res(v); };
@@ -490,14 +920,282 @@
     });
   }
 
+  // ---------- Matchcode común ÚNICO (regla transversal [K 13-12 / 14-12]): todos los desplegables de VidaAdulta pasan por aquí ----------
+  // Modos: texto libre (defecto), selector de objeto filtrable (cfg.objeto = true), o lista cerrada sin teclado (cfg.soloElegir = true).
+  function matchcode(inp, cfg) {
+    if (!inp || inp._vaMc) return inp && inp._vaMcApi || null;
+    cfg = cfg || {};
+    inp._vaMc = true;
+    inp.removeAttribute('list');
+    inp.classList.add('va-mc-inp');
+    if (cfg.soloElegir) { inp.readOnly = true; inp.style.cursor = 'pointer'; }
+    if (!document.getElementById('vaMcSt')) {
+      const s = document.createElement('style'); s.id = 'vaMcSt';
+      s.textContent = `.va-mc-inp{padding-right:26px!important;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2368778d' d='M2.2 4.1 6 7.9l3.8-3.8.9.9L6 9.7 1.3 5z'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 8px center!important;background-size:11px 11px!important}
+.va-mc-inp:disabled{opacity:.65;cursor:default}
+.va-mc{position:fixed;z-index:1400;background:#fff;border:1px solid #cfd8e3;border-radius:12px;box-shadow:0 8px 28px rgba(12,24,42,.22);max-height:240px;overflow-y:auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.va-mc[hidden]{display:none}
+.va-mc button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;font-size:14.5px;color:#172233;cursor:pointer;border-bottom:1px solid #eef2f7}
+.va-mc button:last-child{border-bottom:0}
+.va-mc button:hover,.va-mc button:active{background:#f0f5fc}
+.va-mc button.on{background:#e9f1fc;color:#0c3a6d;font-weight:700}
+.va-mc button.va-mc-ind{padding-left:24px;font-size:13.5px;color:#3b4a5e}
+.va-mc button .va-mc-sub{font-size:11.5px;color:#68778d;font-weight:500;flex:none}
+.va-mc button.va-mc-new{color:#0c3a6d;font-weight:700;background:#f5f8fd;justify-content:flex-start}
+.va-mc button.va-mc-new:hover{background:#e6effa}`;
+      document.head.appendChild(s);
+    }
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const host = inp.closest('dialog') || document.body;
+    if (inp.id) { const old = document.querySelector('.va-mc[data-mc-for="' + inp.id + '"]'); if (old) old.remove(); }
+    const box = document.createElement('div');
+    box.className = 'va-mc'; box.hidden = true;
+    if (inp.id) box.dataset.mcFor = inp.id;
+    host.appendChild(box);
+    let escribiendo = false, interno = false, abiertoTs = 0, pickLock = 0;
+    const getItems = () => (cfg.getItems ? cfg.getItems() : []) || [];
+    const getVal = () => cfg.objeto ? String(inp.dataset.val ?? '') : String(inp.value ?? '');
+    const setVal = id => {
+      const sid = String(id ?? '');
+      const items = getItems();
+      const it = items.find(x => String(x.id ?? '') === sid);
+      if (cfg.objeto) {
+        if (it) { inp.dataset.val = String(it.id ?? ''); inp.value = it.nombre; }
+        else if (sid === '' && items.some(x => String(x.id ?? '') === '')) {
+          const v0 = items.find(x => String(x.id ?? '') === '');
+          inp.dataset.val = ''; inp.value = v0 ? v0.nombre : '';
+        } else {
+          inp.dataset.val = ''; inp.value = '';
+        }
+      } else if (it) {
+        inp.value = it.nombre;
+      }
+      escribiendo = false;
+      return it || null;
+    };
+    const posicionar = () => {
+      const r = inp.getBoundingClientRect();
+      const w = Math.min(window.innerWidth - 16, Math.max(180, r.width));
+      box.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+      box.style.width = w + 'px';
+      const abajo = window.innerHeight - r.bottom - 10;
+      if (abajo >= 120 || abajo >= r.top) {
+        box.style.top = (r.bottom + 4) + 'px';
+        box.style.bottom = '';
+        box.style.maxHeight = Math.min(240, Math.max(110, abajo)) + 'px';
+      } else {
+        box.style.top = '';
+        box.style.bottom = (window.innerHeight - r.top + 4) + 'px';
+        box.style.maxHeight = Math.min(240, Math.max(110, r.top - 10)) + 'px';
+      }
+    };
+    const cerrar = () => { box.hidden = true; };
+    const pintar = (mostrarTodos) => {
+      if (inp.disabled) { cerrar(); return; }
+      const q = (inp.value || '').trim();
+      const qn = norm(q);
+      const todosIt = getItems();
+      const filtrar = !cfg.soloElegir && !mostrarTodos && escribiendo && qn;
+      const vis = filtrar ? todosIt.filter(x => norm(x.busqueda || x.nombre).includes(qn)) : todosIt;
+      const exacto = qn && todosIt.some(x => norm(x.nombre) === qn);
+      const lblBase = typeof cfg.labelNuevo === 'function' ? cfg.labelNuevo() : (cfg.labelNuevo || '+ Crear nuevo…');
+      const lblNew = (!cfg.soloElegir && escribiendo && q && !exacto) ? `+ Crear «${q}»…` : lblBase;
+      const curVal = cfg.objeto ? String(inp.dataset.val ?? '') : null;
+      const mostrarCrear = cfg.onCreate && (typeof cfg.mostrarCrear === 'function' ? cfg.mostrarCrear() : cfg.mostrarCrear !== false);
+      box.innerHTML = vis.slice(0, 80).map((x, i) => {
+        const isSel = cfg.objeto ? (String(x.id ?? '') === curVal) : (qn && norm(x.nombre) === qn);
+        const cls = [isSel ? 'on' : '', x.indent ? 'va-mc-ind' : ''].filter(Boolean).join(' ');
+        const sub = x.sub ? `<span class="va-mc-sub">${esc(x.sub)}</span>` : '';
+        return `<button type="button"${cls ? ` class="${cls}"` : ''} data-mc-i="${i}"><span>${esc(x.etiqueta || x.nombre)}</span>${sub}</button>`;
+      }).join('') + (mostrarCrear ? `<button type="button" class="va-mc-new" data-mc-new>${esc(lblNew)}</button>` : '');
+      box.querySelectorAll('[data-mc-i]').forEach(b => {
+        const elegir = ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const ahora = Date.now();
+          if (ahora - pickLock < 120) return;
+          pickLock = ahora;
+          const it = vis[+b.dataset.mcI];
+          if (it) {
+            const cambio = cfg.objeto ? (String(inp.dataset.val ?? '') !== String(it.id ?? '')) : (inp.value !== it.nombre);
+            if (cfg.objeto) inp.dataset.val = String(it.id ?? '');
+            inp.value = it.nombre;
+            escribiendo = false;
+            cerrar();
+            interno = true;
+            try {
+              if (cambio) {
+                inp.dispatchEvent(new Event('input', { bubbles: true }));
+                inp.dispatchEvent(new Event('change', { bubbles: true }));
+              }
+              if (cfg.onSelect) cfg.onSelect(it);
+            } finally { interno = false; }
+            try { inp.blur(); } catch (e) {}
+          }
+        };
+        b.onmousedown = elegir;
+        b.onclick = elegir;
+      });
+      const bNew = box.querySelector('[data-mc-new]');
+      if (bNew) {
+        const crear = ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const ahora = Date.now();
+          if (ahora - pickLock < 120) return;
+          pickLock = ahora;
+          const txt = escribiendo ? (inp.value || '').trim() : '';
+          escribiendo = false;
+          cerrar();
+          try { inp.blur(); } catch (e) {}
+          if (cfg.onCreate) cfg.onCreate(txt);
+        };
+        bNew.onmousedown = crear;
+        bNew.onclick = crear;
+      }
+      posicionar();
+      box.hidden = false;
+    };
+    const abrir = () => {
+      if (inp.disabled) return;
+      // Cerrar cualquier otro matchcode abierto antes de abrir este
+      document.querySelectorAll('.va-mc:not([hidden])').forEach(o => { if (o !== box) o.hidden = true; });
+      escribiendo = false;
+      abiertoTs = Date.now();
+      pintar(true);
+    };
+    inp.addEventListener('focus', () => { if (box.hidden) abrir(); });
+    inp.addEventListener('click', ev => {
+      ev.stopPropagation();
+      if (!box.hidden && Date.now() - abiertoTs > 220) {
+        cerrar();
+        try { inp.blur(); } catch (e) {}
+      } else if (box.hidden) {
+        abrir();
+      }
+    });
+    inp.addEventListener('input', () => {
+      if (interno || cfg.soloElegir) return;
+      escribiendo = true;
+      pintar(false);
+    });
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !box.hidden) { ev.stopPropagation(); cerrar(); } });
+    inp.addEventListener('blur', () => setTimeout(() => {
+      if (box.contains(document.activeElement)) return;
+      cerrar();
+      if (cfg.objeto && escribiendo) {
+        const qn = norm(inp.value || '');
+        const items = getItems();
+        const match = qn ? items.find(x => norm(x.nombre) === qn) : null;
+        if (match) {
+          inp.dataset.val = String(match.id ?? '');
+          inp.value = match.nombre;
+          if (cfg.onSelect) cfg.onSelect(match);
+        } else {
+          setVal(inp.dataset.val ?? '');
+        }
+        escribiendo = false;
+      }
+    }, 120));
+    const destroy = () => {
+      box.remove();
+      document.removeEventListener('mousedown', onDocDown, true);
+      window.removeEventListener('resize', onWinMove);
+      window.removeEventListener('scroll', onWinMove, true);
+    };
+    const onWinMove = () => {
+      if (!document.contains(inp)) { destroy(); return; }
+      if (!box.hidden) posicionar();
+    };
+    const onDocDown = ev => {
+      if (!document.contains(inp)) { destroy(); return; }
+      if (!box.hidden && ev.target !== inp && !box.contains(ev.target)) cerrar();
+    };
+    document.addEventListener('mousedown', onDocDown, true);
+    window.addEventListener('resize', onWinMove);
+    window.addEventListener('scroll', onWinMove, true);
+    const api = { pintar, cerrar, getVal, setVal, destroy, el: box };
+    inp._vaMcApi = api;
+    return api;
+  }
+
+  // Envuelve cualquier <select> con la MISMA función matchcode() (cero <select> nativos visibles, 100 % compatible con .value/.onchange)
+  function unificarSelect(sel) {
+    if (!sel || sel.tagName !== 'SELECT' || sel._vaMcSel || sel.dataset.noMc) return sel && sel._vaMcInp || null;
+    sel._vaMcSel = true;
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.autocomplete = 'off';
+    inp.className = (sel.className ? sel.className + ' ' : '') + 'va-mc-sel-inp';
+    if (sel.id) inp.dataset.mcSrc = sel.id;
+    if (sel.getAttribute('aria-label')) inp.setAttribute('aria-label', sel.getAttribute('aria-label'));
+    if (sel.title) inp.title = sel.title;
+    if (sel.style.cssText) inp.style.cssText = sel.style.cssText;
+    inp.disabled = sel.disabled;
+    inp.hidden = sel.hidden;
+    sel.style.display = 'none';
+    sel.insertAdjacentElement('afterend', inp);
+    const leerOps = () => [...sel.options].filter(o => !o.hidden).map(o => ({ id: o.value, nombre: o.textContent.trim() }));
+    const syncDesdeSel = () => {
+      inp.disabled = sel.disabled;
+      inp.hidden = sel.hidden;
+      const op = sel.options[sel.selectedIndex] || [...sel.options].find(o => o.value === sel.value);
+      inp.dataset.val = sel.value;
+      inp.value = op ? op.textContent.trim() : '';
+    };
+    const protoDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    if (protoDesc && protoDesc.set) {
+      Object.defineProperty(sel, 'value', {
+        configurable: true,
+        get() { return protoDesc.get.call(this); },
+        set(v) { protoDesc.set.call(this, v); syncDesdeSel(); }
+      });
+    }
+    const api = matchcode(inp, {
+      objeto: true,
+      soloElegir: true,
+      getItems: leerOps,
+      onSelect: it => {
+        if (protoDesc && protoDesc.set) protoDesc.set.call(sel, it.id); else sel.value = it.id;
+        syncDesdeSel();
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+    if (sel.id && api && api.el) api.el.dataset.mcFor = sel.id;
+    sel.addEventListener('change', syncDesdeSel);
+    new MutationObserver(syncDesdeSel).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'selected'] });
+    syncDesdeSel();
+    sel._vaMcInp = inp;
+    sel._vaMcApi = api;
+    return inp;
+  }
+  function unificarSelects(root) {
+    const r = root || document;
+    r.querySelectorAll('select').forEach(s => { if (!s._vaMcSel && !s.dataset.noMc) unificarSelect(s); });
+  }
+
   // ---------- Pop-up de otro módulo (regla global 4): se carga esa app oculta en un marco con #editar=… y solo se ve su hoja ----------
   // abrirEnModulo('Ahorros', 'editar=<id>', alCerrar). La app destino llama a embebido('#suHoja') y avisa al cerrarla.
   function abrirEnModulo(app, hash, alCerrar) {
     const fr = document.createElement('iframe');
     fr.src = '../' + app + '/#' + hash; fr.title = 'Editar';
-    fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1250;background:transparent';
+    fr.setAttribute('allowtransparency', 'true');
+    fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1250;background:transparent;color-scheme:normal';
     const fin = ev => {
-      if (ev.source !== fr.contentWindow || !ev.data || ev.data.va !== 'edit-cerrado') return;
+      if (ev.source !== fr.contentWindow || !ev.data) return;
+      if (ev.data.va === 'ir-ahorros') {
+        window.removeEventListener('message', fin);
+        fr.remove();
+        location.href = '../Ahorros/#fecha=' + encodeURIComponent(ev.data.fecha || '') + (ev.data.id ? '&mov=' + encodeURIComponent(ev.data.id) : '');
+        return;
+      }
+      if (ev.data.va === 'ir-modulo' && ev.data.url) {
+        window.removeEventListener('message', fin);
+        fr.remove();
+        location.href = ev.data.url;
+        return;
+      }
+      if (ev.data.va !== 'edit-cerrado') return;
       window.removeEventListener('message', fin);
       fr.style.visibility = 'hidden'; fr.style.pointerEvents = 'none';
       try { if (alCerrar) alCerrar(ev.data); } catch (e) {}
@@ -545,20 +1243,23 @@
   window.VAComun = {
     esTest, P, ROLES, norm,
     lista, todos, get, buscarPorNombre, upsert, borrar, enUso, fusionar,
-    plataformas, importarPlataformas, migrarTextosAhorros,
+    plataformas, cuentas, importarPlataformas, migrarTextosAhorros,
     verAvanzado, setVerAvanzado, modulos, setModulos, MODULOS,
     impPerdidas: b => impLista('perdidas', b), upsertPerdida: (o, op) => impUpsert('perdidas', o, op),
     impEjercicios: b => impLista('ejercicios', b), upsertEjercicio: (o, op) => impUpsert('ejercicios', o, op),
     deudas, getDeuda, upsertDeuda, deudaAbierta, sentidoDe, interlocutorDe, miRol, setMiRol,
+    bandeja, upsertBandeja, migrarNotifRaras, parseNotif, recibirEnBandeja,
+    notifCfg, setNotifCfg, avisarPareja, probarNotif, probarNotifPareja, avisosPareja, marcarAvisoLeido, marcarAvisosModuloLeidos,
     onCambio: f => oyentes.push(f),
-    nube, entrar, salir, leerProd, fusionarRemoto,
+    nube, entrar, salir, leerProd, fusionarRemoto, aplicarDesdeProd,
     estado: () => st,
-    reemplazarTodo(nuevo) { st = Object.assign({ v: 1, items: {}, ajustes: {}, pend: {}, deudas: {} }, nuevo, { pend: {} }); st.deudas ||= {}; st.imp ||= { perdidas: {}, ejercicios: {} }; Object.keys(st.items).forEach(id => { st.pend[id] = 1; }); Object.keys(st.deudas).forEach(id => { st.pend['deu:' + id] = 1; });
-      Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
+    reemplazarTodo(nuevo) { st = Object.assign({ v: 1, items: {}, ajustes: {}, pend: {}, deudas: {}, bandeja: {}, notifComp: {}, avisos: {} }, nuevo, { pend: {} }); st.deudas ||= {}; st.imp ||= { perdidas: {}, ejercicios: {} }; st.bandeja ||= {}; st.notifComp ||= {}; st.avisos ||= {}; Object.keys(st.items).forEach(id => { st.pend[id] = 1; }); Object.keys(st.deudas).forEach(id => { st.pend['deu:' + id] = 1; });
+      Object.keys(IMP_COL).forEach(col => Object.keys(st.imp[col] || {}).forEach(id => { st.pend[IMP_COL[col] + ':' + id] = 1; })); Object.keys(st.bandeja).forEach(id => { st.pend['bn:' + id] = 1; }); if (typeof st.ajustes.verAvanzado === 'boolean') st.pend._aj = 1; guardar(); programar(); emitir(); },
     subirYa: () => subir(),
     cola: { pedir: colaPedir, ejecutar: colaEjecutar, leer: colaLeer, limpiar: () => colaGuardar(null), activa: colaActiva, velo: colaVelo },
-    dlg, editarInterlocutor, abrirEnModulo, embebido, esEmbebido
+    dlg, editarInterlocutor, matchcode, unificarSelect, unificarSelects, abrirEnModulo, embebido, esEmbebido
   };
+  try { migrarNotifRaras(); } catch (e) {}
   // [F9] Otra pestaña o un pop-up embebido (iframe) ha cambiado los datos comunes → releer
   window.addEventListener('storage', e => { if (e.key === KEY) { st = cargar(); emitir(); } });
   setTimeout(arrancar, 0);

@@ -10,9 +10,12 @@
 <style>
 :root{--ink:#172233;--sub:#68778d;--blue:#0c3a6d;--line:#e3e8ef;--bg:#f3f6fa;--red:#e2525c}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 #testbar{background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.78rem;font-weight:700;padding:6px}
 header{background:var(--blue);color:#fff;padding:16px 16px 14px}
+header .htop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+header .htop>div{flex:1;min-width:0}
 header h1{margin:0;font-size:1.25rem}
 header p{margin:4px 0 0;font-size:.85rem;opacity:.85}
 main{max-width:620px;margin:0 auto;padding:12px}
@@ -52,7 +55,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 </head>
 <body>
 <div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
-<header><h1>⚙️ Comunes</h1><p>Lo que comparten todas las apps: copias, interlocutores y módulos visibles.</p></header>
+<header><div class="htop"><div><h1>⚙️ Comunes</h1><p>Lo que comparten todas las apps: copias, interlocutores y módulos visibles.</p></div><span data-va-bell-slot></span></div></header>
 <main>
   <div class="card" id="cardRes" hidden><h2><span>Resultado de la última orden</span></h2><div id="resBody"></div><button class="btn sec" id="resOk">Entendido</button></div>
 
@@ -65,12 +68,34 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 
   <div class="card">
     <h2><span>Módulos visibles</span></h2>
-    <label class="chk"><input type="checkbox" data-mod="ahorros">💰 Ahorros</label>
-    <label class="chk"><input type="checkbox" data-mod="tareas">☑️ Tareas</label>
-    <label class="chk"><input type="checkbox" data-mod="inversiones">📈 Inversiones <span class="small">(y en Ahorros: Inversión / Rescate)</span></label>
-    <label class="chk"><input type="checkbox" data-mod="deudas">🤝 Deudas <span class="small">(y en Ahorros: Deuda / Amortizar)</span></label>
-    <label class="chk"><input type="checkbox" data-mod="impuestos">🧾 Impuestos</label>
+    <label class="chk"><input type="checkbox" data-mod="ahorros"><span>💰 Ahorros</span></label>
+    <label class="chk"><input type="checkbox" data-mod="tareas"><span>☑️ Tareas</span></label>
+    <label class="chk"><input type="checkbox" data-mod="inversiones"><span>📈 Inversiones <span class="small">(y en Ahorros: Inversión / Rescate)</span></span></label>
+    <label class="chk"><input type="checkbox" data-mod="deudas"><span>🤝 Deudas <span class="small">(y en Ahorros: Deuda / Amortizar)</span></span></label>
+    <label class="chk"><input type="checkbox" data-mod="impuestos"><span>🧾 Impuestos</span></label>
+    <label class="chk"><input type="checkbox" data-mod="bolsas"><span>👛 Bolsas <span class="small">(cuentas en Ahorros: Revolut, TR, Efectivo…)</span></span></label>
     <p class="small">Solo esconden pantallas: los datos se guardan igual. Un movimiento compartido (p. ej. un envío a inversión de los dos) sale en Ahorros aunque el otro tenga Inversiones oculto. Cada persona lo elige para sí.</p>
+  </div>
+
+  <div class="card" id="cardNotif">
+    <h2><span>🔔 Notificaciones (ntfy)</span><button class="btn sm sec" id="btnGenCanal" type="button">Generar canal</button></h2>
+    <p class="small" style="margin-top:0">Recibe avisos cuando tu pareja añade o completa algo compartido. Cada uno configura su propio canal y elige de qué apps quiere recibir avisos.</p>
+    <label class="f" for="ntfCanal">Tu canal privado de ntfy</label>
+    <input type="text" id="ntfCanal" placeholder="p. ej. va-mi-canal-a1b2c3d4" autocomplete="off">
+    <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
+      <label class="chk"><input type="checkbox" id="ntfTareas">☑️ Tareas <span class="small">(crear o completar en listas compartidas)</span></label>
+      <label class="chk"><input type="checkbox" id="ntfAhorros">💰 Ahorros <span class="small">(nuevos movimientos compartidos)</span></label>
+    </div>
+    <div class="two" style="margin-top:4px">
+      <button class="btn" id="btnSaveNotif" type="button">Guardar</button>
+      <button class="btn sec" id="btnTestNotif" type="button">Probar aviso</button>
+    </div>
+    <div class="two" style="margin-top:2px">
+      <button class="btn sec" id="btnTestNotifPar" type="button">Probar aviso a pareja</button>
+      <button class="btn sec" id="btnSimBandeja" type="button" hidden>Simular en Bandeja</button>
+    </div>
+    <p class="small" id="ntfParInfo" style="margin-bottom:4px"></p>
+    <p class="small">Instala <b>ntfy</b> desde Google Play (funciona en segundo plano sin notificación fija), suscríbete a tu canal y listo. En Test usa un canal distinto al real.</p>
   </div>
 
   <div class="card" id="cardInt" hidden>
@@ -116,7 +141,7 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let tt; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); };
   const doble = (b, txt, fn) => { if (!b.classList.contains('sure')) { b.classList.add('sure'); const o = b.textContent; b.textContent = txt; setTimeout(() => { b.classList.remove('sure'); b.textContent = o; }, 3000); return; } b.classList.remove('sure'); fn(); };
-  if (C.esTest) { $('#testbar').hidden = false; $('#cardTest').hidden = false; document.title += ' (prueba)'; }
+  if (C.esTest) { $('#testbar').hidden = false; $('#cardTest').hidden = false; if ($('#btnSimBandeja')) $('#btnSimBandeja').hidden = false; document.title += ' (prueba)'; }
 
   // Resultado de una orden que acaba de dar la vuelta por las apps
   const q = C.cola.leer();
@@ -144,9 +169,53 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
   // ---------- Módulos visibles ----------
   document.querySelectorAll('[data-mod]').forEach(ch => ch.onchange = () => { C.setModulos({ [ch.dataset.mod]: ch.checked }); toast((ch.checked ? 'Visible: ' : 'Oculto: ') + ch.parentElement.textContent.trim().replace(/\s*\(.*$/, '')); });
 
+  // ---------- Notificaciones (ntfy, opción 1B) ----------
+  function pintarNotif() {
+    if (!C.notifCfg) return;
+    const cfg = C.notifCfg();
+    if (document.activeElement !== $('#ntfCanal')) $('#ntfCanal').value = cfg.canal || '';
+    $('#ntfTareas').checked = !!cfg.tareas;
+    $('#ntfAhorros').checked = !!cfg.ahorros;
+    const pi = $('#ntfParInfo');
+    if (pi) {
+      const yo = (C.miRol && C.miRol()) || 'kike', otro = yo === 'kike' ? 'ines' : 'kike', nomOtro = otro === 'kike' ? 'Kike' : 'Inés';
+      const co = C.notifCfg(otro);
+      const apps = [co.tareas ? 'Tareas' : '', co.ahorros ? 'Ahorros' : ''].filter(Boolean);
+      pi.textContent = !co.canal
+        ? `${nomOtro}: sin canal ntfy guardado aún.`
+        : apps.length ? `${nomOtro}: avisos activos en ${apps.join(' y ')}.` : `${nomOtro}: canal guardado, pero sin apps marcadas.`;
+    }
+  }
+  $('#btnGenCanal').onclick = () => {
+    const r = (C.miRol && C.miRol()) || 'usr';
+    const rnd = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('');
+    $('#ntfCanal').value = (C.esTest ? 'vatest-' : 'va-') + r + '-' + rnd;
+    toast('Canal generado: pulsa Guardar y suscríbete en ntfy');
+  };
+  $('#btnSaveNotif').onclick = () => {
+    const res = C.setNotifCfg({ canal: $('#ntfCanal').value, tareas: $('#ntfTareas').checked, ahorros: $('#ntfAhorros').checked });
+    $('#ntfCanal').value = res.canal;
+    toast('Notificaciones guardadas');
+  };
+  $('#btnTestNotif').onclick = async () => {
+    const c = ($('#ntfCanal').value || '').trim();
+    if (!c) { toast('Pon o genera primero un canal ntfy'); return; }
+    C.setNotifCfg({ canal: c, tareas: $('#ntfTareas').checked, ahorros: $('#ntfAhorros').checked });
+    const r = await C.probarNotif();
+    toast(r && r.ok ? 'Aviso de prueba enviado a ntfy' : ('No se pudo enviar: ' + (r && r.error || 'red')));
+  };
+  if ($('#btnTestNotifPar')) $('#btnTestNotifPar').onclick = async () => {
+    const r = await C.probarNotifPareja();
+    toast(r && r.ok ? (r.soloApp ? 'Aviso enviado a la campana 🔔 de tu pareja' : 'Aviso enviado a tu pareja (app + ntfy)') : (r && r.error || 'No se pudo enviar'));
+  };
+  if ($('#btnSimBandeja')) $('#btnSimBandeja').onclick = () => {
+    C.recibirEnBandeja('Revolut|Pago con tarjeta|Has pagado 12,50 € en Cafetería Prueba');
+    toast('Notificación de prueba añadida a la Bandeja 🔔');
+  };
+
   // ---------- Interlocutores ----------
-  const ROL_TXT = { plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor' };
-  function verInterlocutores() { return C.verAvanzado() === true || C.lista().some(x => !x.sistema); }
+  const ROL_TXT = { plataforma: 'Plataforma', acreedor: 'Acreedor', deudor: 'Deudor', cuenta: 'Bolsa / Cuenta' };
+  function verInterlocutores() { return C.verAvanzado() === true || !!(C.modulos && C.modulos().bolsas) || C.lista().some(x => !x.sistema); }
   function pintarLista() {
     const ul = $('#intList'); const xs = C.lista();
     ul.innerHTML = xs.map(x => {
@@ -197,17 +266,20 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     { id: 'demo-int-hipoteca', nombre: 'Banco Hipoteca', roles: ['plataforma', 'acreedor'], compartido: true, fiscalidad: 'blanco', divisa: 'EUR' },
     { id: 'demo-cta-r4', nombre: 'Renta 4', roles: ['plataforma'], fiscalidad: 'blanco', divisa: 'EUR' },
     { id: 'demo-cta-ct', nombre: 'Clicktrade', roles: ['plataforma'], fiscalidad: 'blanco', divisa: 'USD' },
-    { id: 'demo-cta-tr', nombre: 'Trade Republic', roles: ['plataforma'], fiscalidad: 'blanco', divisa: 'EUR' },
+    { id: 'demo-cta-tr', nombre: 'Trade Republic', roles: ['plataforma', 'cuenta'], fiscalidad: 'blanco', divisa: 'EUR' },
+    { id: 'demo-cta-rev', nombre: 'Revolut', roles: ['cuenta'], compartido: false },
+    { id: 'demo-cta-efe', nombre: 'Efectivo', roles: ['cuenta'], compartido: false },
     { id: 'demo-cta-cr', nombre: 'Exchange cripto', roles: ['plataforma'], fiscalidad: 'negro', divisa: 'USD' }
   ];
   function guardarResComunes(txt) { const q2 = C.cola.leer(); if (q2) { q2.resComunes = txt; localStorage.setItem(C.P + 'va-cola', JSON.stringify(q2)); } }
   $('#btnDemo').onclick = async () => {
+    C.setModulos({ ahorros: true, tareas: true, inversiones: true, deudas: true, impuestos: true, bolsas: true });
     DEMO_INT.forEach(x => C.upsert(Object.assign({ demo: true, borrado: false }, x)));
-    // [F4] Deudas demo: privada 0 % (debo / me deben), cerrada, hipoteca compartida con interés y préstamo formal pareja.
+    // [F4] Deudas demo: privada 0 % (debo / me deben), cerrada, hipoteca compartida con interés/plazo (cuota francesa) y préstamo formal pareja.
     C.upsertDeuda({ id: 'demo-deu-padre', interlocutorId: 'demo-int-padre', sentido: 'debo', estado: 'abierta', principal: 6000, interes: 0, nota: 'Préstamo del coche (demo)', demo: true, borrado: false });
     C.upsertDeuda({ id: 'demo-deu-carlos', interlocutorId: 'demo-int-carlos', sentido: 'me_deben', estado: 'abierta', principal: 800, interes: 0, nota: 'Préstamo a Carlos (demo)', demo: true, borrado: false });
     C.upsertDeuda({ id: 'demo-deu-cerrada', interlocutorId: 'demo-int-padre', sentido: 'debo', estado: 'cerrada', principal: 1000, interes: 0, nota: 'Préstamo antiguo pagado (demo)', demo: true, borrado: false });
-    C.upsertDeuda({ id: 'demo-deu-hipoteca', interlocutorId: 'demo-int-hipoteca', sentido: 'debo', compartido: true, estado: 'abierta', principal: 120000, interes: 2.9, tipoInteres: 'fijo', nota: 'Hipoteca piso (demo)', demo: true, borrado: false });
+    C.upsertDeuda({ id: 'demo-deu-hipoteca', interlocutorId: 'demo-int-hipoteca', sentido: 'debo', compartido: true, estado: 'abierta', principal: 120000, interes: 2.9, tipoInteres: 'fijo', plazoMeses: 300, nota: 'Hipoteca piso (demo)', demo: true, borrado: false });
     C.upsertDeuda({ id: 'demo-deu-pareja', sentido: 'me_deben', compartido: true, estado: 'abierta', principal: 400, interes: 0, nota: 'Adelanto vacaciones pareja (demo)', demo: true, borrado: false });
     // [F5] Impuestos demo: pérdidas patrimonial y capital mobiliario + Renta 2024 declarada
     C.upsertPerdida({ id: 'perd-demo-2024', ejercicio: 2024, importe: 1200, tipo: 'patrimonial', nota: 'Pérdida patrimonial Renta 2024 (demo)', demo: true, borrado: false });
@@ -217,29 +289,54 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
     C.cola.pedir('demo'); guardarResComunes(`${DEMO_INT.length} interlocutores, 5 deudas, 2 pérdidas y Renta 2024 demo`);
   };
   $('#btnVaciar').onclick = () => doble($('#btnVaciar'), '¿Seguro? Vaciar TODO Test', async () => {
-    const xs = C.lista().filter(x => !x.sistema); xs.forEach(x => C.upsert(Object.assign({}, x, { borrado: true })));
-    C.deudas().forEach(d => C.upsertDeuda(Object.assign({}, d, { borrado: true })));
+    const xs = C.lista().filter(x => !x.sistema); xs.forEach(x => C.upsert(Object.assign({}, x, { borrado: true }), { silencioso: true }));
+    C.deudas().forEach(d => C.upsertDeuda(Object.assign({}, d, { borrado: true }), { silencioso: true }));
     C.impPerdidas().forEach(x => C.upsertPerdida(Object.assign({}, x, { borrado: true })));
     C.impEjercicios().forEach(x => C.upsertEjercicio(Object.assign({}, x, { borrado: true })));
+    if (C.bandeja) C.bandeja(true).filter(x => !x.borrado).forEach(x => C.upsertBandeja(Object.assign({}, x, { borrado: true })));
+    if (C.avisosPareja && C.marcarAvisoLeido) C.avisosPareja(false).forEach(a => C.marcarAvisoLeido(a.id));
     await C.subirYa();
     C.cola.pedir('vaciar'); guardarResComunes(`${xs.length} interlocutores borrados`);
   });
   $('#btnCopiarProd').onclick = async () => {
     if (!C.nube.user) { toast('Entra con Google primero para leer producción'); return; }
     let txt = 'sin maestro común en producción';
-    try { const p = await C.leerProd(); if (p) { const n = Object.keys(p.priv).length + Object.keys(p.comp).length; if (n || p.aj) { C.fusionarRemoto(Object.assign(p, { revivir: true })); txt = `${n} interlocutores copiados`; } } }
-    catch (e) { txt = /permission/i.test(e && (e.code || e.message) || '') ? 'esta cuenta no puede leer producción' : 'no se pudo leer producción'; }
+    try {
+      const p = await C.leerProd();
+      if (p) {
+        const c = C.aplicarDesdeProd ? C.aplicarDesdeProd(p) : { ints: 0, deus: 0, perds: 0, ejers: 0, aj: false };
+        await C.subirYa();
+        const partes = [];
+        if (c.ints) partes.push(`${c.ints} interlocutores`);
+        if (c.deus) partes.push(`${c.deus} deudas`);
+        if (c.perds) partes.push(`${c.perds} pérdidas`);
+        if (c.ejers) partes.push(`${c.ejers} ejercicios`);
+        if (c.aj) partes.push('módulos');
+        if (partes.length) txt = partes.join(', ') + ' copiados';
+      }
+    } catch (e) { txt = /permission/i.test(e && (e.code || e.message) || '') ? 'esta cuenta no puede leer producción' : 'no se pudo leer producción'; }
     C.cola.pedir('copiar'); guardarResComunes(txt);
   };
 
   function pintar() {
     pintarCuenta();
     { const mv = C.modulos(); document.querySelectorAll('[data-mod]').forEach(ch => { ch.checked = !!mv[ch.dataset.mod]; }); }
+    pintarNotif();
     $('#cardInt').hidden = !verInterlocutores();
     if (!$('#cardInt').hidden) pintarLista();
   }
   C.onCambio(pintar);
   pintar();
+  // Navegación directa desde otro módulo (#int=<id>)
+  function abrirDesdeHash() {
+    const m = (location.hash || '').match(/int=([^&]+)/);
+    if (!m) return;
+    const x = C.get(decodeURIComponent(m[1]));
+    if (x && !x.borrado) abrir(x);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
+  window.addEventListener('hashchange', abrirDesdeHash);
+  abrirDesdeHash();
 })();
 </script>
 </body>

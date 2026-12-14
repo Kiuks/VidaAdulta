@@ -21,6 +21,7 @@ header button{background:#ffffff22;color:#fff;border:0;border-radius:8px;padding
 main{flex:1;min-height:0;overflow-y:auto;padding:12px;width:100%;max-width:720px;margin:0 auto}
 main.llenar{max-width:none;display:flex;flex-direction:column;gap:10px}
 main.llenar .lista{flex:1 1 0;margin:0;padding:8px 18px;min-height:0}
+main.llenar details{flex:none;margin:2px 0 0}
 main.llenar .lista .n{font-size:clamp(18px,3.2vh,28px);font-weight:600;color:var(--azul)}
 main.llenar .lista .c{font-size:clamp(15px,2.6vh,22px);background:#e6effa;color:var(--azul2);border-radius:20px;padding:2px 12px}
 main.llenar .lista.nueva{background:none;border:2px dashed #b9c6d6;box-shadow:none;justify-content:center;cursor:pointer}
@@ -38,26 +39,56 @@ nav button.on{color:var(--azul);font-weight:600}
 .btn{border:0;border-radius:10px;background:var(--azul);color:#fff;padding:10px 14px;font-size:15px}
 .btn.sec{background:#e4eaf2;color:var(--azul)}
 .btn.peligro{background:#fde7e7;color:var(--rojo)}
-.alta{display:flex;gap:8px;margin-bottom:12px}
-.alta input{flex:1;font-size:16px;padding:10px;border:1px solid #cfd7e2;border-radius:10px}
-.fila{display:flex;align-items:center;padding:8px 6px 8px 12px;border-bottom:1px solid #eef1f5}
+.alta{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.alta input{flex:1;min-width:140px;font-size:16px;padding:10px;border:1px solid #cfd7e2;border-radius:10px;background:#fff}
+.alta input#sListaT{flex:0 1 155px;min-width:110px;max-width:175px;font-size:14px;padding:9px 10px;border:1px solid #cfd7e2;border-radius:10px;background:#fff;color:var(--txt)}
+.fila{display:flex;align-items:center;padding:8px 4px 8px 10px;border-bottom:1px solid #eef1f5}
 .fila:last-child{border-bottom:0}
-.fila .con{flex:1;min-width:0;padding:4px 0;word-break:break-word}
+.fila .con{flex:1;min-width:0;padding:4px 4px 4px 0;word-break:break-word;cursor:pointer}
 .fila .con small{display:block;color:var(--gris);font-size:12px}
-.fila.hecho .con{text-decoration:line-through;color:var(--gris)}
+.fila.hecho .con{text-decoration:line-through;color:var(--verde)}
 .fila.top .con{font-weight:600}
-.chip{border:0;background:#eef2f7;border-radius:8px;width:44px;height:32px;margin-left:3px;font-size:16px;padding:0;color:var(--txt);display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;letter-spacing:-1px}
+.fila.sub-row{background:#fafcff}
+.sub-tog{width:26px;height:34px;border:0;background:none;color:var(--azul);font-size:15px;font-weight:700;padding:0;margin:0 2px 0 -4px;cursor:pointer;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.sub-badge{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:99px;font-size:11px;font-weight:700;background:#e6effa;color:var(--azul2);vertical-align:middle;text-decoration:none!important}
+.fila.hecho .sub-badge{background:#e4f5e9;color:var(--verde)}
+.sub-panel{margin:0 6px 8px 20px;padding:8px 8px 6px 10px;border-left:3px solid #b9cde6;background:#f7fafe;border-radius:0 10px 10px 0;border-bottom:1px solid #e5ecf4}
+.sub-alta{display:flex;gap:6px;margin-bottom:8px;align-items:center}
+.sub-alta input{flex:1;min-width:100px;font-size:14.5px;padding:8px 10px;border:1px solid #cfd7e2;border-radius:9px;background:#fff}
+.sub-alta .btn{padding:8px 11px;font-size:14px}
+.sub-alta .btn.sec{padding:6px 8px;display:inline-flex;align-items:center}
+.sub-panel .card{margin-bottom:6px;box-shadow:none;border:1px solid #e5ecf4}
+.sub-panel .fila{padding:6px 4px 6px 8px}
+.sub-panel details{margin:6px 0 2px}
+.sub-panel details summary{font-size:13px;padding:4px 2px}
+.sub-panel .vacio{padding:10px 6px;font-size:13px}
+.chip{border:0;background:#eef2f7;border-radius:8px;width:38px;height:32px;margin-left:3px;font-size:15px;padding:0;color:var(--txt);display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;letter-spacing:-1px;cursor:pointer}
 .chip svg,.mc-op .ico svg{display:block}
 .edcab{display:flex;gap:8px;align-items:center}
 .edcab input{flex:1;min-width:0;font-size:18px;padding:10px;border:1px solid #cfd7e2;border-radius:10px}
 .edcab .ib{font-size:22px;padding:6px 8px}
-.chip.est svg{width:28px;height:28px}
-.chip.est{width:40px;height:40px;margin:0 8px 0 0;background:#fff;border:2px solid #dde3ea;border-radius:10px}
-.cabfila .est{width:40px;margin:0 8px 0 0;text-align:center;flex:none}
+.chip.est svg{width:24px;height:24px}
+.chip.est{width:36px;height:36px;margin:0 8px 0 0;background:#fff;border:2px solid #dde3ea;border-radius:10px}
+.cabfila .est{width:36px;margin:0 8px 0 0;text-align:center;flex:none}
 .alta .btn.sec{padding:8px 10px;display:inline-flex;align-items:center}
-.cabfila{display:flex;align-items:flex-end;padding:8px 6px 6px 12px;border-bottom:1px solid #dde3ea;font-size:10.5px;color:var(--gris);letter-spacing:-.3px}
+.cabfila{display:flex;align-items:flex-end;padding:8px 4px 6px 10px;border-bottom:1px solid #dde3ea;font-size:10px;color:var(--gris);letter-spacing:-.3px}
 .cabfila .con{flex:1}
-.cabfila span:not(.con):not(.est){width:44px;margin-left:3px;font-size:9px;text-align:center;flex:none;overflow:hidden}
+.cabfila span.col-c{width:38px;margin-left:3px;font-size:9.5px;text-align:center;flex:none;overflow:hidden}
+.cabfila span.col-del{width:30px;margin-left:2px;flex:none}
+.del-row{width:30px;height:32px;margin-left:2px;padding:0;font-size:15px;display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer;opacity:.68}
+.del-row:hover,.del-row:active{opacity:1;color:var(--rojo)}
+.sec-tit{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--gris);margin:2px 2px 6px}
+.f-drop{background:var(--tarjeta);border-radius:12px;box-shadow:0 1px 3px #0001;margin-bottom:10px;overflow:hidden}
+.f-head{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:10px 12px;font-size:14.5px;font-weight:700;color:var(--azul);cursor:pointer;text-align:left}
+.f-head .f-res{flex:1;text-align:right;font-weight:600;color:var(--gris);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f-head .f-car{color:var(--gris);font-size:13px;flex:none}
+.f-body{border-top:1px solid #eef1f5;padding:8px 12px 10px}
+.f-body[hidden]{display:none}
+.f-chk{display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:14.5px;cursor:pointer}
+.f-chk input{width:19px;height:19px;accent-color:var(--azul);margin:0;flex:none}
+.f-acts{display:flex;gap:6px;margin:0 0 8px;padding:0 0 8px;border-bottom:1px solid #eef1f5}
+.f-acts button{border:0;background:#eef2f7;color:var(--azul);border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
+.f-acts .der{margin-left:auto;background:var(--azul);color:#fff}
 .mc-op{display:flex;align-items:center;gap:12px;width:100%;border:0;background:#f5f7fa;border-radius:10px;padding:10px 12px;margin-bottom:6px;text-align:left;font-size:15px;color:var(--txt)}
 .mc-op.on{background:#e6effa;outline:2px solid var(--azul2)}
 .mc-op .ico{width:52px;display:flex;justify-content:center;font-size:20px;letter-spacing:-1px;flex:none}
@@ -79,7 +110,8 @@ dialog::backdrop{background:#0006}
 .campo{margin-bottom:10px}
 .campo label{display:block;font-size:13px;color:var(--gris);margin-bottom:3px}
 .campo input,.campo select{width:100%;font-size:16px;padding:8px;border:1px solid #cfd7e2;border-radius:8px;background:#fff}
-.dos{display:flex;gap:8px}.dos>*{flex:1}
+.dos{display:flex;gap:8px}.dos>*{flex:1;min-width:0}
+.dos .campo input,.dos .campo select{font-size:14px;padding:8px 6px}
 .acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .acciones .der{margin-left:auto}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
@@ -92,7 +124,7 @@ dialog::backdrop{background:#0006}
 .pt.pendiente{background:var(--azul2)}.pt.retrasada{background:var(--rojo)}.pt.hecha{background:var(--verde)}
 .pt.limite{border-radius:1px}
 .calnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.calnav .t{flex:1;text-align:center;font-weight:600;text-transform:capitalize}
+.calnav .t{flex:1;text-align:center;font-weight:600}
 .sec-aj h3{font-size:15px;margin:18px 0 8px;color:var(--azul)}
 .vacio{color:var(--gris);text-align:center;padding:24px 8px}
 </style>
@@ -101,13 +133,14 @@ dialog::backdrop{background:#0006}
 <div id="testbar" style="background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.75rem;font-weight:700;padding:4px" hidden>ENTORNO DE PRUEBAS · Tareas (datos aislados)</div>
 <header>
   <h1 id="titulo">Tareas</h1>
-  <span id="nube"></span>
   <button id="bEntrar" hidden>Entrar con Google</button>
+  <span data-va-bell-slot></span>
 </header>
 <div id="aviso"></div>
 <main id="main"></main>
 <nav>
   <button data-p="listas" class="on"><b>☰</b>Listas</button>
+  <button data-p="tareas"><b>☑️</b>Tareas</button>
   <button data-p="cal"><b>📅</b>Calendario</button>
   <button data-p="ajustes"><b>⚙</b>Ajustes</button>
   <button data-apps><b style="display:flex;justify-content:center;height:24px;align-items:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></b>Apps</button>
@@ -258,55 +291,121 @@ function cambiarPrivacidad(l, priv) {
   ts.forEach(t => tocar('tareas', { ...t }));
   [['listas', l.id], ...ts.map(t => ['tareas', t.id])].forEach(([c, i]) => { S.pend[(priv ? 'fant:' : 'qp:') + c + '/' + i] = 1; });
   guardar(); programarSubida(); pintar();
+  if (window.VAComun && window.VAComun.avisarPareja) {
+    window.VAComun.avisarPareja('tareas', 'Tareas · ' + (l.nombre || 'Lista'), priv ? `Lista hecha privada: ${l.nombre}` : `Lista compartida: ${l.nombre}`);
+  }
 }
-function nuevaTarea(lista, concepto) {
+function avisarLista(listaId, accion, concepto) {
+  const l = S.listas[listaId];
+  if (!l || l.privada) return;
+  if (window.VAComun && window.VAComun.avisarPareja) {
+    window.VAComun.avisarPareja('tareas', 'Tareas · ' + (l.nombre || 'Lista'), accion + ': ' + concepto);
+  }
+}
+function nuevaTarea(lista, concepto, extra) {
   const a = A();
-  const t = { id: nid('t'), concepto, lista, imp: a.defImp, urg: a.defUrg, dur: a.defDur, est: a.defEst, prevista: hoy(), limite: null, archivada: false, borrado: false };
-  if (t.urg === 'fecha') t.limite = limiteDefecto();
+  const t = Object.assign({ id: nid('t'), concepto, lista, imp: a.defImp, urg: a.defUrg, dur: a.defDur, est: a.defEst, prevista: hoy(), limite: null, archivada: false, borrado: false }, extra || {});
+  if (t.urg === 'fecha' && !t.limite) t.limite = limiteDefecto();
   tocar('tareas', t);
+  if (t.sublistaId) sincronizarSublista(t.sublistaId);
+  avisarLista(lista, 'Nueva', concepto);
   return t;
+}
+function sincronizarSublista(subId) {
+  if (!subId) return;
+  const sub = S.tareas[subId];
+  if (!sub || !sub.esSublista || sub.eliminado || sub.borrado || sub.archivada) return;
+  const hijas = vivas().filter(t => t.sublistaId === subId && !t.borrado && !t.archivada);
+  if (!hijas.length) return;
+  const todasHechas = hijas.every(t => t.est === 'hecho');
+  const nuevoEst = todasHechas ? 'hecho' : 'pendiente';
+  if (sub.est !== nuevoEst) {
+    tocar('tareas', { ...sub, est: nuevoEst });
+    if (nuevoEst === 'hecho') avisarLista(sub.lista, 'Hecha', sub.concepto);
+  }
 }
 function fijar(t, campo, nv, limite) {
   const c = { ...t, [campo]: nv };
   if (campo === 'urg') c.limite = nv === 'fecha' ? (limite || t.limite || limiteDefecto()) : null;
   tocar('tareas', c);
+  if (campo === 'est' && t.esSublista) {
+    vivas().filter(h => h.sublistaId === t.id && !h.borrado && !h.archivada && h.est !== nv)
+      .forEach(h => tocar('tareas', { ...h, est: nv }));
+  }
+  if (campo === 'est' && nv !== t.est) avisarLista(t.lista, nv === 'hecho' ? 'Hecha' : 'Pendiente', t.concepto);
+  else if (campo !== 'est' && nv !== t[campo]) avisarLista(t.lista, 'Editada', t.concepto);
+  if (campo === 'est' && t.sublistaId) sincronizarSublista(t.sublistaId);
 }
 function vaciarPapelera() {
   const d = Number(A().vaciado); if (!d) return;
   const lim = Date.now() - d * 864e5;
   vivas().filter(t => t.borrado && (t.actualizado || 0) < lim).forEach(t => tocar('tareas', { ...t, eliminado: true }));
 }
-// Refrescar [K 26-11]: el orden NO cambia al tocar iconos; solo al entrar en la lista o con el botón ↻.
-// En listas "archivar" (Compra súper) las hechas pasan a "Para volver a añadir" en ese momento.
-function reordenar(id) {
-  if (S.listas[id]?.modo === 'archivar') vivas().filter(t => t.lista === id && t.est === 'hecho' && !t.archivada && !t.borrado).forEach(t => tocar('tareas', { ...t, archivada: true }));
-  orden = ordenar(vivas().filter(t => t.lista === id && !t.borrado && !t.archivada)).map(t => t.id);
+// Refrescar [K 26-11; unificado K 13-12]: el orden NO cambia al tocar iconos; solo al acceder a la pantalla o al pulsar ↻.
+// Al pulsar ↻ (pasarHechas=true), todas las tareas hechas tachadas pasan al apartado Hechas (archivada:true).
+let pantalla = 'listas', ordenTodas = [], ordenSub = {}, tarSel = null, tarDespAbierto = false, tarOpcAbierto = false, altaOpc = null, tarUltFiltroClave = '', calMes = null, calSel = null, calFiltro = '';
+const subAbiertas = new Set(), subSecAbiertas = new Set();
+function idsFiltro(ls) {
+  const vivasIds = ls.map(l => l.id);
+  if (tarSel === null) return new Set(vivasIds);
+  const out = new Set();
+  vivasIds.forEach(id => { if (tarSel.has(id)) out.add(id); });
+  return out;
+}
+function pasarTachadasAHechas(setIds) {
+  vivas().filter(t => !t.sublistaId && setIds.has(t.lista) && t.est === 'hecho' && !t.archivada && !t.borrado)
+    .forEach(t => {
+      tocar('tareas', { ...t, archivada: true });
+      if (t.esSublista) {
+        vivas().filter(h => h.sublistaId === t.id && !h.borrado && !h.archivada)
+          .forEach(h => tocar('tareas', { ...h, archivada: true, est: 'hecho' }));
+      }
+    });
+}
+function pasarTachadasSublistaAHechas(subId) {
+  vivas().filter(t => t.sublistaId === subId && t.est === 'hecho' && !t.archivada && !t.borrado)
+    .forEach(t => tocar('tareas', { ...t, archivada: true }));
+  ordenSub[subId] = ordenar(vivas().filter(t => t.sublistaId === subId && !t.borrado && !t.archivada)).map(t => t.id);
+  sincronizarSublista(subId);
+}
+function reordenarTodas(pasarHechas = false) {
+  const setIds = idsFiltro(listasVivas());
+  if (pasarHechas) pasarTachadasAHechas(setIds);
+  ordenTodas = ordenar(vivas().filter(t => !t.sublistaId && setIds.has(t.lista) && !t.borrado && !t.archivada)).map(t => t.id);
 }
 
 // ---------- Pantallas ----------
-let pantalla = 'listas', listaAbierta = null, orden = [], calMes = null, calSel = null, calFiltro = '';
 function ir(p) {
-  pantalla = p; listaAbierta = null;
+  pantalla = p;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  if (p === 'tareas') reordenarTodas(false);
   pintar();
 }
 document.querySelectorAll('nav button[data-p]').forEach(b => b.onclick = () => ir(b.dataset.p));
 function pintar() {
-  $('#main').classList.toggle('llenar', pantalla === 'listas' && !listaAbierta);
-  if (pantalla === 'listas') listaAbierta ? pintarLista() : pintarListas();
+  $('#main').classList.toggle('llenar', pantalla === 'listas');
+  if (pantalla === 'listas') pintarListas();
+  else if (pantalla === 'tareas') pintarTareas();
   else if (pantalla === 'cal') pintarCal();
   else pintarAjustes();
 }
 
 function pintarListas() {
   $('#titulo').textContent = 'Tareas';
+  const openLB = !!$('#main').querySelector('details[data-sec="listas-borradas"]')?.open;
   const ls = listasVivas();
+  const borradas = Object.values(S.listas).filter(l => l.borrado && !l.eliminado).sort((a, b) => (b.actualizado || 0) - (a.actualizado || 0));
   let h = ls.map(l => {
-    const n = vivas().filter(t => t.lista === l.id && !t.borrado && !t.archivada && t.est !== 'hecho').length;
+    const n = vivas().filter(t => !t.sublistaId && t.lista === l.id && !t.borrado && !t.archivada && t.est !== 'hecho').length;
     return `<div class="card lista" data-id="${l.id}"><span class="n">${esc(l.nombre)}</span><span class="c">${n}</span>
       <button class="ib" data-priv="${l.id}" title="${l.privada ? 'Solo para mí (toca para compartirla)' : 'Compartida (toca para que sea solo tuya)'}">${l.privada ? '🔒' : '👥'}</button><button class="ib" data-ren="${l.id}" title="Renombrar">✏️</button><button class="ib" data-bor="${l.id}" title="Borrar">🗑️</button></div>`;
   }).join('');
   h += `<div class="card lista nueva" id="bNueva"><span class="n">+ Nueva lista</span></div>`;
+  h += `<details data-sec="listas-borradas"${openLB ? ' open' : ''}><summary>Listas borradas (${borradas.length})</summary>`;
+  h += borradas.length ? `<div class="card">${borradas.map(l =>
+    `<div class="mini"><span>${esc(l.nombre)}</span><button class="btn sec" data-rl="${l.id}">Restaurar</button><button class="btn peligro" data-defl="${l.id}">Borrar</button></div>`).join('')}</div>`
+    : '<div class="vacio" style="padding:10px">Ninguna lista borrada</div>';
+  h += `</details>`;
   $('#main').innerHTML = h;
   $('#main').querySelectorAll('.lista[data-id]').forEach(e => e.onclick = ev => {
     if (ev.target.dataset.ren || ev.target.dataset.bor || ev.target.dataset.priv) return;
@@ -319,81 +418,405 @@ function pintarListas() {
   });
   $('#main').querySelectorAll('[data-ren]').forEach(b => b.onclick = () => {
     const l = S.listas[b.dataset.ren];
-    window.VAComun.dlg({ titulo: 'Renombrar lista', campo: { valor: l.nombre }, ok: 'Guardar' }).then(n => { if (n) { tocar('listas', { ...l, nombre: n }); pintar(); } });
+    window.VAComun.dlg({ titulo: 'Renombrar lista', campo: { valor: l.nombre }, ok: 'Guardar' }).then(n => { if (n) { tocar('listas', { ...l, nombre: n }); avisarLista(l.id, 'Lista renombrada', n); pintar(); } });
   });
   $('#main').querySelectorAll('[data-bor]').forEach(b => b.onclick = () => {
     const l = S.listas[b.dataset.bor];
-    window.VAComun.dlg({ titulo: 'Borrar lista', texto: `¿Borrar «${l.nombre}»? Se puede recuperar desde Ajustes.`, ok: 'Borrar', peligro: true }).then(si => { if (si) { tocar('listas', { ...l, borrado: true }); pintar(); } });
+    window.VAComun.dlg({ titulo: 'Borrar lista', texto: `¿Mover «${l.nombre}» a listas borradas?`, ok: 'Borrar', peligro: true }).then(si => { if (si) { tocar('listas', { ...l, borrado: true }); avisarLista(l.id, 'Lista borrada', l.nombre); pintar(); } });
+  });
+  $('#main').querySelectorAll('[data-rl]').forEach(b => b.onclick = () => {
+    const l = S.listas[b.dataset.rl]; if (!l) return;
+    tocar('listas', { ...l, borrado: false }); avisarLista(l.id, 'Lista restaurada', l.nombre); pintar();
+  });
+  $('#main').querySelectorAll('[data-defl]').forEach(b => b.onclick = () => {
+    const l = S.listas[b.dataset.defl]; if (!l) return;
+    window.VAComun.dlg({ titulo: 'Borrar definitivamente', texto: `¿Borrar «${l.nombre}» definitivamente?`, ok: 'Borrar', peligro: true })
+      .then(si => { if (si) { tocar('listas', { ...l, eliminado: true }); avisarLista(l.id, 'Lista eliminada', l.nombre); pintar(); } });
   });
   $('#bNueva').onclick = () => {
     window.VAComun.dlg({ titulo: 'Nueva lista', campo: { placeholder: 'Nombre de la lista' }, check: { texto: '🔒 Solo para mí (si no, la compartes con tu pareja)', valor: false }, ok: 'Crear' }).then(r => {
       if (!r) return;
-      tocar('listas', { id: nid('l'), nombre: r.texto, modo: 'hechas', orden: listasVivas().length, borrado: false, ...(r.check ? { privada: true } : {}) }); pintar();
+      const nl = { id: nid('l'), nombre: r.texto, modo: 'hechas', orden: listasVivas().length, borrado: false, ...(r.check ? { privada: true } : {}) };
+      tocar('listas', nl); if (!nl.privada) avisarLista(nl.id, 'Nueva lista', nl.nombre); pintar();
     });
   };
 }
 
+const ICONO_REFR = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17.7 2.5v4h-4"/><path d="M6.3 21.5v-4h4"/></svg>';
+
 function abrirLista(id) {
-  listaAbierta = id; $('#main').classList.remove('llenar');
-  reordenar(id);
-  pintarLista();
+  tarSel = new Set([id]);
+  tarDespAbierto = false;
+  ir('tareas');
 }
-function pintarLista() {
-  const l = S.listas[listaAbierta];
-  if (!l || l.borrado) { listaAbierta = null; return pintarListas(); }
-  $('#titulo').textContent = l.nombre;
-  if (!$('#vistaLista') || $('#vistaLista').dataset.id !== l.id) {
-    $('#main').innerHTML = `<div id="vistaLista" data-id="${l.id}">
-      <h2><button class="ib" id="bVolver">←</button><span class="t">${esc(l.nombre)}</span>
-        <button class="btn sec" id="bModo" style="font-size:12px;padding:6px 8px"></button></h2>
-      <form class="alta" id="fAlta"><input id="iAlta" list="dlArch" placeholder="Nueva tarea…" autocomplete="off"><button class="btn">+</button><button type="button" class="btn sec" id="bRefr" title="Refrescar orden"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17.7 2.5v4h-4"/><path d="M6.3 21.5v-4h4"/></svg></button></form>
-      <datalist id="dlArch"></datalist>
-      <div id="filas"></div></div>`;
-    $('#bVolver').onclick = () => { listaAbierta = null; pintar(); };
-    $('#bRefr').onclick = () => { reordenar(listaAbierta); pintarLista(); };
-    $('#bModo').onclick = () => { const x = S.listas[listaAbierta]; tocar('listas', { ...x, modo: x.modo === 'archivar' ? 'hechas' : 'archivar' }); pintarLista(); };
+
+function subPanelHtml(sub) {
+  const todasH = vivas().filter(t => t.sublistaId === sub.id);
+  const actH = todasH.filter(t => !t.borrado && !t.archivada);
+  if (!ordenSub[sub.id]) ordenSub[sub.id] = ordenar(actH.slice()).map(t => t.id);
+  actH.forEach(t => { if (!ordenSub[sub.id].includes(t.id)) ordenSub[sub.id].push(t.id); });
+  const setA = new Set(actH.map(t => t.id));
+  const filasH = ordenSub[sub.id].map(id => S.tareas[id]).filter(t => t && setA.has(t.id));
+  const archH = todasH.filter(t => t.archivada && !t.borrado).sort((a, b) => a.concepto.localeCompare(b.concepto));
+  const papH = todasH.filter(t => t.borrado).sort((a, b) => (b.actualizado || 0) - (a.actualizado || 0));
+  const openH = subSecAbiertas.has(sub.id + '|hechas');
+  const openP = subSecAbiertas.has(sub.id + '|papelera');
+  let h = `<div class="sub-panel" data-sub-panel="${sub.id}">`;
+  h += `<form class="sub-alta" data-sub-alta="${sub.id}">
+    <input type="text" placeholder="Nueva tarea en «${esc(sub.concepto)}»…" autocomplete="off">
+    <button type="submit" class="btn">+</button>
+    <button type="button" class="btn sec" data-sub-refr="${sub.id}" title="Pasar tachadas de esta sublista a Hechas">${ICONO_REFR}</button>
+  </form>`;
+  h += filasH.length ? `<div class="card">${filasH.map(t => filaHtml(t, false)).join('')}</div>` : '<div class="vacio">Sin tareas en esta sublista</div>';
+  h += `<details data-sub-sec="${sub.id}|hechas"${openH ? ' open' : ''}><summary>Hechas (${archH.length})</summary>`;
+  h += archH.length ? `<div class="card">${archH.map(t =>
+    `<div class="mini"><span>${esc(t.concepto)}</span><button class="btn sec" data-rest="${t.id}">Añadir</button><button class="ib del-row" data-pap="${t.id}" title="A la papelera" aria-label="A la papelera">🗑️</button></div>`).join('')}</div>` : '<div class="vacio">Ninguna tarea hecha</div>';
+  h += `</details>`;
+  h += `<details data-sub-sec="${sub.id}|papelera"${openP ? ' open' : ''}><summary>Papelera (${papH.length})</summary>`;
+  h += papH.length ? `<div class="card">${papH.map(t =>
+    `<div class="mini"><span>${esc(t.concepto)}</span><button class="btn sec" data-recu="${t.id}">Restaurar</button><button class="btn peligro" data-def="${t.id}">Borrar</button></div>`).join('')}</div>` : '<div class="vacio">Papelera vacía</div>';
+  h += `</details></div>`;
+  return h;
+}
+
+function pintarSecciones(cont, { todas, ordArr, mostrarLista, repintar }) {
+  const openH = !!cont.querySelector('details[data-sec="hechas"]')?.open;
+  const openP = !!cont.querySelector('details[data-sec="papelera"]')?.open;
+  cont.querySelectorAll('details[data-sub-sec]').forEach(d => {
+    if (d.open) subSecAbiertas.add(d.dataset.subSec); else subSecAbiertas.delete(d.dataset.subSec);
+  });
+  const activas = todas.filter(t => !t.borrado && !t.archivada);
+  activas.forEach(t => { if (!ordArr.includes(t.id)) ordArr.push(t.id); });
+  const setAct = new Set(activas.map(t => t.id));
+  const filas = ordArr.map(id => S.tareas[id]).filter(t => t && setAct.has(t.id));
+  const arch = todas.filter(t => t.archivada && !t.borrado).sort((a, b) => a.concepto.localeCompare(b.concepto));
+  const pap = todas.filter(t => t.borrado).sort((a, b) => (b.actualizado || 0) - (a.actualizado || 0));
+  const cab = `<div class="cabfila"><span class="est">Estado</span><span class="con"></span><span class="col-c">Urgen.</span><span class="col-c">Import.</span><span class="col-c">Durac.</span><span class="col-del"></span></div>`;
+  const nomL = t => mostrarLista && S.listas[t.lista] ? `<small style="color:var(--gris);display:block">${esc(S.listas[t.lista].nombre)}</small>` : '';
+  let h = `<div class="sec-tit">Activas (${filas.length})</div>`;
+  h += filas.length ? `<div class="card">${cab}${filas.map(t => {
+    if (!t.esSublista) return filaHtml(t, mostrarLista);
+    const abierta = subAbiertas.has(t.id);
+    return filaHtml(t, mostrarLista) + (abierta ? subPanelHtml(t) : '');
+  }).join('')}</div>` : '<div class="vacio">Sin tareas activas</div>';
+  h += `<div class="leyenda">Bandera: marca hecha · ↻ pasa las tachadas a Hechas y reordena · 🗑️ envía a Papelera.</div>`;
+  h += `<details data-sec="hechas"${openH ? ' open' : ''}><summary>Hechas (${arch.length})</summary>`;
+  h += arch.length ? `<div class="card">${arch.map(t =>
+    `<div class="mini"><span>${t.esSublista ? '📂 ' : ''}${esc(t.concepto)}${nomL(t)}</span><button class="btn sec" data-rest="${t.id}">Añadir</button><button class="ib del-row" data-pap="${t.id}" title="A la papelera" aria-label="A la papelera">🗑️</button></div>`).join('')}</div>` : '<div class="vacio" style="padding:10px">Ninguna tarea hecha</div>';
+  h += `</details>`;
+  h += `<details data-sec="papelera"${openP ? ' open' : ''}><summary>Papelera (${pap.length})</summary>`;
+  h += pap.length ? `<div class="card">${pap.map(t =>
+    `<div class="mini"><span>${t.esSublista ? '📂 ' : ''}${esc(t.concepto)}${nomL(t)}</span><button class="btn sec" data-recu="${t.id}">Restaurar</button><button class="btn peligro" data-def="${t.id}">Borrar</button></div>`).join('')}</div>` : '<div class="vacio" style="padding:10px">Papelera vacía</div>';
+  h += `</details>`;
+  cont.innerHTML = h;
+  cont.querySelectorAll('[data-sub-tog]').forEach(b => b.onclick = () => {
+    const id = b.dataset.subTog;
+    if (subAbiertas.has(id)) subAbiertas.delete(id); else subAbiertas.add(id);
+    repintar();
+  });
+  cont.querySelectorAll('form[data-sub-alta]').forEach(f => f.onsubmit = ev => {
+    ev.preventDefault();
+    const subId = f.dataset.subAlta, sub = S.tareas[subId]; if (!sub) return;
+    const inp = f.querySelector('input'); const txt = (inp.value || '').trim(); if (!txt) return;
+    const archH = vivas().find(t => t.sublistaId === subId && t.archivada && !t.borrado && t.concepto.toLowerCase() === txt.toLowerCase());
+    if (archH) {
+      tocar('tareas', { ...archH, archivada: false, est: 'pendiente', prevista: hoy() });
+      (ordenSub[subId] ||= []).unshift(archH.id);
+      sincronizarSublista(subId);
+      avisarLista(sub.lista, 'Añadida', archH.concepto);
+    } else {
+      const nt = nuevaTarea(sub.lista, txt, { sublistaId: subId });
+      (ordenSub[subId] ||= []).unshift(nt.id);
+    }
+    inp.value = '';
+    repintar();
+  });
+  cont.querySelectorAll('[data-sub-refr]').forEach(b => b.onclick = () => {
+    pasarTachadasSublistaAHechas(b.dataset.subRefr);
+    repintar();
+  });
+  cont.querySelectorAll('details[data-sub-sec]').forEach(d => d.ontoggle = () => {
+    if (d.open) subSecAbiertas.add(d.dataset.subSec); else subSecAbiertas.delete(d.dataset.subSec);
+  });
+  cont.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => {
+    const [id, c] = b.dataset.rot.split('|'); const t = S.tareas[id];
+    if (!t) return;
+    if (c === 'est') { fijar(t, 'est', t.est === 'hecho' ? 'pendiente' : 'hecho'); repintar(); }
+    else matchcode(id, c);
+  });
+  cont.querySelectorAll('[data-ed]').forEach(e => e.onclick = () => editar(e.dataset.ed));
+  cont.querySelectorAll('[data-pap]').forEach(b => b.onclick = () => {
+    const t = S.tareas[b.dataset.pap]; if (!t) return;
+    window.VAComun.dlg({ titulo: 'Enviar a la papelera', texto: `¿Mover «${t.concepto}» a la papelera?`, ok: 'A la papelera', peligro: true })
+      .then(si => {
+        if (si) {
+          tocar('tareas', { ...t, borrado: true });
+          if (t.esSublista) vivas().filter(h => h.sublistaId === t.id && !h.borrado).forEach(h => tocar('tareas', { ...h, borrado: true }));
+          if (t.sublistaId) sincronizarSublista(t.sublistaId);
+          avisarLista(t.lista, 'A la papelera', t.concepto);
+          repintar();
+        }
+      });
+  });
+  cont.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => {
+    const t = S.tareas[b.dataset.rest]; if (!t) return;
+    tocar('tareas', { ...t, archivada: false, est: 'pendiente', prevista: hoy() });
+    if (t.sublistaId) { (ordenSub[t.sublistaId] ||= []).unshift(t.id); sincronizarSublista(t.sublistaId); }
+    else ordArr.unshift(t.id);
+    avisarLista(t.lista, 'Añadida', t.concepto); repintar();
+  });
+  cont.querySelectorAll('[data-recu]').forEach(b => b.onclick = () => {
+    const t = S.tareas[b.dataset.recu]; if (!t) return;
+    // [K 13-12] Restaurar desde Papelera vuelve SIEMPRE a Activas (no archivada, pendiente)
+    tocar('tareas', { ...t, borrado: false, archivada: false, est: 'pendiente' });
+    if (t.sublistaId) { (ordenSub[t.sublistaId] ||= []).unshift(t.id); sincronizarSublista(t.sublistaId); }
+    else if (!ordArr.includes(t.id)) ordArr.unshift(t.id);
+    avisarLista(t.lista, 'Restaurada', t.concepto);
+    repintar();
+  });
+  cont.querySelectorAll('[data-def]').forEach(b => b.onclick = () => {
+    const t = S.tareas[b.dataset.def]; if (!t) return;
+    window.VAComun.dlg({ titulo: 'Borrar definitivamente', texto: `¿Borrar «${t.concepto}» definitivamente?`, ok: 'Borrar', peligro: true })
+      .then(si => {
+        if (si) {
+          tocar('tareas', { ...t, eliminado: true });
+          if (t.esSublista) vivas().filter(h => h.sublistaId === t.id).forEach(h => tocar('tareas', { ...h, eliminado: true }));
+          if (t.sublistaId) sincronizarSublista(t.sublistaId);
+          avisarLista(t.lista, 'Eliminada', t.concepto);
+          repintar();
+        }
+      });
+  });
+}
+
+function itemsDestinoTareas() {
+  const ls = listasVivas(), out = [];
+  ls.forEach(l => {
+    out.push({ id: l.id, nombre: l.nombre, busqueda: l.nombre });
+    vivas().filter(t => t.esSublista && t.lista === l.id && !t.borrado && !t.archivada)
+      .sort((a, b) => a.concepto.localeCompare(b.concepto))
+      .forEach(s => out.push({ id: s.id, nombre: s.concepto, etiqueta: '↳ ' + s.concepto, sub: 'sublista', indent: true, busqueda: l.nombre + ' ' + s.concepto }));
+  });
+  return out;
+}
+
+function abrirCrearSublista(nombreIni) {
+  const ls = listasVivas();
+  if (!ls.length) { avisoDlg('Crea primero una lista en la pestaña Listas.'); return; }
+  const curId = $('#sListaT')?._vaMcApi ? $('#sListaT')._vaMcApi.getVal() : '';
+  const actIds = idsFiltro(ls);
+  const unica = actIds.size === 1 ? ls.find(l => actIds.has(l.id)) : null;
+  let defPadre = ls[0].id;
+  if (curId && S.listas[curId] && !S.listas[curId].borrado) defPadre = curId;
+  else if (curId && S.tareas[curId] && S.tareas[curId].esSublista && S.listas[S.tareas[curId].lista]) defPadre = S.tareas[curId].lista;
+  else if (unica) defPadre = unica.id;
+  window.VAComun.dlg({
+    titulo: 'Nueva sublista',
+    campo: { valor: nombreIni || '', placeholder: 'Nombre de la sublista' },
+    select: { label: 'Dentro de la lista', valor: defPadre, opciones: ls.map(l => ({ value: l.id, label: l.nombre })) },
+    ok: 'Guardar y volver'
+  }).then(r => {
+    if (!r || !r.texto) return;
+    const padreId = (r.select && S.listas[r.select]) ? r.select : defPadre;
+    const sub = nuevaTarea(padreId, r.texto, { esSublista: true });
+    ordenTodas.unshift(sub.id);
+    subAbiertas.add(sub.id);
+    if (tarSel !== null && !tarSel.has(padreId)) {
+      tarSel.add(padreId);
+      if (tarSel.size === listasVivas().length) tarSel = null;
+    }
+    pintarTareas();
+    if ($('#sListaT')?._vaMcApi) $('#sListaT')._vaMcApi.setVal(sub.id);
+  });
+}
+
+function altaOpcDef() {
+  const a = A();
+  return { urg: a.defUrg, limite: limiteDefecto(), imp: a.defImp, dur: a.defDur, prevista: hoy() };
+}
+function altaOpcActual() {
+  if (!altaOpc) altaOpc = altaOpcDef();
+  return altaOpc;
+}
+function altaOpcEsDef(o) {
+  const d = altaOpcDef();
+  return o.urg === d.urg && o.imp === d.imp && o.dur === d.dur && o.prevista === d.prevista && (o.urg !== 'fecha' || o.limite === d.limite);
+}
+
+function pintarTareas() {
+  const ls = listasVivas();
+  const actIds = idsFiltro(ls);
+  const nSel = actIds.size, nTot = ls.length;
+  const unicaLista = nSel === 1 ? ls.find(l => actIds.has(l.id)) : null;
+  $('#titulo').textContent = unicaLista ? unicaLista.nombre : 'Tareas';
+  if (!$('#vistaTareas')) {
+    $('#main').innerHTML = `<div id="vistaTareas">
+      <div class="f-drop" id="tarFiltroBox">
+        <button type="button" class="f-head" id="tarFiltroHead" aria-expanded="false">
+          <span>Listas</span>
+          <span class="f-res" id="tarFiltroRes">Todas</span>
+          <span class="f-car" id="tarFiltroCar">▸</span>
+        </button>
+        <div class="f-body" id="tarFiltroBody" hidden></div>
+      </div>
+      <form class="alta" id="fAlta">
+        <input id="iAlta" placeholder="Nueva tarea…" autocomplete="off">
+        <input id="sListaT" type="text" autocomplete="off" placeholder="Lista" aria-label="Lista destino">
+        <button class="btn">+</button>
+        <button type="button" class="btn sec" id="bRefr" title="Pasar tachadas a Hechas y reordenar">${ICONO_REFR}</button>
+      </form>
+      <div class="f-drop" id="tarOpcBox">
+        <button type="button" class="f-head" id="tarOpcHead" aria-expanded="false">
+          <span>Opciones de nueva tarea</span>
+          <span class="f-res" id="tarOpcRes">Por defecto</span>
+          <span class="f-car" id="tarOpcCar">▸</span>
+        </button>
+        <div class="f-body" id="tarOpcBody" hidden></div>
+      </div>
+      <div id="filas"></div>
+    </div>`;
+    if (window.VAComun && window.VAComun.matchcode) {
+      window.VAComun.matchcode($('#sListaT'), {
+        objeto: true,
+        getItems: itemsDestinoTareas,
+        labelNuevo: '+ Crear sublista…',
+        onCreate: txt => abrirCrearSublista(txt)
+      });
+    }
+    $('#tarFiltroHead').onclick = () => { tarDespAbierto = !tarDespAbierto; pintarTareas(); };
+    $('#tarOpcHead').onclick = () => { tarOpcAbierto = !tarOpcAbierto; pintarTareas(); };
+    $('#bRefr').onclick = () => { reordenarTodas(true); pintarTareas(); };
     $('#fAlta').onsubmit = ev => {
       ev.preventDefault();
       const txt = $('#iAlta').value.trim(); if (!txt) return;
-      const arch = vivas().find(t => t.lista === listaAbierta && t.archivada && !t.borrado && t.concepto.toLowerCase() === txt.toLowerCase());
-      if (arch) { tocar('tareas', { ...arch, archivada: false, est: 'pendiente', prevista: hoy() }); orden.unshift(arch.id); }
-      else orden.unshift(nuevaTarea(listaAbierta, txt).id);
-      $('#iAlta').value = ''; pintarLista();
+      const destId = ($('#sListaT')?._vaMcApi ? $('#sListaT')._vaMcApi.getVal() : '') || (listasVivas()[0]?.id);
+      if (!destId) { avisoDlg('Crea primero una lista en la pestaña Listas.'); return; }
+      const opc = altaOpcActual();
+      const extraOpc = {
+        urg: opc.urg, imp: opc.imp, dur: opc.dur,
+        prevista: opc.prevista || hoy(),
+        limite: opc.urg === 'fecha' ? (opc.limite || limiteDefecto()) : null
+      };
+      const subDest = S.tareas[destId] && S.tareas[destId].esSublista && !S.tareas[destId].eliminado && !S.tareas[destId].borrado && !S.tareas[destId].archivada ? S.tareas[destId] : null;
+      if (subDest) {
+        const archH = vivas().find(t => t.sublistaId === subDest.id && t.archivada && !t.borrado && t.concepto.toLowerCase() === txt.toLowerCase());
+        if (archH) {
+          tocar('tareas', { ...archH, ...extraOpc, archivada: false, est: 'pendiente' });
+          (ordenSub[subDest.id] ||= []).unshift(archH.id);
+          sincronizarSublista(subDest.id);
+          avisarLista(subDest.lista, 'Añadida', archH.concepto);
+        } else {
+          const nt = nuevaTarea(subDest.lista, txt, Object.assign({ sublistaId: subDest.id }, extraOpc));
+          (ordenSub[subDest.id] ||= []).unshift(nt.id);
+        }
+        subAbiertas.add(subDest.id);
+      } else {
+        const arch = vivas().find(t => !t.sublistaId && t.lista === destId && t.archivada && !t.borrado && t.concepto.toLowerCase() === txt.toLowerCase());
+        if (arch) { tocar('tareas', { ...arch, ...extraOpc, archivada: false, est: 'pendiente' }); ordenTodas.unshift(arch.id); avisarLista(destId, 'Añadida', arch.concepto); }
+        else ordenTodas.unshift(nuevaTarea(destId, txt, extraOpc).id);
+      }
+      $('#iAlta').value = '';
+      altaOpc = null;
+      pintarTareas();
     };
   }
-  $('#bModo').textContent = l.modo === 'archivar' ? 'Hechas: archivar al ↻' : 'Hechas: dejar';
-  const todas = vivas().filter(t => t.lista === l.id);
-  const activas = todas.filter(t => !t.borrado && !t.archivada);
-  activas.forEach(t => { if (!orden.includes(t.id)) orden.push(t.id); });
-  const filas = orden.map(id => S.tareas[id]).filter(t => t && !t.eliminado && !t.borrado && !t.archivada && t.lista === l.id);
-  const arch = todas.filter(t => t.archivada && !t.borrado).sort((a, b) => a.concepto.localeCompare(b.concepto));
-  const pap = todas.filter(t => t.borrado);
-  $('#dlArch').innerHTML = arch.map(t => `<option value="${esc(t.concepto)}">`).join('');
-  const cab = `<div class="cabfila"><span class="est">Estado</span><span class="con"></span><span>Urgencia</span><span>Importancia</span><span>Duración</span></div>`;
-  let h = filas.length ? `<div class="card">${cab}${filas.map(filaHtml).join('')}</div>` : '<div class="vacio">Lista vacía</div>';
-  h += `<div class="leyenda">Bandera: 1 toque cambia el estado · otros iconos: tocar y elegir · texto: editar la tarea · ↻ reordena.</div>`;
-  if (arch.length) h += `<details><summary>Para volver a añadir (${arch.length})</summary><div class="card">${arch.map(t =>
-    `<div class="mini"><span>${esc(t.concepto)}</span><button class="btn sec" data-rest="${t.id}">Añadir</button></div>`).join('')}</div></details>`;
-  if (pap.length) h += `<details><summary>Papelera (${pap.length})</summary><div class="card">${pap.map(t =>
-    `<div class="mini"><span>${esc(t.concepto)}</span><button class="btn sec" data-recu="${t.id}">Restaurar</button><button class="btn peligro" data-def="${t.id}">Borrar</button></div>`).join('')}</div></details>`;
-  const f = $('#filas'); f.innerHTML = h;
-  f.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => {
-    const [id, c] = b.dataset.rot.split('|'); const t = S.tareas[id];
-    if (c === 'est') { fijar(t, 'est', t.est === 'hecho' ? 'pendiente' : 'hecho'); pintarLista(); }
-    else matchcode(id, c);
-  });
-  f.querySelectorAll('[data-ed]').forEach(e => e.onclick = () => editar(e.dataset.ed));
-  f.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.rest]; tocar('tareas', { ...t, archivada: false, est: 'pendiente', prevista: hoy() }); orden.unshift(t.id); pintarLista(); });
-  f.querySelectorAll('[data-recu]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.recu]; tocar('tareas', { ...t, borrado: false }); orden.push(t.id); pintarLista(); });
-  f.querySelectorAll('[data-def]').forEach(b => b.onclick = () => { const t = S.tareas[b.dataset.def]; window.VAComun.dlg({ titulo: 'Borrar definitivamente', texto: `¿Borrar «${t.concepto}» definitivamente?`, ok: 'Borrar', peligro: true }).then(si => { if (si) { tocar('tareas', { ...t, eliminado: true }); pintarLista(); } }); });
+  // Desplegable "Opciones de nueva tarea" (contraído por defecto): Urgencia / Fecha límite / Importancia / Duración / Fecha prevista / Nueva sublista
+  const opc = altaOpcActual();
+  $('#tarOpcRes').textContent = altaOpcEsDef(opc) ? 'Por defecto' : 'Personalizado';
+  $('#tarOpcCar').textContent = tarOpcAbierto ? '▾' : '▸';
+  $('#tarOpcHead').setAttribute('aria-expanded', tarOpcAbierto ? 'true' : 'false');
+  const oBody = $('#tarOpcBody');
+  oBody.hidden = !tarOpcAbierto;
+  if (tarOpcAbierto) {
+    oBody.innerHTML = `<div class="dos">
+        <div class="campo"><label for="altaUrg">Urgencia</label><select id="altaUrg">${opciones('urg', opc.urg)}</select></div>
+        <div class="campo"><label for="altaLim">Fecha límite</label><input type="date" id="altaLim" value="${esc(opc.urg === 'fecha' ? (opc.limite || limiteDefecto()) : '')}"${opc.urg !== 'fecha' ? ' disabled' : ''}></div>
+      </div>
+      <div class="dos">
+        <div class="campo"><label for="altaImp">Importancia</label><select id="altaImp">${opciones('imp', opc.imp)}</select></div>
+        <div class="campo"><label for="altaDur">Duración</label><select id="altaDur">${opciones('dur', opc.dur)}</select></div>
+      </div>
+      <div class="campo"><label for="altaPrev">Fecha prevista</label><input type="date" id="altaPrev" value="${esc(opc.prevista || hoy())}"></div>
+      <button type="button" class="btn sec" id="btnAltaSub" style="width:100%">+ Nueva sublista</button>`;
+    $('#altaUrg').onchange = e => {
+      opc.urg = e.target.value;
+      if (opc.urg === 'fecha' && !opc.limite) opc.limite = limiteDefecto();
+      pintarTareas();
+    };
+    $('#altaLim').onchange = e => { opc.limite = e.target.value || limiteDefecto(); $('#tarOpcRes').textContent = altaOpcEsDef(opc) ? 'Por defecto' : 'Personalizado'; };
+    $('#altaImp').onchange = e => { opc.imp = e.target.value; $('#tarOpcRes').textContent = altaOpcEsDef(opc) ? 'Por defecto' : 'Personalizado'; };
+    $('#altaDur').onchange = e => { opc.dur = e.target.value; $('#tarOpcRes').textContent = altaOpcEsDef(opc) ? 'Por defecto' : 'Personalizado'; };
+    $('#altaPrev').onchange = e => { opc.prevista = e.target.value || hoy(); $('#tarOpcRes').textContent = altaOpcEsDef(opc) ? 'Por defecto' : 'Personalizado'; };
+    $('#btnAltaSub').onclick = () => abrirCrearSublista(($('#iAlta')?.value || '').trim());
+    if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects(oBody);
+  }
+  // Resumen y desplegable de filtro Listas (marcar/desmarcar; se contrae tocando la cabecera)
+  const resTxt = nTot === 0 ? 'Sin listas' : nSel === nTot ? 'Todas' : nSel === 0 ? 'Ninguna' : unicaLista ? unicaLista.nombre : `${nSel} listas`;
+  $('#tarFiltroRes').textContent = resTxt;
+  $('#tarFiltroCar').textContent = tarDespAbierto ? '▾' : '▸';
+  $('#tarFiltroHead').setAttribute('aria-expanded', tarDespAbierto ? 'true' : 'false');
+  const fBody = $('#tarFiltroBody');
+  fBody.hidden = !tarDespAbierto;
+  if (tarDespAbierto) {
+    fBody.innerHTML = `<div class="f-acts"><button type="button" id="tarFilTodas">Todas</button><button type="button" id="tarFilNinguna">Ninguna</button></div>` +
+      ls.map(l => `<label class="f-chk"><input type="checkbox" data-fl-chk="${l.id}"${actIds.has(l.id) ? ' checked' : ''}><span>${esc(l.nombre)}</span></label>`).join('');
+    fBody.querySelectorAll('[data-fl-chk]').forEach(chk => chk.onchange = () => {
+      const next = new Set(actIds);
+      if (chk.checked) next.add(chk.dataset.flChk); else next.delete(chk.dataset.flChk);
+      tarSel = next.size === ls.length ? null : next;
+      reordenarTodas(false);
+      pintarTareas();
+    });
+    $('#tarFilTodas').onclick = () => { tarSel = null; reordenarTodas(false); pintarTareas(); };
+    $('#tarFilNinguna').onclick = () => { tarSel = new Set(); reordenarTodas(false); pintarTareas(); };
+  }
+  // Selector matchcode de lista/sublista a la derecha de "Nueva tarea…": si hay filtro de 1 lista, la propone por defecto
+  const selL = $('#sListaT'), mcApi = selL && selL._vaMcApi;
+  const itemsDest = itemsDestinoTareas();
+  const prevSel = mcApi ? mcApi.getVal() : '';
+  const filtroClave = [...actIds].sort().join(',');
+  let elegido = '';
+  const prevValido = prevSel && itemsDest.some(x => x.id === prevSel);
+  if (unicaLista) {
+    const prevEnUnica = prevValido && (prevSel === unicaLista.id || (S.tareas[prevSel] && S.tareas[prevSel].lista === unicaLista.id));
+    if (tarUltFiltroClave !== filtroClave || !prevEnUnica) elegido = unicaLista.id;
+    else elegido = prevSel;
+  } else if (prevValido) {
+    elegido = prevSel;
+  } else if (ls.length) {
+    const primera = ls.find(l => actIds.has(l.id)) || ls[0];
+    elegido = primera.id;
+  }
+  if (mcApi) mcApi.setVal(elegido);
+  tarUltFiltroClave = filtroClave;
+  selL.hidden = ls.length === 0;
+  const todas = vivas().filter(t => !t.sublistaId && actIds.has(t.lista));
+  pintarSecciones($('#filas'), { todas, ordArr: ordenTodas, mostrarLista: !unicaLista, repintar: pintarTareas });
 }
-function filaHtml(t) {
-  const cls = (t.est === 'hecho' ? ' hecho' : '') + (grupo(t) === 0 ? ' top' : '');
-  const sub = t.urg === 'fecha' ? `<small>límite ${corta(t.limite)}</small>` : '';
-  const chip = c => `<button class="chip" data-rot="${t.id}|${c}" title="${NOMBRE_CAMPO[c]}: ${DESC[c][t[c]][0]}">${icono(c, t)}</button>`;
+
+function filaHtml(t, mostrarLista) {
+  const esSub = !!t.esSublista;
+  const abierta = esSub && subAbiertas.has(t.id);
+  const cls = (t.est === 'hecho' ? ' hecho' : '') + (grupo(t) === 0 ? ' top' : '') + (esSub ? ' sub-row' : '');
+  const subParts = [];
+  if (mostrarLista && S.listas[t.lista]) subParts.push(esc(S.listas[t.lista].nombre));
+  if (t.urg === 'fecha' && t.limite) subParts.push('límite ' + corta(t.limite));
+  const sub = subParts.length ? `<small>${subParts.join(' · ')}</small>` : '';
+  let badge = '';
+  if (esSub) {
+    const hs = vivas().filter(x => x.sublistaId === t.id && !x.borrado && !x.archivada);
+    const nh = hs.filter(x => x.est === 'hecho').length;
+    badge = `<span class="sub-badge">${nh}/${hs.length}</span>`;
+  }
+  const tog = esSub ? `<button type="button" class="sub-tog" data-sub-tog="${t.id}" aria-expanded="${abierta ? 'true' : 'false'}" title="${abierta ? 'Contraer sublista' : 'Desplegar sublista'}">${abierta ? '▾' : '▸'}</button>` : '';
+  const chip = c => {
+    const meta = DESC[c][t[c]] || DESC[c][VALORES[c][0]];
+    return `<button class="chip" data-rot="${t.id}|${c}" title="${NOMBRE_CAMPO[c]}: ${meta[0]}">${icono(c, t)}</button>`;
+  };
   const e = t.est === 'hecho' ? 'hecho' : 'pendiente';
   const est = `<button class="chip est" data-rot="${t.id}|est" title="Estado: ${DESC.est[e][0]} (toca para cambiar)">${ICONO.est[e]}</button>`;
-  return `<div class="fila${cls}">${est}<div class="con" data-ed="${t.id}">${esc(t.concepto)}${sub}</div>${chip('urg')}${chip('imp')}${chip('dur')}</div>`;
+  const del = `<button class="ib del-row" data-pap="${t.id}" title="A la papelera" aria-label="A la papelera">🗑️</button>`;
+  return `<div class="fila${cls}" data-tid="${t.id}">${tog}${est}<div class="con" data-ed="${t.id}">${esc(t.concepto)}${badge}${sub}</div>${chip('urg')}${chip('imp')}${chip('dur')}${del}</div>`;
 }
 
 // ---------- Match code [K 26-11]: 1.er toque abre las opciones, 2.º toque elige. Fecha límite → 3.er toque en el día. ----------
@@ -440,7 +863,29 @@ function opciones(campo, v) { return VALORES[campo].map(x => `<option value="${x
 function editar(id) {
   const t0 = S.tareas[id]; if (!t0) return; const d = $('#dlg');
   const cur = () => S.tareas[id];
-  const cambia = (k, v) => { const c = { ...cur(), [k]: v }; if (k === 'urg') c.limite = v === 'fecha' ? (cur().limite || limiteDefecto()) : null; tocar('tareas', c); };
+  const cambia = (k, v) => {
+    const prev = cur();
+    const c = { ...prev, [k]: v };
+    if (k === 'urg') c.limite = v === 'fecha' ? (prev.limite || limiteDefecto()) : null;
+    if (k === 'limite' && c.urg === 'fecha' && !c.limite) c.limite = limiteDefecto();
+    if (k === 'lista' && c.sublistaId && S.tareas[c.sublistaId]?.lista !== v) delete c.sublistaId;
+    const privAntes = !!(S.listas[prev.lista] && S.listas[prev.lista].privada);
+    const privDesp = !!(S.listas[c.lista] && S.listas[c.lista].privada);
+    const moverPriv = tid => {
+      if (k !== 'lista' || privAntes === privDesp) return;
+      if (privDesp) { S.pend['fant:tareas/' + tid] = 1; delete S.pend['qp:tareas/' + tid]; }
+      else { S.pend['qp:tareas/' + tid] = 1; delete S.pend['fant:tareas/' + tid]; }
+    };
+    moverPriv(c.id);
+    tocar('tareas', c);
+    if (k === 'lista' && c.esSublista) {
+      vivas().filter(x => x.sublistaId === c.id).forEach(h => { moverPriv(h.id); tocar('tareas', { ...h, lista: v }); });
+    }
+    if (v !== prev[k]) {
+      avisarLista(c.lista, 'Editada', c.concepto);
+      if (k === 'lista' && prev.lista !== c.lista) avisarLista(prev.lista, 'Movida', c.concepto);
+    }
+  };
   const sel = (k, campo) => `<select data-k="${k}">${opciones(campo, t0[k])}</select>`;
   d.innerHTML = `<div class="edcab"><input id="edC" value="${esc(t0.concepto)}" autocomplete="off"><button class="ib" id="edMas" title="Más opciones">⚙</button><button class="ib" id="edX" title="Cerrar" autofocus>✕</button></div>
     <div id="edOpc" hidden style="margin-top:14px">
@@ -448,7 +893,7 @@ function editar(id) {
       <div class="dos"><div class="campo"><label>Urgencia</label>${sel('urg', 'urg')}</div><div class="campo"><label>Fecha límite</label><input type="date" data-k="limite"></div></div>
       <div class="dos"><div class="campo"><label>Importancia</label>${sel('imp', 'imp')}</div><div class="campo"><label>Duración</label>${sel('dur', 'dur')}</div></div>
       <div class="campo"><label>Fecha prevista</label><input type="date" data-k="prevista" value="${t0.prevista || ''}"></div>
-      <div class="acciones"><button class="btn sec" id="edArch">Archivar</button><button class="btn peligro der" id="edPap">A la papelera</button></div>
+      <div class="acciones"><button class="btn sec" id="edArch">Pasar a Hechas</button><button class="btn peligro der" id="edPap">A la papelera</button></div>
     </div>`;
   const cerrar = () => { const v = $('#edC').value.trim(); if (v && v !== cur().concepto) cambia('concepto', v); d.close(); };
   const lim = d.querySelector('[data-k="limite"]');
@@ -458,11 +903,12 @@ function editar(id) {
   $('#edC').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cerrar(); } };
   $('#edMas').onclick = () => { $('#edOpc').hidden = !$('#edOpc').hidden; };
   d.querySelectorAll('[data-k]').forEach(e => e.onchange = () => { cambia(e.dataset.k, e.value || null); sync(); });
-  $('#edArch').onclick = () => { tocar('tareas', { ...cur(), archivada: true }); d.close(); };
-  $('#edPap').onclick = () => { tocar('tareas', { ...cur(), borrado: true }); d.close(); };
+  $('#edArch').onclick = () => { const c = cur(); tocar('tareas', { ...c, archivada: true, est: 'hecho' }); if (c.esSublista) vivas().filter(h => h.sublistaId === c.id && !h.borrado && !h.archivada).forEach(h => tocar('tareas', { ...h, archivada: true, est: 'hecho' })); if (c.sublistaId) sincronizarSublista(c.sublistaId); avisarLista(c.lista, 'Hecha', c.concepto); d.close(); };
+  $('#edPap').onclick = () => { const c = cur(); tocar('tareas', { ...c, borrado: true }); if (c.esSublista) vivas().filter(h => h.sublistaId === c.id && !h.borrado).forEach(h => tocar('tareas', { ...h, borrado: true })); if (c.sublistaId) sincronizarSublista(c.sublistaId); avisarLista(c.lista, 'A la papelera', c.concepto); d.close(); };
   d.oncancel = ev => { ev.preventDefault(); cerrar(); };   // tecla Esc / atrás
   d.onclick = ev => { const r = d.getBoundingClientRect(); if (ev.target === d && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom)) cerrar(); };
   d.onclose = () => pintar();
+  if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects(d);
   d.showModal();
 }
 
@@ -479,7 +925,8 @@ function pintarCal() {
   });
   const ini = new Date(y, m - 1, 1); const desf = (ini.getDay() + 6) % 7;
   let h = `<div class="filtro">${[{ id: '', nombre: 'Todas' }, ...listasVivas()].map(l => `<button data-fl="${l.id}"${l.id === calFiltro ? ' class="on"' : ''}>${esc(l.nombre)}</button>`).join('')}</div>`;
-  h += `<div class="calnav"><button class="btn sec" id="cAnt">‹</button><span class="t">${ini.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</span><button class="btn sec" id="cSig">›</button></div><div class="cal">`;
+  const mesTit = ini.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  h += `<div class="calnav"><button class="btn sec" id="cAnt">‹</button><span class="t">${mesTit.charAt(0).toUpperCase() + mesTit.slice(1)}</span><button class="btn sec" id="cSig">›</button></div><div class="cal">`;
   h += ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<div class="cab">${d}</div>`).join('');
   for (let i = 0; i < 42; i++) {
     const f = fechaStr(new Date(y, m - 1, 1 - desf + i));
@@ -505,7 +952,6 @@ function pintarAjustes() {
   const a = A();
   const sel = (k, campo) => `<div class="campo"><label>${NOMBRE_CAMPO[campo]}</label><select data-k="${k}">${opciones(campo, a[k])}</select></div>`;
   const num = (k, l) => `<div class="campo"><label>${l}</label><input type="number" min="0" step="1" data-k="${k}" value="${a[k]}"></div>`;
-  const borradas = Object.values(S.listas).filter(l => l.borrado && !l.eliminado);
   $('#main').innerHTML = `<div class="sec-aj">
     <h3>Cuenta</h3><div id="ajCuenta"></div>
     <h3>Valores por defecto de una tarea nueva</h3>
@@ -515,79 +961,18 @@ function pintarAjustes() {
     <h3>Prioridad</h3>
     <div class="dos">${num('pi', 'Peso importancia')}${num('pu', 'Peso urgencia')}${num('pr', 'Peso rapidez')}</div>
     <div class="dos">${num('diasRapida', 'Días rápida')}${num('diasMedia', 'Días media')}${num('diasLarga', 'Días larga')}</div>
-    ${num('margenMedio', 'Urgencia fecha: margen (días) hasta el que cuenta como medio')}
-    <div class="leyenda">Margen = días hasta el límite − días de la duración. ≤ 0 → urgencia mucho (arriba del todo).</div>
+    ${num('margenMedio', 'Urgencia fecha: margen (días) hasta el que cuenta como media')}
+    <div class="leyenda">Margen = días hasta el límite − días de la duración. ≤ 0 → Muy urgente (arriba del todo).</div>
     <h3>Papelera</h3>
     <div class="campo"><label>Vaciado automático</label><select data-k="vaciado">
       ${[[0, 'Nunca'], [30, 'Tras 30 días'], [90, 'Tras 90 días']].map(([v, t]) => `<option value="${v}"${Number(a.vaciado) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
-    ${borradas.length ? `<h3>Listas borradas</h3><div class="card">${borradas.map(l => `<div class="mini"><span>${esc(l.nombre)}</span><button class="btn sec" data-rl="${l.id}">Restaurar</button></div>`).join('')}</div>` : ''}
-    <h3>Copias</h3>
-    <div class="leyenda">La copia de todas las apps (y en Test: copiar de producción, demo y vaciar) está en <a href="../Comunes/">⚙️ Comunes</a>.</div>
-    <div class="dos" hidden>
-      <button type="button" class="btn sec" id="bBkSave">Guardar copia</button>
-      <button type="button" class="btn sec" id="bBkLoad">Recuperar copia</button>
-    </div>
-    <input type="file" id="iBkFile" accept="application/json,.json" hidden>
-    ${TEST ? `<button type="button" class="btn sec" id="bCopyProdTar" style="width:100%;margin-top:8px" hidden>Copiar tareas desde producción</button>` : ''}
     <div class="leyenda">Ajustes compartidos con todos los usuarios de la lista.</div></div>`;
   $('#main').querySelectorAll('[data-k]').forEach(e => e.onchange = () => {
     const k = e.dataset.k; let v = e.value;
     if (e.type === 'number' || k === 'vaciado') { v = Number(v); if (!isFinite(v) || v < 0) v = AJ_DEF[k]; }
     tocar('meta', { ...A(), [k]: v }); if (k === 'vaciado') vaciarPapelera(); if (k === 'defUrg') pintarAjustes();
   });
-  $('#main').querySelectorAll('[data-rl]').forEach(b => b.onclick = () => { tocar('listas', { ...S.listas[b.dataset.rl], borrado: false }); pintar(); });
-  const aplicarCopiaTareas = d => {
-    if (!d || typeof d !== 'object') return;
-    if (d.listas && typeof d.listas === 'object') Object.values(d.listas).forEach(l => { if (l && l.id) { S.listas[l.id] = l; S.pend['listas/' + l.id] = 1; } });
-    if (d.tareas && typeof d.tareas === 'object') Object.values(d.tareas).forEach(t => { if (t && t.id) { S.tareas[t.id] = t; S.pend['tareas/' + t.id] = 1; } });
-    if (d.ajustes && typeof d.ajustes === 'object') { S.ajustes = Object.assign({}, AJ_DEF, d.ajustes); S.pend['meta/ajustes'] = 1; }
-    guardar(); programarSubida(); pintar();
-  };
-  $('#bBkSave').onclick = () => {
-    const dlOne = () => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }));
-      a.download = 'tareas-copia-' + fechaStr(new Date()) + '.json';
-      document.body.appendChild(a); a.click(); a.remove();
-    };
-    if (window.VABackup) window.VABackup.openExportDialog({ moduloActual: 'tareas', datosActuales: S, onSingleExport: dlOne });
-    else dlOne();
-  };
-  $('#bBkLoad').onclick = () => $('#iBkFile').click();
-  $('#iBkFile').onchange = ev => {
-    const f = ev.target.files[0]; if (!f) return;
-    const r = new FileReader();
-    r.onload = () => {
-      try {
-        const parsed = JSON.parse(r.result);
-        if (window.VABackup && window.VABackup.isUnifiedBackup(parsed)) {
-          window.VABackup.openRestoreUnifiedDialog(parsed, { moduloActual: 'tareas', onApplyCurrent: aplicarCopiaTareas });
-        } else aplicarCopiaTareas(parsed);
-      } catch (e) { avisoDlg('Archivo de copia no válido'); }
-      ev.target.value = '';
-    };
-    r.readAsText(f);
-  };
-  if ($('#bCopyProdTar')) {
-    $('#bCopyProdTar').onclick = async () => {
-      if (!usuario || !fb) { avisoDlg('Entra con Google primero para leer producción'); return; }
-      try {
-        const [ls, ts, aj] = await Promise.all([
-          fb.fs.getDocs(fb.fs.collection(fb.db, 'espacios', 'comun', 'listas')),
-          fb.fs.getDocs(fb.fs.collection(fb.db, 'espacios', 'comun', 'tareas')),
-          fb.fs.getDoc(fb.fs.doc(fb.db, 'espacios', 'comun', 'meta', 'ajustes'))
-        ]);
-        const listas = {}, tareas = {};
-        ls.forEach(d => { listas[d.id] = d.data(); });
-        ts.forEach(d => { tareas[d.id] = d.data(); });
-        await leerPrivProd(listas, tareas);
-        aplicarCopiaTareas({ listas, tareas, ajustes: aj.exists() ? aj.data() : null });
-        avisoDlg(`Copiadas de producción: ${Object.keys(listas).length} listas y ${Object.keys(tareas).length} tareas.`);
-      } catch (e) {
-        avisoDlg(e?.code === 'permission-denied' ? 'Esta cuenta de test no tiene permiso para leer producción' : 'Error leyendo producción');
-      }
-    };
-  }
+  if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects($('#main'));
   pintarCuentaAjustes();
 }
 
@@ -596,9 +981,7 @@ let fb = null, estadoNube = 'cargando', errorNube = '', primera = {}, temporizad
 const enVuelo = new Set();
 function aviso(t) { const a = $('#aviso'); a.textContent = t; a.style.display = t ? 'block' : 'none'; }
 function pintarNube() {
-  const n = Object.keys(S.pend).length;
   $('#bEntrar').hidden = !(fb && !usuario);
-  $('#nube').textContent = !fb ? (estadoNube === 'error' ? '⚠ sin nube' : '…') : !usuario ? '' : errorNube ? '⚠' : n ? `☁ ↑${n}` : '☁ ✓';
   aviso(errorNube || (fb && !usuario ? 'Sin cuenta: los datos solo están en este navegador. Entra con Google para compartirlos y sincronizarlos.' : ''));
   if (pantalla === 'ajustes') pintarCuentaAjustes();
 }
@@ -693,16 +1076,16 @@ function conectar() {
 function desconectar() { desuscribir.forEach(f => f()); desuscribir = []; errorNube = ''; }
 function repintarSuave() {
   const act = document.activeElement;
-  if ($('#dlg').open || $('#mc').open || (act && act.tagName === 'INPUT' && act.id !== 'iAlta')) return;
+  if ($('#dlg').open || $('#mc').open || (act && act.tagName === 'INPUT' && act.id !== 'iAlta' && act.id !== 'iAltaT')) return;
   pintar();
 }
 async function iniciarFirebase() {
   try {
     const base = `https://www.gstatic.com/firebasejs/${SDK}/`;
     const [app, au, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
-    const a = app.initializeApp(FIREBASE_CONFIG);
+    const a = app.getApps().length ? app.getApp() : app.initializeApp(FIREBASE_CONFIG);
     fb = { au, fs, auth: au.getAuth(a), db: fs.getFirestore(a) };
-    au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u) conectar(); pintarNube(); colaTareas(); });
+    au.onAuthStateChanged(fb.auth, u => { desconectar(); usuario = u; if (u && u.email && window.VAComun && window.VAComun.setMiRol) window.VAComun.setMiRol(/^lound/i.test(u.email) ? 'kike' : 'ines'); if (u) conectar(); pintarNube(); colaTareas(); });
   } catch (e) { estadoNube = 'error'; console.error(e); }
   pintarNube();
 }
@@ -732,8 +1115,20 @@ async function colaTareas() {
         fb.fs.getDoc(fb.fs.doc(fb.db, 'espacios', 'comun', 'meta', 'ajustes'))]);
       const listas = {}, tareas = {}; ls.forEach(d => { listas[d.id] = d.data(); }); ts.forEach(d => { tareas[d.id] = d.data(); });
       await leerPrivProd(listas, tareas);
-      aplicarCopiaT({ listas, tareas, ajustes: aj.exists() ? aj.data() : null }); await subido();
-      return `${Object.keys(listas).length} listas y ${Object.keys(tareas).length} tareas`;
+      const now = Date.now();
+      const bump = (x, prev) => Object.assign({}, x, { actualizado: Math.max(now, (Number(prev && prev.actualizado) || 0) + 1) });
+      // Marcar como eliminados los que solo existían en Test
+      Object.values(S.tareas).forEach(t => { if (t && t.id && !tareas[t.id] && !t.eliminado) tocar('tareas', { ...t, eliminado: true }); });
+      Object.values(S.listas).forEach(l => { if (l && l.id && !listas[l.id] && !l.eliminado) tocar('listas', { ...l, borrado: true, eliminado: true }); });
+      // Copiar con timestamp nuevo para ganar a las lápidas de «Vaciar»
+      const lsUp = {}, tsUp = {};
+      Object.values(listas).forEach(l => { if (l && l.id) lsUp[l.id] = bump(l, S.listas[l.id]); });
+      Object.values(tareas).forEach(t => { if (t && t.id) tsUp[t.id] = bump(t, S.tareas[t.id]); });
+      const ajUp = aj.exists() ? bump(aj.data(), S.ajustes) : null;
+      aplicarCopiaT({ listas: lsUp, tareas: tsUp, ajustes: ajUp }); await subido();
+      const nl = Object.values(lsUp).filter(l => !l.borrado && !l.eliminado).length;
+      const nt = Object.values(tsUp).filter(t => !t.borrado && !t.eliminado).length;
+      return `${nl} listas, ${nt} tareas` + (ajUp ? ' y ajustes' : '');
     },
     demo: async () => {
       const L = [
@@ -752,7 +1147,10 @@ async function colaTareas() {
         ['rec-1', 'demo-l-recados', 'Leche', 'medio', 'medio', 'rapida', { est: 'hecho', archivada: true }],
         ['rec-2', 'demo-l-recados', 'Pilas AA', 'poco', 'poco', 'rapida', { borrado: true }],
         ['priv-1', 'demo-l-privada', 'Revisar cartera inversiones', 'mucho', 'fecha', 'media', { limite: sumarDias(hoy(), 10) }],
-        ['priv-2', 'demo-l-privada', 'Backup portátil personal', 'medio', 'poco', 'rapida', { est: 'hecho' }]
+        ['priv-2', 'demo-l-privada', 'Backup portátil personal', 'medio', 'poco', 'rapida', { est: 'hecho' }],
+        ['sub-maleta', 'demo-l-casa', 'Preparar maleta', 'medio', 'medio', 'media', { esSublista: true }],
+        ['mal-1', 'demo-l-casa', 'Cargador móvil', 'medio', 'medio', 'rapida', { sublistaId: 'demo-t-sub-maleta' }],
+        ['mal-2', 'demo-l-casa', 'Cepillo de dientes', 'poco', 'poco', 'rapida', { sublistaId: 'demo-t-sub-maleta' }]
       ];
       T.forEach(([id, lista, concepto, imp, urg, dur, extra]) => tocar('tareas', Object.assign({ id: 'demo-t-' + id, lista, concepto, imp, urg, dur, est: 'pendiente', prevista: hoy(), limite: null, archivada: false, borrado: false, eliminado: false }, extra)));
       pintar(); await subido();

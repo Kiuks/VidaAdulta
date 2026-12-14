@@ -10,9 +10,12 @@
 <style>
 :root{--ink:#172233;--sub:#68778d;--blue:#0c3a6d;--line:#e3e8ef;--bg:#f3f6fa;--red:#e2525c}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 #testbar{background:#ffcf4a;color:#3a2a00;text-align:center;font-size:.78rem;font-weight:700;padding:6px}
 header{background:var(--blue);color:#fff;padding:16px 16px 14px}
+header .htop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+header .htop>div{flex:1;min-width:0}
 header h1{margin:0;font-size:1.25rem}
 header p{margin:4px 0 0;font-size:.85rem;opacity:.85}
 main{max-width:620px;margin:0 auto;padding:12px}
@@ -54,11 +57,14 @@ nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;disp
 .v{font-weight:700;text-align:right}.v.neg{color:#b3261e}.v.pos{color:#1e6b34}
 input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.prog{height:6px;background:#e6ecf4;border-radius:4px;overflow:hidden;margin-top:5px}
+.prog>i{display:block;height:100%;background:var(--blue);border-radius:4px}
+.prog.me>i{background:#1e6b34}
 </style>
 </head>
 <body>
 <div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
-<header><h1>🤝 Deudas</h1><p>Lo que debes y lo que te deben. Los importes salen de los movimientos de Ahorros (Deuda / Amortizar · Prestar / Cobrar).</p></header>
+<header><div class="htop"><div><h1>🤝 Deudas</h1><p>Lo que debes y lo que te deben. Los importes salen de los movimientos de Ahorros (Deuda / Amortizar · Prestar / Cobrar).</p></div><span data-va-bell-slot></span></div></header>
 <main>
   <div class="card">
     <h2><span>Resumen</span><button class="btn sm" id="btnNueva" type="button">+ Deuda</button></h2>
@@ -86,7 +92,10 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
     <div><label class="f" for="fPlazo">Plazo (meses)</label><input type="number" id="fPlazo" min="0"></div>
     <div><label class="f" for="fNota">Nota</label><input type="text" id="fNota"></div>
   </div>
+  <div id="cuotaInfo" class="res" hidden></div>
   <button class="btn" id="dlgOk" type="button">Guardar</button>
+  <button class="btn sec" id="btnApuntar" type="button" hidden>💰 + Apuntar movimiento en Ahorros</button>
+  <button class="btn red" id="dlgDel" type="button" hidden>Borrar deuda</button>
   <h3 style="font-size:.95rem;color:var(--blue);margin:14px 0 4px" id="movsTit">Movimientos (en Ahorros)</h3>
   <ul class="list" id="movsList"></ul>
 </div></div>
@@ -102,7 +111,14 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const fmt = n => (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-  const num = v => { const x = parseFloat(String(v || '').replace(/\./g, '').replace(',', '.')); return isNaN(x) ? 0 : x; };
+  const num = v => {
+    let s = String(v == null ? '' : v).trim().replace(/\u2212/g, '-').replace(/\s+/g, '');
+    if (!s) return 0;
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    const x = parseFloat(s);
+    return isNaN(x) ? 0 : x;
+  };
   const fdmy = f => String(f || '').split('-').reverse().join('/');
   let tT; const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => e.classList.remove('on'), 2200); };
   if (C.esTest) { $('#testbar').hidden = false; document.title += ' (prueba)'; }
@@ -128,13 +144,35 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
   }
   const nomDe = d => { const o = C.interlocutorDe(d); return o ? o.nombre : '(sin interlocutor)'; };
 
+  function cuotaFrancesa(prin, interesAnual, plazoMeses) {
+    const P0 = Math.max(0, Number(prin) || 0), n = Math.max(0, parseInt(plazoMeses, 10) || 0), tin = Math.max(0, Number(interesAnual) || 0);
+    if (!(P0 > 0) || !(n > 0)) return null;
+    const r = tin / 100 / 12;
+    const cuota = r > 0 ? (P0 * r) / (1 - Math.pow(1 + r, -n)) : P0 / n;
+    const total = cuota * n;
+    return { cuota: Math.round(cuota * 100) / 100, total: Math.round(total * 100) / 100, intereses: Math.round((total - P0) * 100) / 100 };
+  }
+  function pintarCuota() {
+    const c = cuotaFrancesa(num($('#fPrin').value), num($('#fInt2').value), $('#fPlazo').value);
+    const box = $('#cuotaInfo'); if (!box) return;
+    if (!c) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = `Cuota mensual estimada: <b>${fmt(c.cuota)}</b>${c.intereses > 0 ? ` · Intereses totales aprox.: <b>${fmt(c.intereses)}</b>` : ' (0 % interés)'}`;
+  }
+  ['#fPrin', '#fInt2', '#fPlazo'].forEach(sel => $(sel).addEventListener('input', pintarCuota));
+
   function pintar() {
     const movs = movsAhorros(); let debo = 0, me = 0;
     const li = d => {
       const sen = C.sentidoDe(d), s = saldo(d, movs);
       if (d.estado !== 'cerrada') { if (sen === 'me_deben') me += s.pendiente; else debo += s.pendiente; }
+      const prin = Number(d.principal) || 0;
+      const amort = (prin > 0 && s.movs.length > 0) ? Math.max(0, Math.round((prin - s.pendiente) * 100) / 100) : 0;
+      const pct = (prin > 0 && s.movs.length > 0) ? Math.min(100, Math.max(0, Math.round((amort / prin) * 100))) : null;
+      const cf = cuotaFrancesa(prin, d.interes, d.plazoMeses);
       return `<li data-id="${esc(d.id)}"><div class="li-main"><div class="li-title">${esc(nomDe(d))} <span class="badge ${sen === 'me_deben' ? 'me' : 'debo'}">${sen === 'me_deben' ? 'Me debe' : 'Debo'}</span>${d.compartido ? '<span class="badge comp">Compartida</span>' : ''}${d.estado === 'cerrada' ? '<span class="badge cerr">Cerrada</span>' : ''}</div>
-        <div class="li-sub">${d.principal ? 'Inicial ' + fmt(d.principal) + ' · ' : ''}${s.movs.length} movimiento(s)${d.interes ? ' · ' + String(d.interes).replace('.', ',') + ' % ' + (d.tipoInteres || 'fijo') : ''}${d.nota ? ' · ' + esc(d.nota) : ''}</div></div>
+        <div class="li-sub">${prin ? 'Inicial ' + fmt(prin) + (pct !== null ? ' · ' + pct + ' % amort.' : '') + ' · ' : ''}${s.movs.length} ${s.movs.length === 1 ? 'movimiento' : 'movimientos'}${d.interes ? ' · ' + String(d.interes).replace('.', ',') + ' % ' + (d.tipoInteres || 'fijo') : ''}${cf ? ' · ~' + fmt(cf.cuota) + '/mes' : ''}${d.nota ? ' · ' + esc(d.nota) : ''}</div>
+        ${pct !== null ? `<div class="prog${sen === 'me_deben' ? ' me' : ''}"><i style="width:${pct}%"></i></div>` : ''}</div>
         <div class="v num ${sen === 'me_deben' ? 'pos' : 'neg'}">${fmt(s.pendiente)}</div></li>`;
     };
     const ds = C.deudas().sort((a, b) => nomDe(a).localeCompare(nomDe(b), 'es'));
@@ -142,7 +180,31 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
     $('#listAb').innerHTML = ab.map(li).join('') || '<li class="small" style="justify-content:center">Sin deudas abiertas</li>';
     $('#listCe').innerHTML = ce.map(li).join('') || '<li class="small" style="justify-content:center">Ninguna</li>';
     $('#totDebo').textContent = fmt(debo); $('#totMe').textContent = fmt(me);
-    document.querySelectorAll('li[data-id]').forEach(e => e.onclick = () => abrir(C.getDeuda(e.dataset.id)));
+    document.querySelectorAll('li[data-id]').forEach(e => e.onclick = () => { const d = C.getDeuda(e.dataset.id); if (d) abrir(d); });
+  }
+
+  function itemsIntsDeuda() {
+    const rol = $('#fSen').value === 'me_deben' ? 'deudor' : 'acreedor';
+    const ok = o => !o.borrado && ((o.roles || []).includes(rol) || (o.roles || []).includes('acreedor') || (o.roles || []).includes('deudor') || o.sistema);
+    return C.todos().filter(ok).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(o => ({ id: o.id, nombre: o.nombre }));
+  }
+  function llenarIntsDeuda() {
+    $('#ints').innerHTML = itemsIntsDeuda().map(o => `<option value="${esc(o.nombre)}">`).join('');
+  }
+  $('#fSen').addEventListener('change', llenarIntsDeuda);
+  if (C.matchcode) {
+    C.matchcode($('#fInt'), {
+      getItems: itemsIntsDeuda,
+      labelNuevo: '+ Crear interlocutor…',
+      onCreate: txt => {
+        if (!C.editarInterlocutor) return;
+        const rol = $('#fSen').value === 'me_deben' ? 'deudor' : 'acreedor';
+        C.editarInterlocutor(null, { nombre: txt, roles: [rol], volver: true }).then(id => {
+          const x = id && C.get(id);
+          if (x) { llenarIntsDeuda(); $('#fInt').value = x.nombre; }
+        });
+      }
+    });
   }
 
   let edit = null;
@@ -150,31 +212,53 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
     edit = d || null;
     $('#dlgTit').textContent = d ? nomDe(d) : 'Nueva deuda';
     $('#nuevaBox').hidden = !!d;
-    $('#ints').innerHTML = C.todos().filter(o => !o.borrado).map(o => `<option value="${esc(o.nombre)}">`).join('');
     $('#fInt').value = ''; $('#fSen').value = 'debo';
+    llenarIntsDeuda();
     $('#fPrin').value = d && d.principal ? String(d.principal).replace('.', ',') : '';
     $('#fEst').value = (d && d.estado) || 'abierta';
     $('#fInt2').value = d && d.interes ? String(d.interes).replace('.', ',') : '';
     $('#fTipo').value = (d && d.tipoInteres) || 'fijo';
     $('#fPlazo').value = d && d.plazoMeses ? d.plazoMeses : '';
     $('#fNota').value = (d && d.nota) || '';
+    pintarCuota();
     const s = d ? saldo(d, movsAhorros()) : { movs: [] }, sen = d ? C.sentidoDe(d) : 'debo';
     const lbl = m => sen === 'me_deben' ? (m.tipo === 'deuda' ? 'Préstamo' : 'Cobro') : (m.tipo === 'deuda' ? 'Deuda' : 'Amortización');
+    $('#btnApuntar').hidden = !d;
+    if (d) {
+      const iObj = C.interlocutorDe(d);
+      $('#btnApuntar').onclick = () => { location.href = '../Ahorros/#nuevo=deuda&int=' + encodeURIComponent(iObj ? iObj.id : '') + '&sen=' + encodeURIComponent(sen) + '&deuda=' + encodeURIComponent(d.id); };
+    }
+    const delBtn = $('#dlgDel');
+    delBtn.hidden = !(d && s.movs.length === 0);
+    delBtn.classList.remove('sure'); delBtn.textContent = 'Borrar deuda';
     $('#movsTit').hidden = !d;
-    $('#movsList').innerHTML = d ? (s.movs.map(m => `<li><div class="li-main"><div class="li-title">${esc(m.concepto || lbl(m))}</div><div class="li-sub">${fdmy(m.fecha)} · ${lbl(m)}${m.comp ? ' · compartido (tu parte)' : ''}</div></div><div class="v num">${m.tipo === 'deuda' ? '+' : '−'}${fmt(m.importe)}</div></li>`).join('') || '<li class="small">Aún sin movimientos: se apuntan en Ahorros.</li>') : '';
+    $('#movsList').innerHTML = d ? (s.movs.map(m => `<li data-mid="${esc(m.id)}" style="cursor:pointer"><div class="li-main"><div class="li-title">${esc(m.concepto || lbl(m))}</div><div class="li-sub">${fdmy(m.fecha)} · ${lbl(m)}${m.comp ? ' · compartido (tu parte)' : ''}</div></div><div class="v num">${m.tipo === 'deuda' ? '+' : '−'}${fmt(m.importe)}</div></li>`).join('') || '<li class="small">Aún sin movimientos: se apuntan en Ahorros.</li>') : '';
+    $('#movsList').querySelectorAll('[data-mid]').forEach(li => {
+      li.onclick = () => {
+        if (!C.abrirEnModulo) return;
+        C.abrirEnModulo('Ahorros', 'editar=' + encodeURIComponent(li.dataset.mid), () => { pintar(); if (edit) abrir(C.getDeuda(edit.id)); });
+      };
+    });
     $('#dlg').hidden = false;
   }
+  $('#dlgDel').onclick = () => {
+    if (!edit) return;
+    const b = $('#dlgDel');
+    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '¿Seguro?'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Borrar deuda'; }, 3000); return; }
+    C.upsertDeuda(Object.assign({}, edit, { borrado: true }));
+    $('#dlg').hidden = true; toast('Deuda borrada'); pintar();
+  };
   $('#dlgX').onclick = () => { $('#dlg').hidden = true; };
   $('#btnNueva').onclick = () => abrir(null);
   $('#dlgOk').onclick = () => {
-    const base = { principal: Math.round(num($('#fPrin').value) * 100) / 100, estado: $('#fEst').value, interes: num($('#fInt2').value), tipoInteres: $('#fTipo').value,
-      plazoMeses: parseInt($('#fPlazo').value, 10) || 0, nota: ($('#fNota').value || '').trim().slice(0, 120) };
+    const base = { principal: Math.max(0, Math.round(num($('#fPrin').value) * 100) / 100), estado: $('#fEst').value, interes: Math.max(0, num($('#fInt2').value)), tipoInteres: $('#fTipo').value,
+      plazoMeses: Math.max(0, parseInt($('#fPlazo').value, 10) || 0), nota: ($('#fNota').value || '').trim().slice(0, 120) };
     if (edit) { C.upsertDeuda(Object.assign({}, edit, base)); $('#dlg').hidden = true; toast('Deuda guardada'); pintar(); return; }
     const nom = ($('#fInt').value || '').trim(); if (!nom) { toast('Elige con quién'); return; }
     const sen = $('#fSen').value, rol = sen === 'me_deben' ? 'deudor' : 'acreedor';
     let o = C.buscarPorNombre(nom);
     // [K 09-12, F9d] Regla 4: un nombre nuevo se da de alta con el editor único de interlocutor (el de Comunes)
-    if (!o || o.borrado) { if (C.editarInterlocutor) { C.editarInterlocutor(null, { nombre: nom, roles: [rol] }).then(id => { const x = id && C.get(id); if (x) { $('#fInt').value = x.nombre; $('#dlgOk').onclick(); } }); return; } o = C.upsert({ nombre: nom, roles: [rol], compartido: false }); }
+    if (!o || o.borrado) { if (C.editarInterlocutor) { C.editarInterlocutor(null, { nombre: nom, roles: [rol], volver: true }).then(id => { const x = id && C.get(id); if (x) { $('#fInt').value = x.nombre; $('#dlgOk').onclick(); } }); return; } o = C.upsert({ nombre: nom, roles: [rol], compartido: false }); }
     else if (!o.sistema && !(o.roles || []).includes(rol)) o = C.upsert(Object.assign({}, o, { roles: [...(o.roles || []), rol] }));
     const pareja = o.id === 'int-kike' || o.id === 'int-ines';
     C.upsertDeuda(Object.assign(pareja ? { compartido: true, sentido: sen } : { interlocutorId: o.id, sentido: sen }, base));
@@ -183,6 +267,17 @@ input[type=date],input[type=number]{width:100%;padding:10px;border:1px solid var
   C.onCambio(pintar);
   window.addEventListener('storage', pintar);
   pintar();
+  // Navegación directa desde Ahorros / Comunes (#deuda=<id> | #int=<interlocutorId>)
+  function abrirDesdeHash() {
+    const h = (location.hash || '').replace(/^#/, ''); if (!h) return;
+    const p = new URLSearchParams(h);
+    const did = p.get('deuda'), iid = p.get('int');
+    const d = did ? C.getDeuda(did) : (iid ? C.deudas().find(x => x.interlocutorId === iid && x.estado !== 'cerrada') || C.deudas().find(x => x.interlocutorId === iid) : null);
+    if (d && !d.borrado) abrir(d);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
+  window.addEventListener('hashchange', abrirDesdeHash);
+  abrirDesdeHash();
 })();
 </script>
 </body>

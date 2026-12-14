@@ -48,6 +48,7 @@
   .seg button.on.ingreso{background:var(--green)}
   .seg button.on.inversion,.seg button.on.rescate{background:var(--inv)}
   .seg button.on.deuda,.seg button.on.amortizacion{background:var(--debt)}
+  .seg button.on.traspaso{background:var(--brand)}
   .seg.adv button{padding:9px 3px;font-size:.8rem}
   .row{display:flex;gap:10px}
   input,select{width:100%;font-size:1rem;padding:12px;border:1.5px solid var(--line);border-radius:12px;
@@ -142,7 +143,7 @@
     border-radius:14px;overflow:hidden;background:rgba(255,255,255,.18);cursor:zoom-in}
   .animal[hidden]{display:none}
   .animal img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-  .zoom{position:fixed;inset:0;background:rgba(10,8,25,.92);z-index:40;display:flex;align-items:center;justify-content:center;padding:14px}
+  .zoom{position:fixed;inset:0;background:rgba(10,8,25,.92);z-index:850;display:flex;align-items:center;justify-content:center;padding:14px}
   .zoom[hidden]{display:none}
   .zoom img{max-width:100%;max-height:calc(100% - 50px);border-radius:14px;display:block}
   .zoom .x{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;width:40px;height:40px;border:0;border-radius:50%;
@@ -158,7 +159,7 @@
   nav.tabs button.on{color:var(--brand);font-weight:700}
   nav.tabs button.on span{filter:none;opacity:1}
   /* selector de emoticonos */
-  .sheet-bg{position:fixed;inset:0;background:rgba(20,15,50,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+  .sheet-bg{position:fixed;inset:0;background:rgba(20,15,50,.45);display:flex;align-items:flex-end;justify-content:center;z-index:800}
   .sheet-bg[hidden]{display:none}
   .sheet{background:#fff;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
   .sheet b{display:block;margin-bottom:12px;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -166,15 +167,37 @@
   .grid button{border:0;background:var(--bg);border-radius:10px;font-size:1.45rem;aspect-ratio:1;padding:0}
   .grid button.on{outline:2px solid var(--brand)}
   .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;
-    padding:10px 16px;border-radius:12px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
+    padding:10px 16px;border-radius:12px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:1240}
   .toast.show{opacity:1}
   /* [K 08-12, F3] Sin la flecha de Chrome en los campos con sugerencias (Concepto, Dónde / Con quién) */
   input[list]::-webkit-calendar-picker-indicator{display:none !important;opacity:0}
   input[list]{-webkit-appearance:none;appearance:none}
-/* [F9] Modo embebido (Inversiones abre aquí el editor): solo se ve la hoja de edición */
-html.va-emb body > *:not(#editBg):not(#toast):not(#vaDlg){display:none!important}
-html.va-emb body{background:transparent!important}
-html.va-emb #editBg{background:rgba(12,24,42,.52)}
+/* [F9] Modo embebido (Inversiones/Deudas abre aquí el editor): fondo 100 % transparente sobre el módulo origen */
+html.va-emb, html.va-emb body{background:transparent!important}
+html.va-emb body > *:not(#editBg):not(#toast):not(#vaDlg):not(#vaInt):not(.va-mc){display:none!important}
+html.va-emb #editBg{background:rgba(20,15,50,.45)}
+li.flash{background:#fff6cc!important;border-radius:10px;transition:background 1.2s}
+.pat-head{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;margin:0}
+.pat-head .caret{font-size:.9rem;color:var(--muted)}
+.pat-head .res{margin-left:auto;font-size:.82rem;font-weight:600;color:var(--muted)}
+#patBody{margin-top:10px}
+.pat-sub{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.pat-sub .caret{font-size:.86rem;color:var(--muted)}
+.bolsas-list{list-style:none;margin:0 0 10px;padding:0}
+.bolsa-row{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line)}
+.bolsa-row:last-child{border-bottom:0}
+.bolsa-row.neg{background:var(--red-bg);border-radius:9px;padding:7px 8px;margin:2px 0;border-bottom:0}
+.bolsa-nom{flex:1;font-size:.9rem;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bolsa-val{font-size:.92rem;font-weight:700;font-variant-numeric:tabular-nums}
+.bolsa-row.neg .bolsa-val{color:var(--red)}
+.bolsa-btn{border:1px solid var(--line);background:#fff;color:var(--brand);border-radius:8px;padding:4px 8px;font-size:.74rem;font-weight:700;cursor:pointer}
+.pat-sep{border:0;border-top:1px solid var(--line);margin:8px 0 10px}
+.pat-line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 2px;font-size:.9rem}
+.pat-line.neto{font-weight:700;font-size:.96rem;padding-top:8px}
+.pat-line.inv{font-size:.86rem;color:var(--muted);padding-top:4px}
+.pat-line.inv b{color:var(--ink)}
+.app-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:11px;background:var(--bg);border:1px solid var(--line);text-decoration:none;font-size:1.15rem;flex:none}
+.app-btn:active{transform:scale(.95)}
 </style>
 <script>if(/[#&]editar=/.test(location.hash)) document.documentElement.classList.add('va-emb');</script>
 </head>
@@ -189,6 +212,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       <div class="total" id="left">0,00 €</div>
     </div>
     <button class="animal" id="calAnimal" hidden aria-label="Ampliar foto"><img id="calAnimalImg" alt=""></button>
+    <span data-va-bell-slot></span>
   </div>
   <div class="prog" id="prog"><i id="progBar" style="width:0"></i></div>
   <div class="acc">
@@ -209,7 +233,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     </div>
 
     <section class="card" id="notifBox" hidden style="border:1px dashed var(--brand)">
-      <div style="display:flex;align-items:center;gap:8px"><b style="flex:1">📲 Desde una notificación</b><button type="button" class="btn inline sec" id="notifDescartar">Descartar</button></div>
+      <div style="display:flex;align-items:center;gap:8px"><b style="flex:1">🔔 Guardada en Bandeja</b><button type="button" class="btn inline" id="notifVerBtn">Ver Bandeja</button><button type="button" class="btn inline sec" id="notifDescartar">✕</button></div>
       <div class="small" id="notifEstado" style="margin-top:4px"></div>
       <div class="small" id="notifDup" hidden style="margin-top:4px;color:var(--red)"></div>
       <div class="small" id="notifRaw" style="margin-top:6px;opacity:.75;word-break:break-word"></div>
@@ -224,12 +248,21 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
         <button class="rescate" data-tipo="rescate">Rescate</button>
         <button class="deuda" data-tipo="deuda">Deuda</button>
         <button class="amortizacion" data-tipo="amortizacion">Amortizar</button>
+        <button class="traspaso" data-tipo="traspaso" hidden>Traspaso</button>
       </div>
       <input class="amount" id="importe" inputmode="decimal" placeholder="0,00 €" autocomplete="off">
+      <div id="bolsaBox" hidden>
+        <label for="bolsaSel" id="bolsaLbl">Bolsa / Cuenta</label>
+        <input id="bolsaSel" type="text" autocomplete="off" placeholder="Sin bolsa">
+      </div>
+      <div id="bolsaDestBox" hidden>
+        <label for="bolsaDestSel">Hacia bolsa</label>
+        <input id="bolsaDestSel" type="text" autocomplete="off" placeholder="Sin bolsa">
+      </div>
       <label for="concepto">Concepto</label>
       <div class="row">
         <button class="emobtn" id="formEmoji" aria-label="Elegir emoticono">🧾</button>
-        <input id="concepto" list="conceptos" placeholder="Súper, BlaBlaCar, cena…" autocomplete="off">
+        <input id="concepto" name="va_concepto" placeholder="Súper, gasolina, ..." autocomplete="off">
       </div>
       <datalist id="conceptos"></datalist>
       <div id="entBox" hidden>
@@ -243,7 +276,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       <input id="fecha" type="date">
       <div class="chkrow" id="chkRow" hidden>
         <label class="chk" id="compChkBox" hidden><input type="checkbox" id="compChk">Compartido con <span class="pnom">pareja</span></label>
-        <label class="chk" id="cobeeChkBox" hidden><input type="checkbox" id="cobeeChk">Pagado con Cobee</label>
+        <label class="chk" id="cobeeChkBox" hidden><input type="checkbox" id="cobeeChk"><span id="cobeeLbl">Pagado con Cobee</span></label>
         <button type="button" class="advbtn" id="advToggle" style="margin-left:auto" title="Inversión y deudas" aria-label="Cambiar entre Gasto/Ingreso e Inversión/Deudas" hidden>⇄</button>
       </div>
       <div class="comp" id="fComp" hidden>
@@ -265,16 +298,26 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     </section>
 
     <section class="card" id="patCard" hidden>
-      <h2>Patrimonio</h2>
-      <div class="stats">
-        <div class="stat s-inv"><div class="v" id="patInv">0,00 €</div><div class="l">Enviado a plataformas</div></div>
-        <div class="stat s-debt"><div class="v" id="patDebt">0,00 €</div><div class="l">Deudas</div></div>
-        <div class="stat s-inv" id="patCredBox" hidden><div class="v" id="patCred">0,00 €</div><div class="l">Me deben</div></div>
-        <div class="stat"><div class="v" id="patNeto">0,00 €</div><div class="l">Patrimonio neto</div></div>
+      <h2 class="pat-head" id="patHead"><span class="caret" id="patCaret">▾</span><span>Patrimonio</span><span class="res" id="patResumen"></span></h2>
+      <div id="patBody">
+        <div id="patBolsasWrap" hidden>
+          <div class="pat-sub" id="patBolsasHead" role="button" tabindex="0"><span class="caret" id="patBolsasCaret">▾</span><span style="flex:1">Liquidez (bolsas)</span><span id="patBolsasTot"></span></div>
+          <ul class="bolsas-list" id="patBolsas"></ul>
+        </div>
+        <div id="patAdvWrap" hidden>
+          <hr class="pat-sep" id="patSep" hidden>
+          <div class="stats" id="patStats">
+            <div class="stat s-inv"><div class="v" id="patInv">0,00 €</div><div class="l">Enviado a plataformas</div></div>
+            <div class="stat s-debt"><div class="v" id="patDebt">0,00 €</div><div class="l">Deudas</div></div>
+            <div class="stat s-inv" id="patCredBox" hidden><div class="v" id="patCred">0,00 €</div><div class="l">Me deben</div></div>
+            <div class="stat"><div class="v" id="patNeto">0,00 €</div><div class="l">Patrimonio neto</div></div>
+          </div>
+          <div class="pat-line inv" id="patInvRow" hidden>
+            <span>De Inversiones: valor hoy <b id="patInvHoy"></b></span>
+            <a id="patInvLink" class="app-btn" href="../Inversiones/" title="Abrir Inversiones" aria-label="Abrir Inversiones">📈</a>
+          </div>
+        </div>
       </div>
-      <div class="ents" id="patEnts" hidden></div>
-      <details id="patInvBox" hidden style="margin-top:8px"><summary class="small">De Inversiones: valor hoy <b id="patInvHoy"></b></summary>
-        <p class="small" id="patInvHoyTxt" style="margin:4px 0 0"></p></details>
     </section>
 
     <section class="card">
@@ -372,6 +415,10 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       <input id="inicio" type="date">
       <label for="saldo" id="saldoLbl">Dinero que tenías ahorrado ese lunes</label>
       <input id="saldo" inputmode="decimal" autocomplete="off" placeholder="0,00 €">
+      <div id="saldosBolsaBox" hidden style="margin-top:8px">
+        <label style="margin-top:4px">Saldo inicial por bolsa (el total se suma solo)</label>
+        <div id="saldosBolsaList"></div>
+      </div>
       <div id="inicioAdvBox" hidden>
         <div id="invIniLegacy" hidden class="small" style="margin:6px 0">Tenías «Invertido ese día» = <b id="invIniVal"></b>. Desde el modelo v4 lo enviado a plataformas sale de los movimientos de Inversión/Rescate (también los anteriores al inicio). Apúntalos con su fecha real y pulsa <button type="button" class="btn sec" id="invIniQuitar" style="width:auto;padding:4px 10px;margin:0">Quitar este importe</button></div>
         <div id="invMigBox" hidden class="small" style="margin:6px 0"></div>
@@ -390,14 +437,16 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
 
     <section class="card">
       <h2>Movimientos compartidos</h2>
+      <label class="chk" style="margin-top:0;margin-bottom:8px"><input type="checkbox" id="verCompChk">Mostrar «Compartido con <span class="pnom">pareja</span>» al apuntar</label>
       <p class="small" id="parInfo">Automático entre Kike e Inés en cuanto entres con Google (abajo, «Sincronizar»). Los gastos e ingresos marcados como compartidos os aparecen a los dos y cada uno se cuenta solo su parte.</p>
+      <details id="compAjBox" style="margin-top:8px"><summary class="small" id="compAjSum" style="cursor:pointer;font-weight:600">Ver movimientos compartidos (0)</summary><ul class="movs" id="compAjList"></ul></details>
     </section>
 
     <section class="card">
       <h2>Tricount</h2>
       <div id="tcSetup">
         <label for="tcPass">Contraseña de sincronización</label>
-        <input id="tcPass" type="password" autocomplete="off">
+        <input id="tcPass" type="text" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc">
       </div>
       <div id="tcWho" hidden>
         <label for="tcName">¿Quién eres en el Tricount?</label>
@@ -449,7 +498,6 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
 <div class="sheet-bg" id="editBg" hidden>
   <div class="sheet edit-sheet">
     <b>Editar movimiento</b>
-    <div id="eInvWarn" class="banner" style="padding:10px;margin:8px 0;font-size:.82rem" hidden>⚠️ Inversiones dependientes realizadas: puedes modificarlo aquí; en Inversiones saldrá un semáforo para revisarlo.</div>
     <div class="seg" id="eTipoSeg">
       <button class="gasto" data-etipo="gasto">− Gasto</button>
       <button class="ingreso" data-etipo="ingreso">+ Dinero extra</button>
@@ -459,18 +507,28 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       <button class="rescate" data-etipo="rescate">Rescate</button>
       <button class="deuda" data-etipo="deuda">Deuda</button>
       <button class="amortizacion" data-etipo="amortizacion">Amortizar</button>
+      <button class="traspaso" data-etipo="traspaso" hidden>Traspaso</button>
     </div>
     <label for="eImporte">Importe</label>
     <input class="amount" id="eImporte" inputmode="decimal" autocomplete="off">
+    <div id="eBolsaBox" hidden>
+      <label for="eBolsaSel" id="eBolsaLbl">Bolsa / Cuenta</label>
+      <input id="eBolsaSel" type="text" autocomplete="off" placeholder="Sin bolsa">
+    </div>
+    <div id="eBolsaDestBox" hidden>
+      <label for="eBolsaDestSel">Hacia bolsa</label>
+      <input id="eBolsaDestSel" type="text" autocomplete="off" placeholder="Sin bolsa">
+    </div>
     <label for="eConcepto">Concepto</label>
-    <input id="eConcepto" list="conceptos" autocomplete="off">
+    <input id="eConcepto" name="va_econcepto" autocomplete="off">
     <div id="eEntBox" hidden>
       <label for="eEntidad" id="eEntLbl">Dónde / Con quién</label>
-      <input id="eEntidad" list="entidades" placeholder="Padre, Renta 4, Hipoteca…" autocomplete="off">
+      <input id="eEntidad" list="eEntidades" placeholder="Padre, Renta 4, Hipoteca…" autocomplete="off">
+      <datalist id="eEntidades"></datalist>
     </div>
     <label for="eFecha">Fecha</label>
     <input id="eFecha" type="date">
-    <label class="chk" id="eCobeeBox" hidden><input type="checkbox" id="eCobeeChk">Pagado con Cobee</label>
+    <label class="chk" id="eCobeeBox" hidden><input type="checkbox" id="eCobeeChk"><span id="eCobeeLbl">Pagado con Cobee</span></label>
     <div class="comp" id="eComp" hidden>
         <label class="pagaLbl">Pagó</label>
         <div class="seg mini"><button data-paga="yo" class="on">Yo</button><button data-paga="otro" class="pnom">Pareja</button></div>
@@ -482,6 +540,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       <button class="btn sec" id="eCancel">Cancelar</button>
       <button class="btn" id="eSave">Guardar</button>
     </div>
+    <button class="btn sec" id="eNavBtn" type="button" hidden style="margin-top:8px"></button>
   </div>
 </div>
 
@@ -526,6 +585,22 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     <button class="btn" id="recupFileBtn" style="margin-top:10px">Elegir archivo (.json)</button>
     <div id="recupLista" style="margin-top:14px"></div>
     <button class="btn sec" id="recupClose" style="margin-top:12px">Cerrar</button>
+  </div>
+</div>
+
+<div class="sheet-bg" id="bf26Bg" hidden>
+  <div class="sheet edit-sheet">
+    <b>Backfill bolsas histórico (&lt; 01/12/2026)</b>
+    <p class="small" style="margin:6px 0 8px">Asigna bolsa y Cobee a los movimientos ya cargados de <code>carga_2026</code> usando el prefijo de su <code>id</code>. <b>Nunca toca</b> movimientos desde el 01/12/2026 en adelante ni sobrescribe movimientos ya clasificados. Antes de aplicar descarga automáticamente copia de seguridad completa.</p>
+    <div id="bf26Resumen" class="small" style="background:#f6f9fc;border:1px solid #e3e8ef;border-radius:10px;padding:10px;line-height:1.5"></div>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="bf26CobeeChk" checked>Marcar también los <code>imp-cobee-*</code> como Pagado con Cobee</label>
+    <p class="small" style="margin:6px 0 0">Nota: marcar Cobee hará neutros esos 6 gastos en liquidez/presupuesto (+1.078,72 € si están en el periodo activo). Los <code>imp-tric-*</code> se quedan en <b>Sin bolsa</b>.</p>
+    <div class="two" style="margin-top:12px">
+      <button class="btn" id="bf26Run" type="button">Copia y aplicar</button>
+      <button class="btn sec" id="bf26Refresh" type="button">Actualizar conteo</button>
+    </div>
+    <button class="btn red" id="bf26Undo" type="button" hidden style="margin-top:8px">Deshacer último backfill</button>
+    <button class="btn sec" id="bf26Close" type="button" style="margin-top:8px">Cerrar</button>
   </div>
 </div>
 
@@ -638,9 +713,10 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
   // [K 08-12, F1] «Mostrar Inversión y Deudas» vive en Comunes (COM_AJUSTES); data.verAvanzado queda como respaldo antiguo.
   // [K 08-12, F9] Módulos visibles (Comunes): Inversión/Rescate con «Inversiones», Deuda/Amortizar con «Deudas»
   const modV = () => { try{ return window.VAComun && window.VAComun.modulos ? window.VAComun.modulos() : null; }catch(e){ return null; } };
+  const bolsasOn = () => !!(modV() && modV().bolsas);
   const advOn = () => { const mv = modV(); if(mv) return !!(mv.inversiones || mv.deudas); try{ const v = window.VAComun && window.VAComun.verAvanzado(); if(typeof v==='boolean') return v; }catch(e){} return !!data.verAvanzado; };
-  const tipoVisible = t => { const mv = modV(); if(!mv) return true; if(t==='inversion' || t==='rescate') return !!mv.inversiones; if(t==='deuda' || t==='amortizacion') return !!mv.deudas; return true; };
-  function advTipos(){ ['inversion','rescate','deuda','amortizacion'].forEach(t => document.querySelectorAll('#tipoSegAdv [data-tipo="'+t+'"]').forEach(b => { b.hidden = !tipoVisible(t); })); }
+  const tipoVisible = t => { const mv = modV(); if(!mv) return t !== 'traspaso'; if(t==='inversion' || t==='rescate') return !!mv.inversiones; if(t==='deuda' || t==='amortizacion') return !!mv.deudas; if(t==='traspaso') return !!mv.bolsas; return true; };
+  function advTipos(){ ['inversion','rescate','deuda','amortizacion','traspaso'].forEach(t => document.querySelectorAll('#tipoSegAdv [data-tipo="'+t+'"]').forEach(b => { b.hidden = !tipoVisible(t); })); }
   // ---------- [K 08-12, F2] Interlocutor obligatorio (matchcode COM_INTERLOCUTOR) en Inversión/Rescate/Deuda/Amortización ----------
   const rolDeTipo = t => (t==='inversion'||t==='rescate') ? 'plataforma' : (t==='deuda'||t==='amortizacion') ? 'acreedor' : '';
   const VC = () => window.VAComun || null;
@@ -677,13 +753,24 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     return n;
   }
   function nombreInt(m){ const c = VC(); const o = c && m && m.interlocutorId ? c.get(m.interlocutorId) : null; return o && !o.borrado ? o.nombre : ((m && m.entidad) || ''); }
-  function llenarEntidades(t){
-    const c = VC(), rol = rolDeTipo(t), dl = document.getElementById('entidades'); if(!dl) return;
-    let nombres = [];
-    if(c && rol){
-      const ok = o => rol==='plataforma' ? (o.roles||[]).includes('plataforma') : ((o.roles||[]).includes('acreedor') || (o.roles||[]).includes('deudor') || o.sistema);
-      nombres = c.todos().filter(o => !o.borrado && ok(o)).map(o => o.nombre).sort((a,b) => a.localeCompare(b,'es'));
+  function itemsEntidades(t){
+    const c = VC(), rol = rolDeTipo(t);
+    if(!c || !rol) return [];
+    if(t === 'amortizacion'){
+      // [K 13-12] En Amortizar / Cobrar: matchcode solo contra deudores/acreedores con deuda ABIERTA activa
+      const mapa = new Map();
+      c.deudas().filter(d => d && !d.borrado && d.estado !== 'cerrada').forEach(d => {
+        const o = c.interlocutorDe ? c.interlocutorDe(d) : c.get(d.interlocutorId);
+        if(o && !o.borrado && !mapa.has(o.id)) mapa.set(o.id, { id: o.id, nombre: o.nombre });
+      });
+      return [...mapa.values()].sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
     }
+    const ok = o => rol==='plataforma' ? (o.roles||[]).includes('plataforma') : ((o.roles||[]).includes('acreedor') || (o.roles||[]).includes('deudor') || o.sistema);
+    return c.todos().filter(o => !o.borrado && ok(o)).map(o => ({ id: o.id, nombre: o.nombre })).sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
+  }
+  function llenarEntidades(t, dlId){
+    const dl = document.getElementById(dlId || 'entidades'); if(!dl) return;
+    const nombres = itemsEntidades(t).map(x => x.nombre);
     dl.innerHTML = nombres.slice(0,60).map(n => `<option value="${esc(n)}">`).join('');
   }
   // Devuelve {id, nombre}; null = no se guarda (vacío o cancelado). Alta automática si no existe; si se usa en un compartido pasa a compartido (aviso + Cancelar).
@@ -696,7 +783,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     const c = VC(); if(!c) return {id:'', nombre:nom};
     let o = c.buscarPorNombre(nom);
     if(!o || o.borrado){
-      if(reintentar && c.editarInterlocutor){ c.editarInterlocutor(null, {nombre:nom, roles:[rol], compartido:!!compartido}).then(id => { if(id) reintentar(id); }); return null; }
+      if(reintentar && c.editarInterlocutor){ c.editarInterlocutor(null, {nombre:nom, roles:[rol], compartido:!!compartido, volver:true}).then(id => { if(id) reintentar(id); }); return null; }
       o = c.upsert({nombre:nom, roles:[rol], compartido:!!compartido}); toast('Alta en Interlocutores: '+o.nombre); return {id:o.id, nombre:o.nombre};
     }
     if(o.sistema) return {id:o.id, nombre:o.nombre};
@@ -808,10 +895,12 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
   // ---------- tipos de movimiento ----------
   const ADV_TIPOS = ['inversion', 'rescate', 'deuda', 'amortizacion'];
   const esAdv = t => ADV_TIPOS.includes(t);
+  const esTraspaso = t => t === 'traspaso';
   const esEntrada = t => t==='ingreso' || t==='rescate' || t==='deuda';
-  const tipoLabel = {gasto:'Gasto', ingreso:'Dinero extra', inversion:'Inversión', rescate:'Rescate', deuda:'Deuda', amortizacion:'Amortización', reembolso:'Saldar cuentas'};
+  const tipoLabel = {gasto:'Gasto', ingreso:'Dinero extra', inversion:'Inversión', rescate:'Rescate', deuda:'Deuda', amortizacion:'Amortización', traspaso:'Traspaso', reembolso:'Saldar cuentas'};
   function autoEmoji(concepto, tipo){
     if(tipo==='reembolso') return '⚖️';
+    if(tipo==='traspaso') return '🔁';
     const n = norm(concepto);
     for(const [re,e] of RULES) if(re.test(n)) return e;
     if(tipo==='ingreso') return '💰';
@@ -851,11 +940,20 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
   const tramoEn = (lista, k, base) => { let v = base; (lista||[]).forEach(t => { if(t && typeof t.importe==='number' && String(t.desde)<=k) v = t.importe; }); return v; };
   function budgetFor(a){ const b = typeof data.presupuesto==='number' ? data.presupuesto : 0; return a ? tramoEn(data.tramosSem, a, b) : b; }
   function presMesFor(k){ return tramoEn(data.tramosMes, k, typeof data.presupuestoMes==='number' ? data.presupuestoMes : 0); }
-  // [K 08-12, F6] Cobee: gasto con pago 'cobee' → ingreso «nómina en especie» calculado por el importe ENTERO pagado (no se guarda: no puede quedar huérfano)
+  // [K 08-12, F6; K 14-12 devoluciones Cobee] Cobee: gasto → ingreso «Nómina en especie» (+importe); ingreso/devolución a Cobee → ajuste (−importe) para mantener ahorro/liquidez/bolsas neutros
   function cobeeMovs(){
     const yo = miRol(), out = [];
-    data.movs.forEach(m => { if(m.tipo==='gasto' && m.pago==='cobee') out.push({id:'cb-'+m.id, refId:m.id, fecha:m.fecha, tipo:'ingreso', importe:m.importe, concepto:'Nómina en especie (Cobee)', origen:'cobee'}); });
-    if(compPar && yo) comp.forEach(g => { if(g.tipo==='gasto' && g.pago==='cobee' && low(g.paga)===yo) out.push({id:'cb-cp-'+g.id, refComp:g.id, fecha:g.fecha, tipo:'ingreso', importe:g.importe, concepto:'Nómina en especie (Cobee)', origen:'cobee'}); });
+    const addCb = (id, refK, refV, m) => {
+      const esIng = m.tipo === 'ingreso';
+      out.push({
+        id, [refK]: refV, fecha: m.fecha, tipo: 'ingreso',
+        importe: esIng ? -m.importe : m.importe,
+        concepto: esIng ? 'Ajuste nómina en especie (Cobee)' : 'Nómina en especie (Cobee)',
+        origen: 'cobee'
+      });
+    };
+    data.movs.forEach(m => { if((m.tipo==='gasto' || m.tipo==='ingreso') && m.pago==='cobee') addCb('cb-'+m.id, 'refId', m.id, m); });
+    if(compPar && yo) comp.forEach(g => { if((g.tipo==='gasto' || g.tipo==='ingreso') && g.pago==='cobee' && low(g.paga)===yo) addCb('cb-cp-'+g.id, 'refComp', g.id, g); });
     return out;
   }
   const activoFecha = f => mensual() ? String(f||'').slice(0,7) >= data.inicio.slice(0,7) : String(f||'') >= data.inicio;
@@ -948,30 +1046,259 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     Object.keys(cj).forEach(id => { if(cj[id] < -0.005){ const x = VC() && VC().get(id); if(x) out.set(norm(x.nombre), cj[id]); } });
     return out;
   }
+  // ---------- [K 12-12, Pasos 1-3] Bolsas (cuentas de liquidez: Revolut, TR, Efectivo… + «Sin bolsa» por defecto) ----------
+  const listaBolsas = () => {
+    const cs = (VC() && VC().cuentas) ? VC().cuentas() : [];
+    return cs.map(c => ({ id: c.id, nombre: c.nombre })).concat([{ id: '', nombre: 'Sin bolsa' }]);
+  };
+  function bolsaNombre(id){
+    if(!id) return 'Sin bolsa';
+    const o = VC() && VC().get ? VC().get(id) : null;
+    return (o && !o.borrado) ? o.nombre : 'Sin bolsa';
+  }
+  function bolsaDefecto(){
+    const cs = (VC() && VC().cuentas) ? VC().cuentas() : [];
+    const ef = cs.find(c => norm(c.nombre) === 'efectivo');
+    return ef ? ef.id : '';
+  }
+  const bolsaVal = sel => sel ? (sel._vaMcApi ? sel._vaMcApi.getVal() : String(sel.dataset.val || '')) : '';
+  function llenarBolsas(sel, val, conDef){
+    if(!sel) return;
+    const bs = listaBolsas();
+    const cur = val !== undefined ? String(val || '') : (conDef || !sel.dataset.init ? bolsaDefecto() : bolsaVal(sel));
+    const elegido = bs.some(b => b.id === cur) ? cur : '';
+    sel.dataset.init = '1';
+    if(sel._vaMcApi) sel._vaMcApi.setVal(elegido);
+    else { sel.dataset.val = elegido; sel.value = bolsaNombre(elegido); }
+  }
+  function conectarCrearBolsa(sel){
+    if(!sel || sel._vaCB) return;
+    sel._vaCB = true;
+    const c = VC();
+    if(!c || !c.matchcode) return;
+    c.matchcode(sel, {
+      objeto: true,
+      getItems: listaBolsas,
+      labelNuevo: '+ Crear bolsa…',
+      onCreate: txt => {
+        if(!c.editarInterlocutor) return;
+        c.editarInterlocutor(null, { nombre: txt, roles: ['cuenta'], volver: true }).then(id => {
+          if(!id) return;
+          ['#bolsaSel', '#bolsaDestSel', '#eBolsaSel', '#eBolsaDestSel'].forEach(s => {
+            const el = $(s);
+            if(el && el.dataset.init) llenarBolsas(el, el === sel ? id : bolsaVal(el), false);
+          });
+          llenarBolsas(sel, id, false);
+        });
+      }
+    });
+  }
+  ['#bolsaSel', '#bolsaDestSel', '#eBolsaSel', '#eBolsaDestSel'].forEach(s => conectarCrearBolsa($(s)));
+  if(VC() && VC().matchcode){
+    VC().matchcode($('#entidad'), {
+      getItems: () => itemsEntidades(tipo),
+      labelNuevo: () => rolDeTipo(tipo) === 'plataforma' ? '+ Crear plataforma…' : '+ Crear interlocutor…',
+      onSelect: () => { if(tipo==='deuda'||tipo==='amortizacion') sentidoAuto(); },
+      onCreate: txt => {
+        const c = VC(); if(!c || !c.editarInterlocutor) return;
+        const esDeu = tipo==='deuda'||tipo==='amortizacion';
+        const rol = esDeu ? ($('#deuSen').value==='me_deben' ? 'deudor' : 'acreedor') : (rolDeTipo(tipo) || 'plataforma');
+        const esComp = !$('#compChkBox').hidden && $('#compChk').checked;
+        c.editarInterlocutor(null, { nombre: txt, roles: [rol], compartido: esComp, volver: true }).then(id => {
+          const o = id && c.get(id); if(!o) return;
+          if(tipo === 'amortizacion' && c.deudaAbierta) c.deudaAbierta(o.id, $('#deuSen').value, true, esComp);
+          llenarEntidades(tipo, 'entidades');
+          $('#entidad').value = o.nombre;
+          if(esDeu) sentidoAuto();
+        });
+      }
+    });
+    VC().matchcode($('#eEntidad'), {
+      getItems: () => itemsEntidades(eTipo),
+      labelNuevo: () => rolDeTipo(eTipo) === 'plataforma' ? '+ Crear plataforma…' : '+ Crear interlocutor…',
+      onSelect: () => { actualizarNavEdit(); },
+      onCreate: txt => {
+        const c = VC(); if(!c || !c.editarInterlocutor) return;
+        const esDeuE = eTipo==='deuda'||eTipo==='amortizacion';
+        const prevM = editComp || data.movs.find(x => x.id===editId) || {};
+        const senE = prevM.deudaId ? sentidoMov(prevM) : 'debo';
+        const rol = esDeuE ? (senE==='me_deben' ? 'deudor' : 'acreedor') : (rolDeTipo(eTipo) || 'plataforma');
+        c.editarInterlocutor(null, { nombre: txt, roles: [rol], compartido: !!editComp, volver: true }).then(id => {
+          const o = id && c.get(id); if(!o) return;
+          if(eTipo === 'amortizacion' && c.deudaAbierta) c.deudaAbierta(o.id, senE, true, !!editComp);
+          llenarEntidades(eTipo, 'eEntidades');
+          $('#eEntidad').value = o.nombre;
+          actualizarNavEdit();
+        });
+      }
+    });
+  }
+  function saldosPorBolsa(extraMov, omitId){
+    const bs = listaBolsas();
+    const map = new Map(bs.map(b => [b.id, { id: b.id, nombre: b.nombre, saldo: 0 }]));
+    const hayIniBolsa = data.saldosBolsa && typeof data.saldosBolsa === 'object' && Object.keys(data.saldosBolsa).length > 0;
+    if(hayIniBolsa){
+      Object.keys(data.saldosBolsa).forEach(k => {
+        const key = map.has(k) ? k : '';
+        map.get(key).saldo += Number(data.saldosBolsa[k]) || 0;
+      });
+    } else {
+      map.get('').saldo += Number(data.saldoInicial) || 0;
+    }
+    const addB = (id, delta) => { const key = map.has(id || '') ? (id || '') : ''; map.get(key).saldo += delta; };
+    const aplicarMov = m => {
+      if(!m || m.borrado || m.pago === 'cobee' || !activoFecha(m.fecha)) return;
+      const imp = Number(m.importe) || 0;
+      if(m.tipo === 'gasto' || m.tipo === 'inversion') addB(m.bolsaId, -imp);
+      else if(m.tipo === 'ingreso' || m.tipo === 'rescate') addB(m.bolsaId, imp);
+      else if(m.tipo === 'deuda') addB(m.bolsaId, meDeben(m) ? -imp : imp);
+      else if(m.tipo === 'amortizacion') addB(m.bolsaId, meDeben(m) ? imp : -imp);
+      else if(m.tipo === 'traspaso'){ addB(m.bolsaId, -imp); addB(m.bolsaDestinoId, imp); }
+    };
+    data.movs.forEach(m => { if(!omitId || m.id !== omitId) aplicarMov(m); });
+    const yo = miRol();
+    if(yo) comp.forEach(g => {
+      if(!g || g.borrado || g.pago === 'cobee' || !activoFecha(g.fecha)) return;
+      if(omitId && (g.id === omitId || ('cp-' + g.id) === omitId)) return;
+      const imp = Number(g.importe) || 0;
+      const esSaldoIni = g.tipo === 'reembolso' && (/^ri/.test(String(g.id || '')) || /saldo inicial/i.test(String(g.concepto || '')));
+      if(esSaldoIni) return;
+      if(low(g.paga) === yo){
+        if(g.tipo === 'gasto' || g.tipo === 'inversion' || g.tipo === 'reembolso') addB(g.bolsaId, -imp);
+        else if(g.tipo === 'ingreso' || g.tipo === 'rescate') addB(g.bolsaId, imp);
+        else if(g.tipo === 'deuda') addB(g.bolsaId, meDeben(g) ? -imp : imp);
+        else if(g.tipo === 'amortizacion') addB(g.bolsaId, meDeben(g) ? imp : -imp);
+      } else if(g.tipo === 'reembolso'){
+        addB(g.bolsaRecibeId || '', imp);
+      }
+    });
+    if(extraMov) aplicarMov(extraMov);
+    const out = [...map.values()].map(b => ({ id: b.id, nombre: b.nombre, saldo: Math.round(b.saldo * 100) / 100 }));
+    return out;
+  }
+  function cuadrarBolsa(id, nom, calc){
+    const C = VC(); if(!C || !C.dlg) return;
+    const todas = saldosPorBolsa();
+    const opciones = [];
+    if(id){
+      const sb = todas.find(b => b.id === '');
+      opciones.push({ value: '__sin__', label: 'Sin bolsa' + (sb ? ' (' + fmt(sb.saldo) + ')' : '') });
+    }
+    todas.forEach(b => {
+      if(b.id === id || b.id === '') return;
+      opciones.push({ value: b.id, label: b.nombre + ' (' + fmt(b.saldo) + ')' });
+    });
+    opciones.push({ value: '__ninguna__', label: 'Ninguna (ajuste directo ingreso/gasto)' });
+    const defContra = id ? '__sin__' : '__ninguna__';
+    C.dlg({
+      titulo: 'Cuadrar ' + nom,
+      texto: 'Saldo calculado: ' + fmt(calc) + '.\n¿Cuánto dinero real hay ahora en «' + nom + '»?',
+      campo: { valor: String(calc).replace('.', ','), placeholder: '0,00' },
+      select: { label: 'Trasladar diferencia contra bolsa (puede quedar en negativo):', opciones, valor: defContra },
+      ok: 'Cuadrar'
+    }).then(r => {
+      if(r === null) return;
+      const v = typeof r === 'object' ? r.texto : r;
+      const sel = typeof r === 'object' ? (r.select || defContra) : '__ninguna__';
+      const real = num(v);
+      if(isNaN(real)){ toast('Pon un importe válido'); return; }
+      const diff = Math.round((real - calc) * 100) / 100;
+      if(Math.abs(diff) < 0.005){ toast('Ya cuadra'); return; }
+      if(sel === '__ninguna__'){
+        const mov = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), fecha: todayIso(), tipo: diff > 0 ? 'ingreso' : 'gasto', importe: Math.abs(diff), concepto: 'Ajuste de cuadre' };
+        if(id) mov.bolsaId = id;
+        data.movs.push(mov); save(); render();
+        toast('Ajuste de cuadre apuntado: ' + (diff > 0 ? '+' : '−') + fmt(Math.abs(diff)));
+      } else {
+        const contraId = sel === '__sin__' ? '' : sel;
+        const contraObj = todas.find(b => b.id === contraId);
+        const contraNom = contraObj ? contraObj.nombre : 'Sin bolsa';
+        const mov = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), fecha: todayIso(), tipo: 'traspaso', importe: Math.abs(diff), concepto: 'Ajuste de cuadre' };
+        const origId = diff > 0 ? contraId : id;
+        const destId = diff > 0 ? id : contraId;
+        if(origId) mov.bolsaId = origId;
+        if(destId) mov.bolsaDestinoId = destId;
+        data.movs.push(mov); save(); render();
+        toast('Cuadre trasladado ' + (diff > 0 ? '+' : '−') + fmt(Math.abs(diff)) + ' contra ' + contraNom);
+      }
+    });
+  }
+  const PAT_PLEG_KEY = P + 'va-pat-plegado';
+  const BOLSAS_PLEG_KEY = P + 'va-bolsas-plegado';
+  function aplicarPatPliegue(on){
+    if($('#patBody')) $('#patBody').hidden = on;
+    if($('#patCaret')) $('#patCaret').textContent = on ? '▸' : '▾';
+  }
+  function aplicarBolsasPliegue(on){
+    if($('#patBolsas')) $('#patBolsas').hidden = on;
+    if($('#patBolsasCaret')) $('#patBolsasCaret').textContent = on ? '▸' : '▾';
+  }
+  try{ aplicarPatPliegue(localStorage.getItem(PAT_PLEG_KEY) !== '0'); }catch(e){}
+  try{ aplicarBolsasPliegue(localStorage.getItem(BOLSAS_PLEG_KEY) === '1'); }catch(e){}
+  if($('#patHead')) $('#patHead').onclick = () => {
+    const on = !$('#patBody').hidden;
+    aplicarPatPliegue(on);
+    try{ localStorage.setItem(PAT_PLEG_KEY, on ? '1' : '0'); }catch(e){}
+  };
+  if($('#patBolsasHead')) $('#patBolsasHead').onclick = () => {
+    const on = !$('#patBolsas').hidden;
+    aplicarBolsasPliegue(on);
+    try{ localStorage.setItem(BOLSAS_PLEG_KEY, on ? '1' : '0'); }catch(e){}
+  };
+
   function pintarPatrimonio(liquidez){
-    const on = advOn();
+    const adv = advOn(), bol = bolsasOn();
+    const on = adv || bol;
     $('#patCard').hidden = !on;
-    if(!on) return;
+    if(!on){
+      try{ localStorage.removeItem(P + 'va-bolsas-neg'); if(window.vaPintarNegBanner) window.vaPintarNegBanner(); }catch(e){}
+      return;
+    }
     const p = patrimonioStats(liquidez);
-    $('#patInv').textContent = fmt(p.inv);
-    $('#patDebt').textContent = fmt(p.debt);
-    $('#patCredBox').hidden = !(Math.abs(p.cred)>=0.005); $('#patCred').textContent = fmt(p.cred);
-    $('#patNeto').textContent = fmt(p.neto);
-    $('#patNeto').style.color = p.neto<-0.004 ? 'var(--red)' : 'var(--ink)';
-    const box = $('#patEnts');
-    if(p.ents.length){
-      box.hidden = false;
-      // [K 09-12, F9d] Regla 3: si Inversiones calcula dinero negativo en una plataforma, también se marca aquí
-      const neg = platNegativas();
-      box.innerHTML = p.ents.map(x => { const n = x.cls==='inv' ? neg.get(norm(x.nom)) : null;
-        return `<span class="ent ${x.cls}"${n!=null ? ' style="outline:2px solid var(--red)" title="Dinero disponible en negativo según Inversiones: falta una aportación o sobra una compra/rescate"' : ''}>${esc(x.nom)}: ${fmt(x.val)}${n!=null ? ' · ⚠ disponible '+fmt(n) : ''}</span>`; }).join('');
-    } else { box.hidden = true; box.innerHTML = ''; }
-    // [F2] Valor hoy según Inversiones (resumen que deja Inversiones en este navegador); plegado, informativo, no suma al neto
+    if($('#patResumen')) $('#patResumen').textContent = fmt(adv ? p.neto : liquidez);
+    // Parte superior: Liquidez por bolsa (filas compactas limpias + Sin bolsa siempre por defecto)
+    const bWrap = $('#patBolsasWrap'), bBox = $('#patBolsas');
+    if(bol){
+      const bs = saldosPorBolsa();
+      const totB = Math.round(bs.reduce((s, b) => s + b.saldo, 0) * 100) / 100;
+      bWrap.hidden = false;
+      if($('#patBolsasTot')) $('#patBolsasTot').textContent = fmt(totB);
+      bBox.innerHTML = bs.map(b => `<li class="bolsa-row${b.saldo < -0.005 ? ' neg' : ''}">
+        <span class="bolsa-nom" title="${esc(b.nombre)}">${esc(b.nombre)}</span>
+        <span class="bolsa-val">${b.saldo < -0.005 ? '⚠ ' : ''}${fmt(b.saldo)}</span>
+        <button type="button" class="bolsa-btn" data-cuadrar="${esc(b.id)}">Cuadrar</button>
+      </li>`).join('');
+      bBox.querySelectorAll('[data-cuadrar]').forEach(btn => {
+        const b = bs.find(x => x.id === btn.dataset.cuadrar);
+        if(b) btn.onclick = () => cuadrarBolsa(b.id, b.nombre, b.saldo);
+      });
+      const negs = bs.filter(b => b.saldo < -0.005);
+      try{
+        if(negs.length) localStorage.setItem(P + 'va-bolsas-neg', JSON.stringify(negs));
+        else localStorage.removeItem(P + 'va-bolsas-neg');
+        if(window.vaPintarNegBanner) window.vaPintarNegBanner();
+      }catch(e){}
+    } else {
+      bWrap.hidden = true; bBox.innerHTML = '';
+      try{ localStorage.removeItem(P + 'va-bolsas-neg'); if(window.vaPintarNegBanner) window.vaPintarNegBanner(); }catch(e){}
+    }
+    // Parte inferior: 3 tarjetas (Enviado a plataformas, Deudas, Patrimonio neto; + Me deben si > 0) + De Inversiones con botón icono 📈
+    if($('#patAdvWrap')) $('#patAdvWrap').hidden = !adv;
+    if($('#patSep')) $('#patSep').hidden = !(bol && adv);
+    if(adv){
+      $('#patInv').textContent = fmt(p.inv);
+      $('#patDebt').textContent = fmt(p.debt);
+      const hasCred = Math.abs(p.cred)>=0.005;
+      $('#patCredBox').hidden = !hasCred; $('#patCred').textContent = fmt(p.cred);
+      if($('#patStats')) $('#patStats').style.gridTemplateColumns = hasCred ? '1fr 1fr' : '1fr 1fr 1fr';
+      $('#patNeto').textContent = fmt(p.neto);
+      $('#patNeto').style.color = p.neto<-0.004 ? 'var(--red)' : 'var(--ink)';
+    }
     let r = null; try{ r = JSON.parse(localStorage.getItem((TEST?'test-':'')+'va-inv-resumen')||'null'); }catch(e){}
-    $('#patInvBox').hidden = !(r && typeof r.valorEUR==='number');
-    if(r && typeof r.valorEUR==='number'){
-      $('#patInvHoy').textContent = fmt(r.valorEUR);
-      $('#patInvHoyTxt').textContent = 'Posiciones + liquidez en plataformas, según Inversiones el '+String(r.fecha||'').slice(0,10).split('-').reverse().join('/')+' (en este dispositivo). Enviado a plataformas: '+fmt(p.inv)+'.';
+    const invRow = $('#patInvRow');
+    if(invRow){
+      invRow.hidden = !(adv && r && typeof r.valorEUR==='number');
+      if(!invRow.hidden) $('#patInvHoy').textContent = fmt(r.valorEUR);
     }
   }
 
@@ -1044,24 +1371,44 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     const c = ($('#concepto').value||'').trim();
     openPicker(c ? `Emoticono para "${c}"` : 'Elige emoticono', $('#formEmoji').textContent, e => { formChoice = e; updateFormEmoji(); });
   };
+  const PH_CON = {
+    gasto: 'Súper, gasolina, ...',
+    ingreso: 'BlaBlaCar, propina, ...',
+    inversion: 'Fondos, acciones, ...',
+    rescate: 'Fondos, acciones, ...',
+    deuda: 'Coche, Hipoteca, ...',
+    amortizacion: 'Coche, Hipoteca, ...',
+    traspaso: 'Sacar efectivo, recargar tarjeta, ...'
+  };
+  const PH_ENT = {
+    inversion: 'Renta 4, MyInvestor, ...',
+    rescate: 'Renta 4, MyInvestor, ...',
+    deuda: 'Padre, Banco, ...',
+    amortizacion: 'Padre, Banco, ...'
+  };
   function setTipo(t){
     tipo = t;
     document.querySelectorAll('.seg [data-tipo]').forEach(x => x.classList.toggle('on', x.dataset.tipo===t));
+    $('#concepto').placeholder = PH_CON[t] || 'Súper, gasolina, ...';
     $('#entBox').hidden = !esAdv(t);
-    llenarEntidades(t); $('#entLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)';
+    if(esAdv(t)){
+      llenarEntidades(t, 'entidades');
+      $('#entLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)';
+      $('#entidad').placeholder = PH_ENT[t] || 'Padre, Banco, ...';
+    }
     $('#deuSenBox').hidden = !(t==='deuda' || t==='amortizacion');
     if(t==='deuda' || t==='amortizacion') sentidoAuto();
     compFormVis();
     updateFormEmoji();
   }
   function setAdvMode(on){
-    advMode = !!(on && advOn());
+    advMode = !!(on && (advOn() || bolsasOn()));
     $('#tipoSegBase').hidden = advMode;
     $('#tipoSegAdv').hidden = !advMode;
     $('#advToggle').classList.toggle('on', advMode);
     advTipos();
-    if(advMode && (!esAdv(tipo) || !tipoVisible(tipo))) setTipo(['inversion','deuda','rescate','amortizacion'].find(tipoVisible) || 'inversion');
-    else if(!advMode && esAdv(tipo)) setTipo('gasto');
+    if(advMode && (!(esAdv(tipo) || esTraspaso(tipo)) || !tipoVisible(tipo))) setTipo(['inversion','deuda','rescate','amortizacion','traspaso'].find(tipoVisible) || 'inversion');
+    else if(!advMode && (esAdv(tipo) || esTraspaso(tipo))) setTipo('gasto');
     else { $('#entBox').hidden = !esAdv(tipo); compFormVis(); updateFormEmoji(); }
   }
   document.querySelectorAll('.seg [data-tipo]').forEach(b => b.onclick = () => setTipo(b.dataset.tipo));
@@ -1084,17 +1431,22 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
   const parDe = () => miRol() ? COMP_PAR : '';
   const parteDe = (g, r) => { const x = (g.partes||[]).find(p => low(p.e)===r); return x ? x.n : 0; };
   (function(){ try{ const c = JSON.parse(localStorage.getItem(COMP_KEY)); if(c && Array.isArray(c.list) && c.par===COMP_PAR){ comp = c.list; compPar = c.par; } }catch(e){} })();
+  const COMP_UI_KEY = P + 'va-mostrar-comp';
+  function compUiOn(){
+    try{ const v = localStorage.getItem(COMP_UI_KEY); if(v !== null) return v === '1'; }catch(e){}
+    return TEST;
+  }
   function compMovs(){
-    const yo = miRol(); if(!compPar || !yo) return [];
+    const yo = miRol(); if(!yo) return [];
     return comp.map(g => {
       if(g.tipo==='reembolso'){
         return {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:'reembolso', importe:g.importe,
           concepto:g.concepto||'Saldar cuentas', origen:'compartido'};
       }
       const imp = parteDe(g, yo);
-      if(!(imp>0)) return null;
+      if(!(imp>0) && low(g.paga)!==yo) return null;
       return {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:g.tipo||'gasto', importe:imp,
-        concepto:g.concepto, origen:'compartido', entidad:g.entidad||'', ...(g.interlocutorId ? {interlocutorId:g.interlocutorId} : {}), ...(g.deudaId ? {deudaId:g.deudaId} : {}), ...(g.pago ? {pago:g.pago} : {})};
+        concepto:g.concepto, origen:'compartido', entidad:g.entidad||'', ...(g.interlocutorId ? {interlocutorId:g.interlocutorId} : {}), ...(g.deudaId ? {deudaId:g.deudaId} : {}), ...(g.pago ? {pago:g.pago} : {}), ...(g.bolsaId && low(g.paga)===yo ? {bolsaId:g.bolsaId} : {})};
     }).filter(Boolean);
   }
   function compTag(m){
@@ -1122,8 +1474,24 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
   const pl = (n, s, p) => n+' '+(n===1 ? s : p);
   function compPintar(){
     document.querySelectorAll('.pnom').forEach(e => e.textContent = pNom());
+    if($('#verCompChk')) $('#verCompChk').checked = compUiOn();
     compFormVis();
-    const on = !!(compPar && nubeUser);
+    // Lista completa en Ajustes › Movimientos compartidos
+    const ajSum = $('#compAjSum'), ajList = $('#compAjList');
+    if(ajSum && ajList){
+      const ordenC = comp.slice().sort((a,b) => String(b.fecha||'').localeCompare(String(a.fecha||'')) || (b.ts||0) - (a.ts||0));
+      ajSum.textContent = `Ver movimientos compartidos (${ordenC.length})`;
+      ajList.innerHTML = '';
+      if(!ordenC.length) ajList.innerHTML = '<li class="empty" style="border:0;justify-content:center">Ningún movimiento compartido</li>';
+      else ordenC.forEach(g => {
+        const yo = miRol();
+        const m = g.tipo==='reembolso'
+          ? {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:'reembolso', importe:g.importe, concepto:g.concepto||'Saldar cuentas', origen:'compartido'}
+          : {id:'cp-'+g.id, compId:g.id, fecha:g.fecha, tipo:g.tipo||'gasto', importe:yo ? parteDe(g, yo) : g.importe, concepto:g.concepto, origen:'compartido', entidad:g.entidad||'', ...(g.interlocutorId?{interlocutorId:g.interlocutorId}:{}), ...(g.deudaId?{deudaId:g.deudaId}:{})};
+        ajList.appendChild(movItem(m, true));
+      });
+    }
+    const on = !!(compPar && nubeUser) && compUiOn();
     $('#compCard').hidden = !on; if(!on) return;
     const s = compSaldo();
     $('#compSaldo').textContent = Math.abs(s)<0.005 ? 'Estás en paz con '+pNom()
@@ -1136,25 +1504,46 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     if(nI) partesTxt.push(pl(nI,'ingreso','ingresos'));
     if(nA) partesTxt.push(pl(nA,'mov. patrimonio','movs. patrimonio'));
     $('#compSub').textContent = !partesTxt.length ? 'Sin movimientos compartidos'
-      : (partesTxt.length===1 && !nA)
-        ? (nG ? pl(nG,'gasto compartido','gastos compartidos') : pl(nI,'ingreso compartido','ingresos compartidos'))
+      : partesTxt.length === 1
+        ? (nG ? pl(nG,'gasto compartido','gastos compartidos') : nI ? pl(nI,'ingreso compartido','ingresos compartidos') : pl(nA,'mov. patrimonio compartido','movs. patrimonio compartidos'))
         : partesTxt.join(' · ')+' compartidos';
     $('#compSaldar').hidden = Math.abs(s)<0.005;
     $('#compInitBtn').hidden = !advOn();
   }
+  const admiteCobee = t => t === 'gasto' || t === 'ingreso';
+  function bolsaFormVis(){
+    const bol = bolsasOn();
+    const tr = esTraspaso(tipo);
+    const esComp = !$('#compChkBox').hidden && $('#compChk').checked;
+    const pagaYo = !esComp || ($('#fComp [data-paga].on') && $('#fComp [data-paga].on').dataset.paga === 'yo');
+    const esCobee = admiteCobee(tipo) && $('#cobeeChk').checked;
+    $('#bolsaBox').hidden = !bol || (!tr && (esCobee || !pagaYo));
+    $('#bolsaDestBox').hidden = !(bol && tr);
+    $('#bolsaLbl').textContent = tr ? 'Desde bolsa' : 'Bolsa / Cuenta';
+    if(bol){
+      if(!$('#bolsaSel').dataset.init) llenarBolsas($('#bolsaSel'), undefined, true);
+      if(tr && !$('#bolsaDestSel').dataset.init) llenarBolsas($('#bolsaDestSel'), '', false);
+    }
+  }
   function compFormVis(){
-    const on = !!(compPar && nubeUser), adv = advOn();
-    $('#compChkBox').hidden = !on;
-    $('#cobeeChkBox').hidden = !(adv && tipo==='gasto');
+    const on = !!(compPar && nubeUser) && compUiOn(), adv = advOn(), bol = bolsasOn(), tr = esTraspaso(tipo);
+    $('#compChkBox').hidden = !on || tr;
+    if(tr) $('#compChk').checked = false;
+    $('#cobeeChkBox').hidden = !(adv && admiteCobee(tipo));
+    if($('#cobeeLbl')) $('#cobeeLbl').textContent = tipo === 'ingreso' ? 'Devuelto a Cobee' : 'Pagado con Cobee';
     if($('#cobeeChkBox').hidden) $('#cobeeChk').checked = false;
-    $('#advToggle').hidden = !adv;
-    $('#chkRow').hidden = !on && !adv;
-    $('#fComp').hidden = !(on && $('#compChk').checked);
+    $('#advToggle').hidden = !(adv || bol);
+    $('#chkRow').hidden = !on && !adv && !bol;
+    $('#fComp').hidden = !(on && !tr && $('#compChk').checked);
     const lbl = $('#fComp .pagaLbl');
     if(lbl) lbl.textContent = esEntrada(tipo) ? 'Cobró' : 'Pagó';
+    bolsaFormVis();
   }
   function compUI(box){
-    box.querySelectorAll('[data-paga]').forEach(b => b.onclick = () => box.querySelectorAll('[data-paga]').forEach(x => x.classList.toggle('on', x===b)));
+    box.querySelectorAll('[data-paga]').forEach(b => b.onclick = () => {
+      box.querySelectorAll('[data-paga]').forEach(x => x.classList.toggle('on', x===b));
+      if(box.id==='fComp') bolsaFormVis(); else if(typeof eBolsaVis==='function') eBolsaVis();
+    });
     box.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => {
       box.querySelectorAll('[data-rep]').forEach(x => x.classList.toggle('on', x===b));
       box.querySelector('.miaBox').hidden = b.dataset.rep!=='custom';
@@ -1203,17 +1592,41 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
   }
   function compGuardar(g, msg){
     if(!compPar || !nubeUser){ toast('Entra con Google para guardar movimientos compartidos'); return; }
-    const i = comp.findIndex(x => x.id===g.id); if(i>=0) comp[i] = g; else comp.push(g);
+    const i = comp.findIndex(x => x.id===g.id); const esNuevo = i < 0;
+    if(i>=0) comp[i] = g; else comp.push(g);
     compCache(); render(); compPintar();
-    nube().compSet(compPar, g).then(() => toast(msg)).catch(e => { compErr(e); toast('No se ha podido guardar en la nube'); });
+    nube().compSet(compPar, g).then(() => {
+      toast(msg);
+      if(VC() && VC().avisarPareja){
+        const quien = miRol() === 'ines' ? 'Inés' : 'Kike';
+        const esSaldoIni = g.tipo === 'reembolso' && (/^ri/.test(String(g.id || '')) || /saldo inicial/i.test(String(g.concepto || '')));
+        const txt = esNuevo
+          ? (esSaldoIni ? `${quien} ha guardado saldo inicial · ${fmt(g.importe)}` : g.tipo === 'reembolso' ? `${quien} ha saldado cuentas · ${fmt(g.importe)}` : `${quien} ha añadido «${g.concepto || 'Movimiento'}» · ${fmt(g.importe)}`)
+          : `${quien} ha editado «${g.concepto || 'Movimiento'}» · ${fmt(g.importe)}`;
+        VC().avisarPareja('ahorros', 'Ahorros compartido', txt);
+      }
+    }).catch(e => { compErr(e); toast('No se ha podido guardar en la nube'); });
   }
   function compBorrar(id){
     if(!nubeUser){ toast('Entra con Google para borrar movimientos compartidos'); return; }
+    const g = comp.find(x => x.id===id);
     comp = comp.filter(x => x.id!==id); compCache(); render(); compPintar();
-    nube().compDel(compPar, id).then(() => toast('Borrado (también para '+pNom()+')')).catch(e => { compErr(e); toast('No se ha podido borrar en la nube'); });
+    nube().compDel(compPar, id).then(() => {
+      toast('Borrado (también para '+pNom()+')');
+      if(VC() && VC().avisarPareja){
+        const quien = miRol() === 'ines' ? 'Inés' : 'Kike';
+        const con = (g && g.concepto) || 'Movimiento';
+        const impTxt = g && g.importe ? ' · ' + fmt(g.importe) : '';
+        VC().avisarPareja('ahorros', 'Ahorros compartido', `${quien} ha eliminado «${con}»${impTxt}`);
+      }
+    }).catch(e => { compErr(e); toast('No se ha podido borrar en la nube'); });
   }
   compUI($('#fComp')); compUI($('#eComp'));
   $('#compChk').onchange = compFormVis;
+  if($('#verCompChk')) $('#verCompChk').onchange = () => {
+    try{ localStorage.setItem(COMP_UI_KEY, $('#verCompChk').checked ? '1' : '0'); }catch(e){}
+    compPintar();
+  };
   $('#compSaldar').onclick = () => {
     const b = $('#compSaldar'), s = compSaldo();
     if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent = '¿Seguro?';
@@ -1257,26 +1670,81 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
 
   // ventana de edición de un movimiento (encima de la pestaña que estés viendo)
   let eTipo = 'gasto';
+  let editMovRef = null;
+  function actualizarNavEdit(){
+    const btn = $('#eNavBtn'); if(!btn) return;
+    const m = editMovRef;
+    if(!m){ btn.hidden = true; btn.onclick = null; return; }
+    if(EMB){
+      const f = $('#eFecha').value || m.fecha || todayIso();
+      const d = parse(f);
+      const perTxt = mensual() ? (monthLabel(d).toLowerCase() + ' ' + d.getFullYear()) : weekLabel(monday(d));
+      btn.textContent = '💰 Ver en Ahorros (' + perTxt + ')';
+      btn.hidden = false;
+      btn.onclick = () => {
+        const msg = { va: 'ir-ahorros', fecha: f, id: m.id };
+        try{ if(parent && parent !== window) { parent.postMessage(msg, location.origin); return; } }catch(e){}
+        try{ window.top.location.href = '../Ahorros/#fecha=' + encodeURIComponent(f) + '&mov=' + encodeURIComponent(m.id); }catch(e){}
+      };
+      return;
+    }
+    if(eTipo==='inversion' || eTipo==='rescate'){
+      const C = VC();
+      let pid = m.interlocutorId || '';
+      if(!pid && C){ const o = C.buscarPorNombre($('#eEntidad').value || m.entidad || ''); if(o) pid = o.id; }
+      if(pid){
+        btn.textContent = '📈 Ver en Inversiones';
+        btn.hidden = false;
+        btn.onclick = () => { location.href = '../Inversiones/#tab=operaciones&cuenta=' + encodeURIComponent(pid) + '&mov=' + encodeURIComponent(m.id); };
+        return;
+      }
+    }
+    if(eTipo==='deuda' || eTipo==='amortizacion'){
+      const did = m.deudaId || '';
+      const C = VC();
+      let pid = m.interlocutorId || '';
+      if(!pid && C){ const o = C.buscarPorNombre($('#eEntidad').value || m.entidad || ''); if(o) pid = o.id; }
+      if(did || pid){
+        btn.textContent = '🤝 Ver en Deudas';
+        btn.hidden = false;
+        btn.onclick = () => { location.href = '../Deudas/#' + (did ? 'deuda=' + encodeURIComponent(did) : 'int=' + encodeURIComponent(pid)); };
+        return;
+      }
+    }
+    if(m.impEjercicioId){
+      btn.textContent = '🧾 Ver en Impuestos';
+      btn.hidden = false;
+      btn.onclick = () => { location.href = '../Impuestos/#ej=' + encodeURIComponent(m.impEjercicioId); };
+      return;
+    }
+    btn.hidden = true; btn.onclick = null;
+  }
+  function eBolsaVis(){
+    const bol = bolsasOn() || !!(editMovRef && (editMovRef.bolsaId || editMovRef.bolsaDestinoId || editMovRef.tipo === 'traspaso'));
+    const tr = esTraspaso(eTipo);
+    const pagaYo = !editComp || ($('#eComp [data-paga].on') && $('#eComp [data-paga].on').dataset.paga === 'yo');
+    const esCobee = admiteCobee(eTipo) && $('#eCobeeChk').checked;
+    $('#eBolsaBox').hidden = !bol || (!tr && (esCobee || !pagaYo));
+    $('#eBolsaDestBox').hidden = !(bol && tr);
+    $('#eBolsaLbl').textContent = tr ? 'Desde bolsa' : 'Bolsa / Cuenta';
+  }
   function setETipo(t){
     eTipo = t;
     document.querySelectorAll('[data-etipo]').forEach(b => b.classList.toggle('on', b.dataset.etipo===t));
+    $('#eConcepto').placeholder = PH_CON[t] || 'Súper, gasolina, ...';
     $('#eEntBox').hidden = !esAdv(t);
-    llenarEntidades(t); $('#eEntLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)';
+    if(esAdv(t)){ llenarEntidades(t, 'eEntidades'); $('#eEntLbl').textContent = rolDeTipo(t)==='plataforma' ? 'Plataforma (obligatorio)' : 'Con quién (obligatorio)'; $('#eEntidad').placeholder = PH_ENT[t] || 'Padre, Banco, ...'; }
     const lbl = $('#eComp .pagaLbl');
     if(lbl) lbl.textContent = esEntrada(t) ? 'Cobró' : 'Pagó';
-    $('#eCobeeBox').hidden = !(t==='gasto' && (advOn() || $('#eCobeeChk').checked));
+    $('#eCobeeBox').hidden = !(admiteCobee(t) && (advOn() || $('#eCobeeChk').checked));
+    if($('#eCobeeLbl')) $('#eCobeeLbl').textContent = t === 'ingreso' ? 'Devuelto a Cobee' : 'Pagado con Cobee';
+    eBolsaVis();
+    actualizarNavEdit();
   }
+  if($('#cobeeChk')) $('#cobeeChk').onchange = bolsaFormVis;
+  if($('#eCobeeChk')) $('#eCobeeChk').onchange = eBolsaVis;
   document.querySelectorAll('[data-etipo]').forEach(b => b.onclick = () => setETipo(b.dataset.etipo));
   let editComp = null;   // movimiento compartido abierto en la ventana (null = movimiento propio)
-  function tieneInvDependiente(m){
-    if(!m) return false;
-    try{
-      const lk = JSON.parse(localStorage.getItem(P+'va-inv-links'));
-      if(lk && Array.isArray(lk.ids) && lk.ids.includes(m.id)) return true;
-    }catch(e){}
-    if((m.tipo==='inversion' || m.tipo==='rescate') && localStorage.getItem(P+'va-inv-v1')) return true;
-    return false;
-  }
   function openEdit(m){
     if(m.origen==='cobee'){   // la compensación Cobee se edita desde su gasto
       const ref = m.refId ? data.movs.find(x => x.id===m.refId) : (compMovs().find(x => x.compId===m.refComp) || null);
@@ -1284,37 +1752,59 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     }
     if(m.origen==='tricount'){ toast('Viene de Tricount: cámbialo allí y sincroniza'); return; }
     if(m.tipo==='reembolso'){ toast('Para cambiar un reembolso o saldo inicial, bórralo (✕) y créalo de nuevo'); return; }
-    editComp = null; $('#eTipoSeg').hidden = false; $('#eComp').hidden = true;
-    if($('#eInvWarn')) $('#eInvWarn').hidden = !tieneInvDependiente(m);
-    const verAdv = !!(advOn() || esAdv(m.tipo));
+    editComp = null; editMovRef = m; $('#eTipoSeg').hidden = false; $('#eComp').hidden = true;
+    const verAdv = !!(advOn() || bolsasOn() || esAdv(m.tipo) || esTraspaso(m.tipo));
     $('#eTipoSegAdv').hidden = !verAdv;
+    const trBtn = document.querySelector('#eTipoSegAdv [data-etipo="traspaso"]');
+    if(trBtn) trBtn.hidden = !(bolsasOn() || m.tipo === 'traspaso') || m.origen === 'compartido';
     if(m.origen==='compartido'){
       const g = comp.find(x => x.id===m.compId); if(!g) return;
       editComp = g; editId = m.id;
       $('#eCobeeChk').checked = g.pago==='cobee';
+      llenarBolsas($('#eBolsaSel'), g.bolsaId || '', false);
       setETipo(g.tipo||'gasto');
       $('#eComp').hidden = false; compPoner($('#eComp'), g);
+      eBolsaVis();
       $('#eImporte').value = String(g.importe).replace('.', ',');
       $('#eConcepto').value = g.concepto; $('#eEntidad').value = nombreInt(g); $('#eFecha').value = g.fecha;
+      actualizarNavEdit();
       $('#editBg').hidden = false; return;
     }
-    editId = m.id; $('#eCobeeChk').checked = m.pago==='cobee'; setETipo(m.tipo);
+    editId = m.id; $('#eCobeeChk').checked = m.pago==='cobee';
+    llenarBolsas($('#eBolsaSel'), m.bolsaId || '', false);
+    llenarBolsas($('#eBolsaDestSel'), m.bolsaDestinoId || '', false);
+    setETipo(m.tipo);
     $('#eImporte').value = String(m.importe).replace('.', ',');
     $('#eConcepto').value = m.concepto; $('#eEntidad').value = nombreInt(m); $('#eFecha').value = m.fecha;
+    actualizarNavEdit();
     $('#editBg').hidden = false;
   }
   const EMB = document.documentElement.classList.contains('va-emb');
-  function closeEdit(){ editId = null; editComp = null; $('#editBg').hidden = true; }
+  function closeEdit(){ editId = null; editComp = null; editMovRef = null; $('#editBg').hidden = true; }
   $('#eCancel').onclick = closeEdit;
   $('#editBg').onclick = e => { if(e.target.id==='editBg') closeEdit(); };
-  // [K 08-12, F9] Única regla de aviso: el dinero no puede quedar en negativo. Rescate mayor que lo disponible en la plataforma → aviso ANTES de guardar.
-  function rescateNeg(t, intId, imp, prev){
-    if(t!=='rescate' || !intId) return null;
+  // [K 08-12, F9; 12-12] Única regla de aviso: el dinero no puede quedar en negativo. Comprueba cualquier alta, cambio o borrado que reste liquidez a una plataforma.
+  function platNeg(t, intId, imp, prev){
     let r = null; try{ r = JSON.parse(localStorage.getItem(P+'va-inv-resumen')||'null'); }catch(e){}
-    const cj = r && r.cajas; if(!cj || typeof cj[intId]!=='number') return null;
-    const ya = (prev && prev.tipo==='rescate' && prev.interlocutorId===intId) ? (Number(prev.importe)||0) : 0;
-    const queda = cj[intId] - (imp - ya);
-    return queda < -0.005 ? {queda, disp: cj[intId] + ya} : null;
+    const cj = r && r.cajas; if(!cj) return null;
+    const ef = (tipoM, pid, val) => !pid ? 0 : (tipoM==='inversion' ? (Number(val)||0) : tipoM==='rescate' ? -(Number(val)||0) : 0);
+    const pids = new Set();
+    if(intId && (t==='inversion' || t==='rescate')) pids.add(intId);
+    if(prev && prev.interlocutorId && (prev.tipo==='inversion' || prev.tipo==='rescate')) pids.add(prev.interlocutorId);
+    for(const pid of pids){
+      if(typeof cj[pid] !== 'number') continue;
+      const antes = ef(prev && prev.tipo, prev && prev.interlocutorId === pid ? pid : '', prev && prev.importe);
+      const despues = ef(t, intId === pid ? pid : '', imp);
+      const delta = despues - antes;
+      if(delta < -0.005){
+        const queda = cj[pid] + delta;
+        if(queda < -0.005){
+          const nom = (VC() && VC().get(pid) && VC().get(pid).nombre) || (prev && prev.entidad) || 'la plataforma';
+          return { pid, nom, disp: cj[pid], queda };
+        }
+      }
+    }
+    return null;
   }
   // Liquidez de Ahorros (lo que sale en «Liquidez estimada» / «Si no gastas más») tras un movimiento hipotético
   function projActual(){ const now = mensual() ? monthStats(thisMes()) : weekStats(thisMon()); const left = now.budget - now.g + now.inc; return accumulated() + left + (now.active ? now.liq : 0); }
@@ -1324,11 +1814,30 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     try{ despues = projActual(); } finally { data.movs = saved; indexDays(); }
     return (despues < -0.005 && despues < antes - 0.005) ? {antes, despues} : null;
   }
+  // [K 12-12, P8] Comprueba si un alta o cambio deja alguna bolsa en negativo (regla global 2)
+  function bolsaNeg(t, imp, prev, o){
+    if(!bolsasOn()) return null;
+    if(o && o.pago === 'cobee') return null;
+    if(o && o.comp && o.paga !== miRol()) return null;
+    const antesMap = new Map(saldosPorBolsa().map(b => [b.id, b]));
+    const fake = { id: '__bneg', tipo: t, importe: imp, fecha: o.fecha, _sen: o.sen, bolsaId: o.bolsaId || '', bolsaDestinoId: o.bolsaDestinoId || '' };
+    const despuesList = saldosPorBolsa(fake, prev && prev.id);
+    for(const b of despuesList){
+      const a = antesMap.get(b.id);
+      if(b.saldo < -0.005 && (!a || b.saldo < a.saldo - 0.005)){
+        return { nombre: b.nombre, antes: a ? a.saldo : 0, despues: b.saldo };
+      }
+    }
+    return null;
+  }
   // Devuelve el texto del aviso o null. Compartidos: se cuenta como propio solo si pagas tú (el resto lo pone tu pareja).
   function avisoNeg(t, intId, imp, prev, o){
-    const r = rescateNeg(t, intId, imp, prev);
-    if(r) return 'En la plataforma hay '+fmt(r.disp)+' disponibles (según Inversiones). Con este rescate quedaría en '+fmt(r.queda)+'.\n\nFalta apuntar alguna venta o aportación, o el importe no es correcto.';
+    const r = platNeg(t, intId, imp, prev);
+    if(r) return 'En '+r.nom+' hay '+fmt(r.disp)+' disponibles. Con este cambio quedaría en '+fmt(r.queda)+'.\n\nRevisa el importe o apunta antes la operación que falta.';
+    const bn = bolsaNeg(t, imp, prev, o || {});
+    if(bn) return 'En la bolsa «'+bn.nombre+'» hay '+fmt(bn.antes)+'. Con este movimiento quedaría en '+fmt(bn.despues)+'.\n\nRevisa el importe o la bolsa elegida.';
     if(o && o.comp && o.paga!==miRol()) return null;
+    if(esTraspaso(t)) return null;
     // Sin presupuesto puesto, «lo que te queda» no significa nada todavía → no se avisa
     if(typeof (mensual() ? data.presupuestoMes : data.presupuesto)!=='number') return null;
     const fake = {id:'__neg', tipo:t, importe:imp, fecha:o.fecha, _sen:o.sen};
@@ -1347,9 +1856,15 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     if(!(imp>0)){ toast('Pon una cantidad'); $('#eImporte').focus(); return; }
     const prevM = editComp || data.movs.find(x => x.id===editId) || {};
     const esDeuE = eTipo==='deuda' || eTipo==='amortizacion';
+    const esTrE = esTraspaso(eTipo);
     const senE = prevM.deudaId ? sentidoMov(prevM) : 'debo';
-    const ri = resolverInt($('#eEntidad').value, eTipo, !!editComp, esDeuE ? (senE==='me_deben' ? 'deudor' : 'acreedor') : '', id => { const x = VC() && VC().get(id); if(x) $('#eEntidad').value = x.nombre; $('#eSave').onclick(); }); if(!ri) return;
-    if(!negOk){ const av = avisoNeg(eTipo, ri.id, imp, prevM, {fecha: $('#eFecha').value || prevM.fecha || todayIso(), sen: senE, comp: !!editComp, paga: editComp ? low(editComp.paga) : null}); if(av){ avisarNeg(av, () => $('#eSave').onclick()); return; } }
+    const bIdE = !$('#eBolsaBox').hidden ? bolsaVal($('#eBolsaSel')) : '';
+    const bDestE = esTrE ? bolsaVal($('#eBolsaDestSel')) : '';
+    if(esTrE && bIdE === bDestE){ toast('Elige dos bolsas distintas para el traspaso'); return; }
+    const ri = esTrE ? {id:'', nombre:''} : resolverInt($('#eEntidad').value, eTipo, !!editComp, esDeuE ? (senE==='me_deben' ? 'deudor' : 'acreedor') : '', id => { const x = VC() && VC().get(id); if(x) $('#eEntidad').value = x.nombre; $('#eSave').onclick(); }); if(!ri) return;
+    const pagoE = (admiteCobee(eTipo) && $('#eCobeeChk').checked) ? 'cobee' : '';
+    const r0E = editComp ? compLeer($('#eComp'), imp) : null;
+    if(!negOk){ const av = avisoNeg(eTipo, ri.id, imp, prevM, {fecha: $('#eFecha').value || prevM.fecha || todayIso(), sen: senE, comp: !!editComp, paga: r0E ? low(r0E.paga) : null, bolsaId: bIdE, bolsaDestinoId: bDestE, pago: pagoE}); if(av){ avisarNeg(av, () => $('#eSave').onclick()); return; } }
     const ent = ri.nombre;
     const ponInt = o => {
       if(ri.id) o.interlocutorId = ri.id; else delete o.interlocutorId;
@@ -1359,51 +1874,64 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       if(!mismo && VC() && ri.id){ const dd = VC().deudaAbierta(ri.id, senE, true, !!editComp && ri.id!=='int-kike' && ri.id!=='int-ines'); if(dd) o.deudaId = dd.id; }
     };
     if(editComp){
-      const r = compLeer($('#eComp'), imp); if(!r) return;
+      const r = r0E || compLeer($('#eComp'), imp); if(!r) return;
       const g = Object.assign({}, editComp, r, {tipo: eTipo, importe: Math.round(imp*100)/100,
         concepto: ($('#eConcepto').value||'').trim() || ((tipoLabel[eTipo]||'Movimiento')+' compartido'),
         fecha: $('#eFecha').value || editComp.fecha,
         modPor: miEmail(), ts: Date.now()});
       if(ent) g.entidad = ent; else delete g.entidad;
-      if(eTipo==='gasto' && $('#eCobeeChk').checked && low(g.paga)===miRol()) g.pago = 'cobee'; else delete g.pago;
+      if(admiteCobee(eTipo) && $('#eCobeeChk').checked && low(g.paga)===miRol()) g.pago = 'cobee'; else delete g.pago;
+      if(bolsasOn() && low(g.paga)===miRol() && !g.pago && bIdE) g.bolsaId = bIdE;
+      else if(low(g.paga)===miRol()) delete g.bolsaId;
       ponInt(g);
       closeEdit(); compGuardar(g, 'Cambios guardados (también para '+pNom()+')'); return;
     }
     const m = data.movs.find(x => x.id===editId); if(!m){ closeEdit(); return; }
-    const avInv = tieneInvDependiente(m);
+    const defConE = esTrE ? ('Traspaso ' + bolsaNombre(bIdE) + ' → ' + bolsaNombre(bDestE)) : (tipoLabel[eTipo]||'Movimiento');
     Object.assign(m, {tipo: eTipo, importe: Math.round(imp*100)/100,
-      concepto: ($('#eConcepto').value||'').trim() || (tipoLabel[eTipo]||'Movimiento'),
+      concepto: ($('#eConcepto').value||'').trim() || defConE,
       fecha: $('#eFecha').value || m.fecha});
     if(ent) m.entidad = ent; else delete m.entidad;
-    if(eTipo==='gasto' && $('#eCobeeChk').checked) m.pago = 'cobee'; else delete m.pago;
+    if(admiteCobee(eTipo) && $('#eCobeeChk').checked) m.pago = 'cobee'; else delete m.pago;
+    if(!$('#eBolsaBox').hidden){ if(bIdE) m.bolsaId = bIdE; else delete m.bolsaId; } else if(m.pago==='cobee') delete m.bolsaId;
+    if(esTrE && bDestE) m.bolsaDestinoId = bDestE; else delete m.bolsaDestinoId;
     ponInt(m);
     save(); closeEdit(); render();
     try{ if(!document.querySelector('[data-page="calendario"]').hidden) drawCalendar(); }catch(e){}
-    toast(avInv ? 'Cambios guardados · Inversiones dependientes realizadas' : 'Cambios guardados');
+    toast('Cambios guardados');
   };
   $('#add').onclick = () => {
     const imp = num($('#importe').value);
     if(!(imp>0)){ toast('Pon una cantidad'); $('#importe').focus(); return; }
-    const esComp = !$('#compChkBox').hidden && $('#compChk').checked;
+    const esTr = esTraspaso(tipo);
+    const esComp = !esTr && !$('#compChkBox').hidden && $('#compChk').checked;
     const esDeu = tipo==='deuda' || tipo==='amortizacion', sen = $('#deuSen').value;
-    const ri = resolverInt($('#entidad').value, tipo, esComp, esDeu ? (sen==='me_deben' ? 'deudor' : 'acreedor') : '', id => { const x = VC() && VC().get(id); if(x) $('#entidad').value = x.nombre; $('#add').onclick(); }); if(!ri) return;
-    if(!negOk){ const r0 = esComp ? compLeer($('#fComp'), imp) : null; const av = avisoNeg(tipo, ri.id, imp, null, {fecha: $('#fecha').value || todayIso(), sen, comp: esComp, paga: r0 ? low(r0.paga) : null}); if(av){ avisarNeg(av, () => $('#add').onclick()); return; } }
+    const bId = !$('#bolsaBox').hidden ? bolsaVal($('#bolsaSel')) : '';
+    const bDest = esTr ? bolsaVal($('#bolsaDestSel')) : '';
+    if(esTr && bId === bDest){ toast('Elige dos bolsas distintas para el traspaso'); return; }
+    const ri = esTr ? {id:'', nombre:''} : resolverInt($('#entidad').value, tipo, esComp, esDeu ? (sen==='me_deben' ? 'deudor' : 'acreedor') : '', id => { const x = VC() && VC().get(id); if(x) $('#entidad').value = x.nombre; $('#add').onclick(); }); if(!ri) return;
+    const pagoA = (admiteCobee(tipo) && $('#cobeeChk').checked) ? 'cobee' : '';
+    const r0 = esComp ? compLeer($('#fComp'), imp) : null;
+    if(esComp && !r0) return;
+    if(!negOk){ const av = avisoNeg(tipo, ri.id, imp, null, {fecha: $('#fecha').value || todayIso(), sen, comp: esComp, paga: r0 ? low(r0.paga) : null, bolsaId: bId, bolsaDestinoId: bDest, pago: pagoA}); if(av){ avisarNeg(av, () => $('#add').onclick()); return; } }
     let deudaId = '';
     if(esDeu && VC() && ri.id){ const dd = VC().deudaAbierta(ri.id, sen, true, esComp && ri.id!=='int-kike' && ri.id!=='int-ines'); if(dd){ deudaId = dd.id; if(tipo==='deuda' && !dd.principal) VC().upsertDeuda(Object.assign({}, dd, {principal: Math.round(imp*100)/100})); } }
     const ent = ri.nombre;
-    const concepto = ($('#concepto').value||'').trim() || (ent ? (tipoLabel[tipo]+' · '+ent) : (tipoLabel[tipo]||'Movimiento'));
+    const defCon = esTr ? ('Traspaso ' + bolsaNombre(bId) + ' → ' + bolsaNombre(bDest)) : (ent ? (tipoLabel[tipo]+' · '+ent) : (tipoLabel[tipo]||'Movimiento'));
+    const concepto = ($('#concepto').value||'').trim() || defCon;
     const fecha = $('#fecha').value || todayIso();
     const k = norm(concepto);
     if(k && formChoice!==undefined){ if(formChoice===null) delete data.emojis[k]; else data.emojis[k] = formChoice; }
     formChoice = undefined;
-    if(!$('#compChkBox').hidden && $('#compChk').checked){
-      const r = compLeer($('#fComp'), imp); if(!r) return;
+    if(esComp){
+      const r = r0;
       const g = Object.assign({id: 'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), tipo,
         fecha, concepto, importe: Math.round(imp*100)/100, creadoPor: miEmail(), ts: Date.now()}, r);
       if(ent) g.entidad = ent;
       if(ri.id) g.interlocutorId = ri.id;
       if(deudaId) g.deudaId = deudaId;
-      if(tipo==='gasto' && $('#cobeeChk').checked){ if(r.paga===miRol()) g.pago = 'cobee'; else toast('Cobee solo cuenta si pagas tú: no se ha marcado'); }
+      if(admiteCobee(tipo) && $('#cobeeChk').checked){ if(r.paga===miRol()) g.pago = 'cobee'; else toast('Cobee solo cuenta si ' + (tipo==='ingreso' ? 'cobras' : 'pagas') + ' tú: no se ha marcado'); }
+      if(bolsasOn() && r.paga===miRol() && !g.pago && bId) g.bolsaId = bId;
       $('#cobeeChk').checked = false;
       save();
       $('#importe').value=''; $('#concepto').value=''; $('#entidad').value=''; $('#compChk').checked = false;
@@ -1415,7 +1943,10 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     if(ent) mov.entidad = ent;
     if(ri.id) mov.interlocutorId = ri.id;
     if(deudaId) mov.deudaId = deudaId;
-    if(tipo==='gasto' && $('#cobeeChk').checked) mov.pago = 'cobee';
+    if(pendImpEjId){ mov.impEjercicioId = pendImpEjId; pendImpEjId = ''; }
+    if(admiteCobee(tipo) && $('#cobeeChk').checked) mov.pago = 'cobee';
+    if(bolsasOn() && !mov.pago && bId) mov.bolsaId = bId;
+    if(esTr && bDest) mov.bolsaDestinoId = bDest;
     $('#cobeeChk').checked = false;
     data.movs.push(mov);
     save();
@@ -1518,7 +2049,20 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     if(nuevo > iso(mensual() ? thisMes() : thisMon())){ toast(mensual() ? 'No puede ser un mes futuro' : 'No puede ser una semana futura'); return; }
     const s = String($('#saldo').value||'').trim() === '' ? 0 : num($('#saldo').value);
     if(isNaN(s)){ toast('Pon un saldo válido'); return; }
-    data.inicio = nuevo; data.saldoInicial = Math.round(s*100)/100;
+    data.inicio = nuevo;
+    if(bolsasOn() && !$('#saldosBolsaBox').hidden){
+      const sb = {}; let totB = 0;
+      for(const inp of document.querySelectorAll('#saldosBolsaList [data-sbolsa]')){
+        const vB = String(inp.value||'').trim() === '' ? 0 : num(inp.value);
+        if(isNaN(vB)){ toast('Saldo de bolsa no válido'); inp.focus(); return; }
+        const rB = Math.round(vB*100)/100;
+        sb[inp.dataset.sbolsa] = rB; totB += rB;
+      }
+      data.saldosBolsa = sb;
+      data.saldoInicial = Math.round(totB*100)/100;
+    } else {
+      data.saldoInicial = Math.round(s*100)/100;
+    }
     if(advOn()){
       const iv = data.invertidoInicial||0;
       const dv = String($('#deudaIni').value||'').trim() === '' ? 0 : num($('#deudaIni').value);
@@ -1539,20 +2083,24 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
   // ---------- pintar ----------
   function movItem(m, withDate){
     const li = document.createElement('li');
-    const cls = m.tipo==='ingreso' ? 'in' : m.tipo==='gasto' ? 'out'
+    li.dataset.movId = m.id;
+    const cls = m.origen==='cobee' && m.importe < 0 ? 'out'
+      : m.tipo==='ingreso' ? 'in' : m.tipo==='gasto' ? 'out'
       : (m.tipo==='inversion' || m.tipo==='rescate') ? 'inv'
       : (m.tipo==='deuda' || m.tipo==='amortizacion') ? 'debt' : 'reem';
-    const signo = m.tipo==='reembolso' ? '' : (entradaMov(m) ? '+' : '−');
+    const signo = (m.tipo==='reembolso' || m.tipo==='traspaso') ? '' : (m.importe < 0 ? '−' : (entradaMov(m) ? '+' : '−'));
     const d = parse(m.fecha);
     const meta = [];
     if(withDate) meta.push(`${DIA[d.getDay()].slice(0,3)} ${d.getDate()} ${MES[d.getMonth()]}`);
-    if(m.origen==='cobee') meta.push('compensa el gasto con Cobee');
+    if(m.origen==='cobee') meta.push(m.importe < 0 ? 'compensa la devolución en Cobee' : 'compensa el gasto con Cobee');
+    else if(m.tipo==='traspaso') meta.push('Traspaso · ' + esc(bolsaNombre(m.bolsaId)) + ' → ' + esc(bolsaNombre(m.bolsaDestinoId)));
     else if(m.tipo==='ingreso') meta.push('dinero extra');
     else if(esAdv(m.tipo)) meta.push(etiquetaMov(m));
     { const en = nombreInt(m); if(en) meta.push(esc(en)); }
+    if(bolsasOn() && m.tipo!=='traspaso' && m.origen!=='cobee' && m.pago!=='cobee' && m.bolsaId) meta.push(esc(bolsaNombre(m.bolsaId)));
     li.innerHTML = `<button class="dot ${cls}" aria-label="Cambiar emoticono"></button>
       <div class="mc"><div class="c"></div><div class="d">${meta.join(' · ')}${m.origen==='tricount'?'<span class="tag">Tricount</span>':''}${m.origen==='compartido'?`<span class="tag">${esc(compTag(m))}</span>`:''}${m.pago==='cobee'||m.origen==='cobee'?'<span class="tag">Cobee</span>':''}</div></div>
-      <div class="ma ${cls}">${signo}${fmt(m.importe)}</div>
+      <div class="ma ${cls}">${signo}${fmt(Math.abs(m.importe))}</div>
       <button class="del" aria-label="Borrar">✕</button>`;
     li.querySelector('.c').textContent = m.concepto;
     const dot = li.querySelector('.dot');
@@ -1570,11 +2118,19 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       if(!del.classList.contains('sure')){ del.classList.add('sure'); del.textContent='¿Borrar?';
         setTimeout(()=>{ del.classList.remove('sure'); del.textContent='✕'; },3000); return; }
       if(m.origen==='cobee'){ toast('Es la compensación de un gasto con Cobee: quita «Pagado con Cobee» en el gasto o borra el gasto'); return; }
-      if(m.id===editId) closeEdit();
-      if(m.origen==='compartido'){ compBorrar(m.compId); return; }
-      const avInv = tieneInvDependiente(m);
-      data.movs = data.movs.filter(x=>x.id!==m.id); save(); render();
-      toast(avInv ? 'Borrado · Inversiones dependientes realizadas' : 'Borrado');
+      const ejecutarBorrado = () => {
+        if(m.id===editId) closeEdit();
+        if(m.origen==='compartido'){ compBorrar(m.compId); return; }
+        data.movs = data.movs.filter(x=>x.id!==m.id); save(); render();
+        toast('Borrado');
+      };
+      const pn = platNeg('', '', 0, m);
+      if(pn && VC() && VC().dlg){
+        VC().dlg({titulo:'⚠ Saldo negativo', texto:'En '+pn.nom+' hay '+fmt(pn.disp)+' disponibles. Al borrar este movimiento quedaría en '+fmt(pn.queda)+'.', ok:'Borrar igualmente', cancelar:'Cancelar', peligro:true})
+          .then(si => { if(si) ejecutarBorrado(); });
+        return;
+      }
+      ejecutarBorrado();
     };
     return li;
   }
@@ -1659,7 +2215,8 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       if(m.concepto) cnt[m.concepto]=(cnt[m.concepto]||0)+1;
     });
     $('#conceptos').innerHTML = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,30).map(c=>`<option value="${esc(c)}">`).join('');
-    llenarEntidades(editId||editComp ? eTipo : tipo);
+    llenarEntidades(tipo, 'entidades');
+    if(editId||editComp) llenarEntidades(eTipo, 'eEntidades');
 
     // ajustes
     const M = mensual(), baseP = M ? data.presupuestoMes : data.presupuesto;
@@ -1684,6 +2241,21 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     document.querySelectorAll('#histMode button').forEach(x => x.classList.toggle('on', x.dataset.mode===histMode));
     if(document.activeElement!==$('#inicio')) $('#inicio').value = data.inicio;
     if(document.activeElement!==$('#saldo')) $('#saldo').value = String(data.saldoInicial).replace('.',',');
+    // [K 12-12, Bolsas Q4] Saldos iniciales por bolsa en Ajustes › Punto de partida (si Bolsas está activo)
+    const sbBox = $('#saldosBolsaBox'), sbList = $('#saldosBolsaList');
+    if(sbBox && sbList){
+      const bol = bolsasOn();
+      sbBox.hidden = !bol;
+      $('#saldo').hidden = bol; $('#saldoLbl').hidden = bol;
+      if(bol && (!document.activeElement || !sbList.contains(document.activeElement))){
+        const bs = listaBolsas(), haySB = data.saldosBolsa && Object.keys(data.saldosBolsa).length > 0;
+        sbList.innerHTML = bs.map(b => {
+          const valB = haySB ? (Number(data.saldosBolsa[b.id]) || 0) : (b.id === '' ? (Number(data.saldoInicial) || 0) : 0);
+          return `<div class="row" style="align-items:center;margin:4px 0"><span style="flex:1;font-size:.88rem">${esc(b.nombre)}</span><input data-sbolsa="${esc(b.id)}" inputmode="decimal" autocomplete="off" style="width:120px" value="${String(valB).replace('.',',')}"></div>`;
+        }).join('');
+      }
+    }
+    if(bolsasOn()){ llenarBolsas($('#bolsaSel'), $('#bolsaSel').dataset.init ? bolsaVal($('#bolsaSel')) : undefined, !$('#bolsaSel').dataset.init); llenarBolsas($('#bolsaDestSel'), bolsaVal($('#bolsaDestSel')), false); }
     $('#verAdvChk').checked = advOn(); $('#advEstado').textContent = advOn() ? 'activado' : 'oculto';
     $('#inicioAdvBox').hidden = !advOn();
     $('#invIniLegacy').hidden = !(data.invertidoInicial); $('#invIniVal').textContent = fmt(data.invertidoInicial||0);
@@ -1691,7 +2263,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       if(pend.length) box.innerHTML = `Inversiones tiene ${pend.length} aportación(es)/retirada(s) apuntadas allí a mano que aún no están aquí. Desde el modelo v4 todo el dinero vive en Ahorros: <button type="button" class="btn sec" id="invMigBtn" style="width:auto;padding:4px 10px;margin:0">Pasarlas a Ahorros</button>`;
       const b = document.getElementById('invMigBtn'); if(b) b.onclick = () => { const n = pasarCajaInv(); toast(n+' movimiento(s) pasados desde Inversiones'); }; }
     if(document.activeElement!==$('#deudaIni')) $('#deudaIni').value = String(data.deudaInicial||0).replace('.',',');
-    if(!advOn() && advMode) setAdvMode(false);
+    if(!advOn() && !bolsasOn() && advMode) setAdvMode(false);
     compFormVis();
 
     drawHistory();
@@ -1860,20 +2432,42 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       window.VABackup.openExportDialog({ moduloActual:'ahorros', datosActuales: copiaOrdenada(), onSingleExport: descargarSoloAhorros, onDone: msg => toast(msg) });
     } else descargarSoloAhorros();
   };
-  // Test: copiar de producción (lo lanza Comunes › Datos de prueba; el botón queda oculto aquí) [K 08-12, F1]
+  // Test: copiar de producción (espejo completo de ddvv + custo: movs, compartidos y todos los ajustes) [K 08-12, F1; arreglado 13-12]
   async function copiarDeProd(){
     if(!nubeUser || !nube() || !nube().fetchProd) return 'sin cuenta: entra con Google en Ahorros';
-    const prod = await nube().fetchProd(nubeUser.uid);
-    const movsVivos = (prod.movs||[]).filter(m => m && !m.borrado);
-    copiaAuto('antes copiar desde producción');
-    const ids = new Set(data.movs.map(m=>m.id)); let added = 0;
-    movsVivos.forEach(m => { const {ts, ...clean} = m; if(!ids.has(clean.id)){ data.movs.push(clean); ids.add(clean.id); added++; } });
-    if(prod.ajustes) aplicarAjustesCopia(prod.ajustes);
-    if(prod.ajustes && prod.ajustes.emojis) Object.assign(data.emojis, prod.ajustes.emojis);
-    save(); render(); compPintar(); updateFormEmoji();
-    if(Array.isArray(prod.comp) && prod.comp.length && nube().compSet){ for(const g of prod.comp){ await nube().compSet(COMP_PAR, g); } }
-    await enCola(subir);
-    return `+${added} movimientos` + (prod.comp && prod.comp.length ? ` y ${prod.comp.length} compartidos` : '');
+    // Pausar el listener mientras copiamos y subimos para evitar carreras mid-batch con lápidas de Vaciar
+    const hadListen = !!nubeUnsub;
+    if(nubeUnsub){ nubeUnsub(); nubeUnsub = null; }
+    try{
+      const prod = await nube().fetchProd(nubeUser.uid);
+      const movsVivos = (prod.movs||[]).filter(m => m && !m.borrado).map(m => { const {ts, borrado, ...clean} = m; return clean; });
+      copiaAuto('antes copiar desde producción');
+      // Espejo real: reemplaza movs locales por los de producción y fuerza subida de todo (con borrado:false para pisar lápidas de Vaciar)
+      const c = nubeCfg(); const S = c.sync || (c.sync = {});
+      const vivosIds = new Set(movsVivos.map(m => m.id));
+      data.movs.forEach(m => { if(!vivosIds.has(m.id)) S[m.id] = firmaMov(m); });
+      movsVivos.forEach(m => { delete S[m.id]; });
+      delete c.aj; nubeGuardarCfg(c);
+      data.movs = movsVivos;
+      if(prod.ajustes){
+        aplicarAjustesCopia(prod.ajustes);
+        data.emojis = Object.assign({}, prod.ajustes.emojis || {});
+      }
+      save(); render(); compPintar(); updateFormEmoji();
+      // Espejo de compartidos: borra extras de Test y copia todos los de producción
+      const prodComp = Array.isArray(prod.comp) ? prod.comp.filter(g => g && g.id && !g.borrado) : [];
+      const prodCompIds = new Set(prodComp.map(g => g.id));
+      if(nube().compDel){ for(const g of comp.slice()){ if(!prodCompIds.has(g.id)){ try{ await nube().compDel(COMP_PAR, g.id); }catch(e){} } } }
+      if(nube().compSet){ for(const g of prodComp){ try{ await nube().compSet(COMP_PAR, Object.assign({}, g, {creadoPor: miEmail(), ts: Date.now()})); }catch(e){} } }
+      comp = prodComp; compPar = COMP_PAR; compCache(); render(); compPintar();
+      clearTimeout(pushT);
+      await enCola(subir);
+      return `${movsVivos.length} movimientos` + (prodComp.length ? `, ${prodComp.length} compartidos` : '') + (prod.ajustes ? ' y ajustes' : '');
+    } finally {
+      if(hadListen && nubeUser && nube() && nube().listen){
+        nubeUnsub = nube().listen(nubeUser.uid, r => enCola(async () => { aplicarNube(r); await subir(); }), nubeFallo);
+      }
+    }
   }
   if(TEST && $('#copyProdAh')){
     $('#copyProdAh').onclick = async () => {
@@ -1908,6 +2502,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     if(d.periodo==='mes' || d.periodo==='semana') data.periodo = d.periodo;
     if(Array.isArray(d.tramosSem)) data.tramosSem = d.tramosSem;
     if(Array.isArray(d.tramosMes)) data.tramosMes = d.tramosMes;
+    if(d.saldosBolsa && typeof d.saldosBolsa==='object') data.saldosBolsa = Object.assign({}, d.saldosBolsa);
   }
   $('#recupFileBtn').onclick = () => $('#importFile').click();
   $('#recupClose').onclick = () => { $('#recupBg').hidden = true; };
@@ -2045,7 +2640,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     async function cargar(){
       if(M) return;
       const [a, au, fs] = await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f => import(FB_SDK+f)));
-      M = {au, fs}; const app = a.initializeApp(FIREBASE_CONFIG);
+      M = {au, fs}; const app = a.getApps().length ? a.getApp() : a.initializeApp(FIREBASE_CONFIG);
       auth = au.getAuth(app); db = fs.getFirestore(app);
     }
     const quien = u => u ? {uid:u.uid, email:u.email||'', name:u.displayName||''} : null;
@@ -2104,15 +2699,20 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
 
   // Retrocompatible con dispositivos en v6: si entidad está vacía o los campos v7 están por defecto, genera la misma firma exacta que v6
   const firmaMov = m => [m.id, m.fecha, m.tipo, m.importe, m.concepto, m.origen||''].join('|') + (m.entidad ? '|'+m.entidad : '')
-    + (m.interlocutorId ? '|i:'+m.interlocutorId : '') + (m.deudaId ? '|deu:'+m.deudaId : '') + (m.divisa ? '|d:'+m.divisa+':'+(m.importeDivisa||0) : '') + (m.pago ? '|p:'+m.pago : '');   // [F2] campos nuevos solo si existen (firma v6/v7 intacta)
-  const ajustesDe = d => ({presupuesto: typeof d.presupuesto==='number' ? d.presupuesto : null, inicio: d.inicio,
-    saldoInicial: d.saldoInicial||0, invertidoInicial: d.invertidoInicial||0, deudaInicial: d.deudaInicial||0,
-    verAvanzado: !!d.verAvanzado, emojis: d.emojis||{}, periodo: d.periodo, presupuestoMes: d.presupuestoMes ?? null,
-    pareja: d.pareja||'', parejaNombre: d.parejaNombre||'', tramosSem: d.tramosSem||[], tramosMes: d.tramosMes||[]});
+    + (m.interlocutorId ? '|i:'+m.interlocutorId : '') + (m.deudaId ? '|deu:'+m.deudaId : '') + (m.divisa ? '|d:'+m.divisa+':'+(m.importeDivisa||0) : '') + (m.pago ? '|p:'+m.pago : '') + (m.impEjercicioId ? '|ej:'+m.impEjercicioId : '') + (m.bolsaId ? '|b:'+m.bolsaId : '') + (m.bolsaDestinoId ? '|bd:'+m.bolsaDestinoId : '');   // [F2/Bolsas] campos nuevos solo si existen (firma Inés intacta)
+  const ajustesDe = d => {
+    const o = {presupuesto: typeof d.presupuesto==='number' ? d.presupuesto : null, inicio: d.inicio,
+      saldoInicial: d.saldoInicial||0, invertidoInicial: d.invertidoInicial||0, deudaInicial: d.deudaInicial||0,
+      verAvanzado: !!d.verAvanzado, emojis: d.emojis||{}, periodo: d.periodo, presupuestoMes: d.presupuestoMes ?? null,
+      pareja: d.pareja||'', parejaNombre: d.parejaNombre||'', tramosSem: d.tramosSem||[], tramosMes: d.tramosMes||[]};
+    if(d.saldosBolsa && typeof d.saldosBolsa==='object' && Object.keys(d.saldosBolsa).length) o.saldosBolsa = d.saldosBolsa;
+    return o;
+  };
   const firmaAj = a => {
     const base = [a.presupuesto ?? null, a.inicio, a.saldoInicial||0, Object.keys(a.emojis||{}).sort().map(k => k+'='+a.emojis[k]), a.periodo, a.presupuestoMes ?? null, a.pareja||'', a.parejaNombre||''];
     if(a.verAvanzado || a.invertidoInicial || a.deudaInicial) base.push(!!a.verAvanzado, a.invertidoInicial||0, a.deudaInicial||0);
     if((a.tramosSem||[]).length || (a.tramosMes||[]).length) base.push('t', a.tramosSem||[], a.tramosMes||[]);   // [F6] solo si hay tramos (firma anterior intacta)
+    if(a.saldosBolsa && typeof a.saldosBolsa==='object' && Object.keys(a.saldosBolsa).length) base.push('sb', Object.keys(a.saldosBolsa).sort().map(k => k+'='+a.saldosBolsa[k]));
     return JSON.stringify(base);
   };
 
@@ -2170,7 +2770,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
           else if(S[r.id]===firmaMov(l)){ if(!copiaAuto.hecha){ copiaAuto('borrado desde otro dispositivo'); copiaAuto.hecha = true; } local.delete(r.id); S[r.id] = 'X'; cambia = true; }   // borrado en otro dispositivo
           return;                                                                              // si aquí es nuevo/cambiado, se queda
         }
-        const {ts, ...mov} = r; const fr = firmaMov(mov);
+        const {ts, borrado, ...mov} = r; const fr = firmaMov(mov);
         if(!l){
           if(S[r.id]===undefined){ local.set(r.id, mov); S[r.id] = fr; cambia = true; }
           // S definido y sin local = borrado aquí (o ya borrado antes): no se resucita
@@ -2197,6 +2797,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
         if(ra.periodo==='mes' || ra.periodo==='semana') data.periodo = ra.periodo;
         if(Array.isArray(ra.tramosSem)) data.tramosSem = ra.tramosSem;
         if(Array.isArray(ra.tramosMes)) data.tramosMes = ra.tramosMes;
+        if(ra.saldosBolsa && typeof ra.saldosBolsa==='object') data.saldosBolsa = Object.assign({}, ra.saldosBolsa);
         if(has(ra.pareja)){ data.pareja = ra.pareja; data.parejaNombre = ra.parejaNombre||''; }
         data.emojis = emojisUnion; c.aj = firmaAj(ra); cambia = true;
       } else if(fl===c.aj){   // sin cambios pendientes aquí: manda la nube
@@ -2206,6 +2807,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
           presupuestoMes: typeof ra.presupuestoMes==='number' ? ra.presupuestoMes : null,
           pareja: ra.pareja||'', parejaNombre: ra.parejaNombre||'',
           tramosSem: Array.isArray(ra.tramosSem) ? ra.tramosSem : [], tramosMes: Array.isArray(ra.tramosMes) ? ra.tramosMes : []});
+        if(ra.saldosBolsa && typeof ra.saldosBolsa==='object') data.saldosBolsa = Object.assign({}, ra.saldosBolsa); else delete data.saldosBolsa;
         c.aj = firmaAj(ra); cambia = cambia || fl!==c.aj;
       } else { data.emojis = emojisUnion; }
     }
@@ -2218,7 +2820,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     if(!nubeUser) return;
     const c = nubeCfg(); const S = c.sync || (c.sync = {}); const ops = [], nuevoS = {}; const ts = Date.now();
     const ids = new Set();
-    data.movs.forEach(m => { ids.add(m.id); const f = firmaMov(m); if(S[m.id]!==f){ ops.push({mov:{...m, ts}}); nuevoS[m.id] = f; } });
+    data.movs.forEach(m => { ids.add(m.id); const f = firmaMov(m); if(S[m.id]!==f){ ops.push({mov:{...m, borrado:false, ts}}); nuevoS[m.id] = f; } });
     Object.keys(S).forEach(id => { if(S[id]!=='X' && !ids.has(id)){ ops.push({mov:{id, borrado:true, ts}}); nuevoS[id] = 'X'; } });
     const la = ajustesDe(data), fl = firmaAj(la);
     if(fl!==c.aj) ops.push({ajustes: {...la, ts}});
@@ -2234,6 +2836,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     $('#nubeLogin').hidden = !!nubeUser; $('#nubeLogout').hidden = !nubeUser;
     if(msg) $('#nubeInfo').textContent = (nubeUser && nubeUser.email ? 'Cuenta: '+nubeUser.email+'. ' : '') + msg;
     else if(nubeUser) $('#nubeInfo').textContent = `Sincronizado con ${nubeUser.email||'tu cuenta'}. Lo que apuntes aquí aparece en tus otros dispositivos.`;
+    if($('#bf26Bg') && !$('#bf26Bg').hidden) bf26Pintar();
   }
 
   async function nubeArrancar(user){
@@ -2247,7 +2850,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       $('#nubeLogout').hidden = false; $('#nubeLogin').hidden = true; return;
     }
     if(!c.uid){ copiaPrevia(false); Object.assign(c, {uid:user.uid, email:user.email, desde:Date.now(), sync:{}}); delete c.aj; nubeGuardarCfg(c); }
-    nubeUser = user; nubeEstado('Sincronizando…'); compArrancar();
+    nubeUser = user; if(VC() && VC().setMiRol && miRol()) VC().setMiRol(miRol()); nubeEstado('Sincronizando…'); compArrancar();
     await enCola(async () => { aplicarNube(await nube().fetchAll(user.uid)); const c2 = nubeCfg(); c2.ok = true; nubeGuardarCfg(c2); nubeError = ''; await subir();
       // copia diaria en la nube (usuarios/{uid}/copias/AAAA-MM-DD): movimientos + ajustes [K 04-12]
       if(c2.copiaDia!==todayIso() && nube().copiaGuardar){ await nube().copiaGuardar(user.uid, todayIso(), {fecha: new Date().toISOString(), ajustes: ajustesDe(data), movs: data.movs});
@@ -2279,33 +2882,39 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
       if(!dPa2 || dPa2.borrado) c.upsertDeuda({id:'demo-deu-pareja', sentido:'me_deben', compartido:true, estado:'abierta', principal:400, interes:0, nota:'Adelanto vacaciones pareja (demo)', demo:true, borrado:false});
     }
     [2,1,0].forEach(m => {
-      add('merc1-'+m, f(m,3), 'gasto', 62.4, 'Mercadona'); add('merc2-'+m, f(m,17), 'gasto', 48.15, 'Mercadona');
-      add('gaso-'+m, f(m,9), 'gasto', 55, 'Gasolina'); add('rest-'+m, f(m,13), 'gasto', 32.5, 'Restaurante');
-      add('netf-'+m, f(m,5), 'gasto', 12.99, 'Netflix'); add('luz-'+m, f(m,20), 'gasto', 61.3, 'Luz');
+      add('merc1-'+m, f(m,3), 'gasto', 62.4, 'Mercadona', '', {bolsaId:'demo-cta-rev'}); add('merc2-'+m, f(m,17), 'gasto', 48.15, 'Mercadona', '', {bolsaId:'demo-cta-rev'});
+      add('gaso-'+m, f(m,9), 'gasto', 55, 'Gasolina', '', {bolsaId:'demo-cta-rev'}); add('rest-'+m, f(m,13), 'gasto', 32.5, 'Restaurante', '', {bolsaId:'demo-cta-efe'});
+      add('netf-'+m, f(m,5), 'gasto', 12.99, 'Netflix', '', {bolsaId:'demo-cta-tr'}); add('luz-'+m, f(m,20), 'gasto', 61.3, 'Luz', '', {bolsaId:'demo-cta-tr'});
     });
-    add('wall', f(1,22), 'ingreso', 40, 'Venta Wallapop');
+    add('sinbolsa', f(0,2), 'gasto', 18.5, 'Café sin bolsa asignada');   // flujo «Sin bolsa»
+    add('wall', f(1,22), 'ingreso', 40, 'Venta Wallapop', '', {bolsaId:'demo-cta-rev'});
+    add('trasp-1', f(0,4), 'traspaso', 250, 'Traspaso Trade Republic → Revolut', '', {bolsaId:'demo-cta-tr', bolsaDestinoId:'demo-cta-rev'});   // flujo Traspaso neutro
     add('cobee-'+0, f(0,6), 'gasto', 9.8, 'Menú del día (Cobee)', '', {pago:'cobee'});   // [F6] gasto con Cobee: el ingreso en especie lo calcula la app
     add('cobee-'+1, f(1,6), 'gasto', 11.5, 'Menú del día (Cobee)', '', {pago:'cobee'});
-    add('hist-r4', iso(new Date(hoy.getFullYear()-1, 0, 15)), 'inversion', 3000, 'Aportación histórica (antes del inicio)', 'Renta 4');
-    add('inv-ct', f(2,6), 'inversion', 1500, 'Aportación Clicktrade', 'Clicktrade');
-    add('inv-tr', f(2,8), 'inversion', 1000, 'Aportación Trade Republic', 'Trade Republic');
-    add('inv-tr2', f(1,10), 'inversion', 1500, 'Liquidez Trade Republic', 'Trade Republic');
-    add('inv-cr', f(1,4), 'inversion', 500, 'Compra cripto', 'Exchange cripto');
-    add('resc-tr', f(0,2), 'rescate', 4000, 'Rescate mayor que la liquidez (debe avisar en F2)', 'Trade Republic');
-    add('deu-pa', f(2,1), 'deuda', 6000, 'Préstamo de papá', 'Padre (demo)', {deudaId:'demo-deu-padre'});
-    add('amo-pa1', f(1,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre'});
-    add('amo-pa2', f(0,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre'});
-    add('deu-ca', f(2,12), 'deuda', 800, 'Préstamo a Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos'});
-    add('amo-ca', f(0,5), 'amortizacion', 300, 'Cobro parcial Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos'});
-    add('deu-cer', f(2,2), 'deuda', 1000, 'Préstamo antiguo papá', 'Padre (demo)', {deudaId:'demo-deu-cerrada'});
-    add('amo-cer', f(1,15), 'amortizacion', 1000, 'Devolución total préstamo antiguo', 'Padre (demo)', {deudaId:'demo-deu-cerrada'});
-    add('deu-par', f(1,18), 'deuda', 400, 'Adelanto vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja'});
-    add('amo-par', f(0,4), 'amortizacion', 150, 'Devolución parcial vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja'});
+    add('hist-r4', iso(new Date(hoy.getFullYear()-1, 0, 15)), 'inversion', 3000, 'Aportación histórica (antes del inicio)', 'Renta 4', {bolsaId:'demo-cta-rev'});
+    add('inv-r4-mes', f(0,5), 'inversion', 700, 'Aporte mensual Renta 4', 'Renta 4', {bolsaId:'demo-cta-rev'});   // flujo bolsa → inversión
+    add('inv-ct', f(2,6), 'inversion', 1500, 'Aportación Clicktrade', 'Clicktrade', {bolsaId:'demo-cta-rev'});
+    add('inv-tr', f(2,8), 'inversion', 1000, 'Aportación Trade Republic', 'Trade Republic', {bolsaId:'demo-cta-tr'});   // mismo interlocutor cuenta → plataforma
+    add('inv-tr2', f(1,10), 'inversion', 1500, 'Liquidez Trade Republic', 'Trade Republic', {bolsaId:'demo-cta-tr'});
+    add('inv-cr', f(1,4), 'inversion', 500, 'Compra cripto', 'Exchange cripto', {bolsaId:'demo-cta-rev'});
+    add('resc-tr', f(0,2), 'rescate', 4000, 'Rescate mayor que la liquidez (debe avisar en F2)', 'Trade Republic', {bolsaId:'demo-cta-tr'});
+    add('deu-pa', f(2,1), 'deuda', 6000, 'Préstamo de papá', 'Padre (demo)', {deudaId:'demo-deu-padre', bolsaId:'demo-cta-tr'});
+    add('amo-pa1', f(1,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre', bolsaId:'demo-cta-rev'});
+    add('amo-pa2', f(0,1), 'amortizacion', 500, 'Devolución a papá', 'Padre (demo)', {deudaId:'demo-deu-padre', bolsaId:'demo-cta-rev'});
+    add('deu-ca', f(2,12), 'deuda', 800, 'Préstamo a Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos', bolsaId:'demo-cta-rev'});
+    add('amo-ca', f(0,5), 'amortizacion', 300, 'Cobro parcial Carlos', 'Amigo Carlos', {deudaId:'demo-deu-carlos', bolsaId:'demo-cta-rev'});
+    add('deu-cer', f(2,2), 'deuda', 1000, 'Préstamo antiguo papá', 'Padre (demo)', {deudaId:'demo-deu-cerrada', bolsaId:'demo-cta-tr'});
+    add('amo-cer', f(1,15), 'amortizacion', 1000, 'Devolución total préstamo antiguo', 'Padre (demo)', {deudaId:'demo-deu-cerrada', bolsaId:'demo-cta-tr'});
+    add('deu-par', f(1,18), 'deuda', 400, 'Adelanto vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja', bolsaId:'demo-cta-rev'});
+    add('amo-par', f(0,4), 'amortizacion', 150, 'Devolución parcial vacaciones', pNom(), {interlocutorId: miRol()==='ines' ? 'int-kike' : 'int-ines', deudaId:'demo-deu-pareja', bolsaId:'demo-cta-rev'});
+    add('renta-24', f(1,25), 'gasto', 121.5, 'Renta 2024', '', {bolsaId:'demo-cta-rev', impEjercicioId:'ejer-2024'});   // flujo enlazado a Impuestos (Pagado ✔)
     copiaAuto('antes de cargar demo');
     const ids = new Set(data.movs.map(m => m.id)); let n = 0;
     mov.forEach(m => { if(!ids.has(m.id)){ data.movs.push(m); n++; } });
     enlazarInterlocutores();
-    if(!data.inicio){ data.inicio = iso(mensual() ? firstOfMonth(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1)) : monday(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1))); data.saldoInicial = 2500; }
+    if(!data.inicio){ data.inicio = iso(mensual() ? firstOfMonth(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1)) : monday(new Date(hoy.getFullYear(), hoy.getMonth()-2, 1))); }
+    data.saldosBolsa = { 'demo-cta-rev': 1200, 'demo-cta-tr': 2500, 'demo-cta-efe': 180, '': 300 };
+    data.saldoInicial = 4180;
     if(typeof data.presupuesto!=='number') data.presupuesto = 250;
     if(typeof data.presupuestoMes!=='number') data.presupuestoMes = 1000;
     { const k = ym(thisMes()); if(!data.tramosMes.some(t => t.desde===k)) data.tramosMes = data.tramosMes.concat({desde:k, importe:1200}).sort((x,y) => x.desde.localeCompare(y.desde)); }   // [F6] tramo demo: este mes 1.200
@@ -2384,7 +2993,7 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
     const mEn = texto.match(/\b(?:en|a|de|at|to|from)\s+([^.,·|\n]{2,40}?)(?:\s+(?:con|por|el|desde)\b|[.,·|\n]|$)/i);
     if(mEn && !/^\d/.test(mEn[1])) concepto = mEn[1].trim();
     if(!concepto) concepto = titulo && !/€|\d/.test(titulo) ? titulo : (app || 'Notificación');
-    const pago = /cobee/i.test(app + ' ' + todo) && !entra ? 'cobee' : '';
+    const pago = /cobee/i.test(app + ' ' + todo) ? 'cobee' : '';
     return {app, raw: todo, importe, tipo: entra ? 'ingreso' : 'gasto', concepto, pago, regla: false};
   }
   function guardarRara(o){
@@ -2399,45 +3008,25 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
   }
   $('#notifRarasCopiar').onclick = () => { const t = localStorage.getItem(NOTIF_RARAS) || '[]'; try{ navigator.clipboard.writeText(t).then(() => toast('Copiadas')).catch(() => toast('No se ha podido copiar')); }catch(e){ toast('No se ha podido copiar'); } };
   $('#notifRarasBorrar').onclick = async () => { if(!(await window.VAComun.dlg({titulo:'Vaciar lista', texto:'¿Vaciar la lista de notificaciones por aprender?', ok:'Vaciar', peligro:true}))) return; localStorage.removeItem(NOTIF_RARAS); pintarRaras(); };
-  $('#notifDescartar').onclick = () => { $('#notifBox').hidden = true; $('#importe').value = ''; $('#concepto').value = ''; $('#cobeeChk').checked = false; };
-  function posibleDuplicado(o){
-    const f0 = parse(todayIso());
-    return data.movs.concat(compMovs()).find(m => m.tipo === o.tipo && Math.abs(m.importe - o.importe) <= 1
-      && Math.abs((parse(m.fecha) - f0) / 864e5) <= 2);
-  }
+  $('#notifDescartar').onclick = () => { $('#notifBox').hidden = true; };
+  if($('#notifVerBtn')) $('#notifVerBtn').onclick = () => { $('#notifBox').hidden = true; if(window.vaAbrirBandeja) window.vaAbrirBandeja(); };
   function recibirNotif(){
     const h = location.hash || ''; if(!/^#n=/.test(h)) return;
     let raw = h.slice(3); try{ raw = decodeURIComponent(raw.replace(/\+/g, '%20')); }catch(e){}
     try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
-    const o = leerNotif(raw);
-    const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
-    $('#notifBox').hidden = false; $('#notifRaw').textContent = (o.app ? o.app + ': ' : '') + o.raw; $('#notifDup').hidden = true;
-    notifTs = null;
-    if(!(o.importe > 0)){ $('#notifEstado').textContent = 'No he sabido leer el importe: apúntalo a mano. La guardo en Ajustes › Notificaciones por aprender.'; notifTs = guardarRara(o); return; }
-    if(advOn() && esAdv(tipo)) setAdvMode(false);
-    setTipo(o.tipo);
-    $('#importe').value = String(o.importe).replace('.', ','); $('#concepto').value = o.concepto; $('#fecha').value = todayIso();
-    if(o.pago === 'cobee' && !$('#cobeeChkBox').hidden) $('#cobeeChk').checked = true;
-    updateFormEmoji();
-    $('#notifEstado').textContent = (o.regla ? 'Leída con la regla de ' + (o.app || 'este banco') : 'Leída con el lector genérico: revisa importe, tipo y concepto') + '. Pulsa «Añadir» para guardarla.';
-    if(!o.regla) notifTs = guardarRara(o);
-    const d = posibleDuplicado(o);
-    if(d){ $('#notifDup').hidden = false; $('#notifDup').textContent = '⚠ Posible duplicado: ' + d.concepto + ' · ' + fmt(d.importe) + ' · ' + d.fecha; }
+    const C = VC();
+    const it = C && C.recibirEnBandeja ? C.recibirEnBandeja(raw) : null;
+    const pend = C && C.bandeja ? C.bandeja(false).length : 1;
+    $('#notifBox').hidden = false;
+    $('#notifRaw').textContent = it ? ((it.app ? it.app + ': ' : '') + (it.raw || raw)) : raw;
+    $('#notifDup').hidden = true;
+    $('#notifEstado').textContent = (it && it.emparejado ? 'Emparejada como traspaso en la Bandeja.' : 'Guardada en la Bandeja sin tocar el formulario.') + ' Tienes ' + pend + ' pendiente(s) por revisar en 🔔.';
   }
-  // Lo que finalmente se apunta (corregido a mano) se guarda junto a la notificación: sirve para escribir la regla del banco.
-  let notifTs = null;
-  document.addEventListener('click', e => {
-    if(!notifTs || $('#notifBox').hidden || !e.target.closest || !e.target.closest('#add')) return;
-    const imp = num($('#importe').value); if(!(imp > 0)) return;
-    try{ const l = JSON.parse(localStorage.getItem(NOTIF_RARAS) || '[]'), x = l.find(r => r.ts===notifTs);
-      if(x){ x.apuntado = {tipo, importe: Math.round(imp*100)/100, concepto: ($('#concepto').value||'').trim(), pago: $('#cobeeChk').checked ? 'cobee' : ''}; localStorage.setItem(NOTIF_RARAS, JSON.stringify(l)); } }catch(err){}
-    notifTs = null;
-  }, true);
+  window.addEventListener('va-bandeja-aplicada', () => { data = load(); save(); render(); compPintar(); toast('Movimientos de la Bandeja guardados'); });
   window.addEventListener('hashchange', recibirNotif);
   setTimeout(recibirNotif, 300); pintarRaras();
-  $('#add').addEventListener('click', () => { setTimeout(() => { if(!$('#importe').value) $('#notifBox').hidden = true; }, 50); });
 
-  if(window.VAComun){ window.VAComun.onCambio(() => { render(); compPintar(); }); if(window.VAComun.cola.activa('Ahorros')) setTimeout(colaAhorros, 9000); }
+  if(window.VAComun){ window.VAComun.onCambio(() => { render(); compPintar(); if($('#bf26Bg') && !$('#bf26Bg').hidden) bf26Pintar(); }); if(window.VAComun.cola.activa('Ahorros')) setTimeout(colaAhorros, 9000); }
   $('#avisoNube').onclick = () => showTab('ajustes');
   // Recuperar ajustes (periodo, presupuestos, inicio, saldo) de las copias guardadas en ESTE navegador:
   // copias antes de sincronizar + app antigua "Mis ahorros" (solo lectura). No toca movimientos.
@@ -2485,15 +3074,199 @@ html.va-emb #editBg{background:rgba(12,24,42,.52)}
 
   let tt; function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2200); }
 
+  let pendImpEjId = '';
+  // [K 14-12] Utilidad puntual y reversible (#backfill2026) para enriquecer carga_2026 (< 2026-12-01) sin tocar >= 2026-12-01
+  const BF_CORTE = '2026-12-01';
+  const BF_UNDO_KEY = P + 'va-backfill2026-undo';
+  function bf26LeerUndo(){ try{ const u = JSON.parse(localStorage.getItem(BF_UNDO_KEY) || 'null'); return u && Array.isArray(u.items) && u.items.length ? u : null; }catch(e){ return null; } }
+  function bf26Scan(){
+    const rv = [], tr = [], cb = [], tric = [], yaClas = [];
+    let desdeDic = 0;
+    data.movs.forEach(m => {
+      if(!m || m.borrado) return;
+      if(String(m.fecha || '') >= BF_CORTE){ desdeDic++; return; }
+      const id = String(m.id || '');
+      if(id.startsWith('imp-rv-')){ if(!m.bolsaId && !m.pago) rv.push(m); else yaClas.push(m); }
+      else if(id.startsWith('imp-tr-')){ if(!m.bolsaId && !m.pago) tr.push(m); else yaClas.push(m); }
+      else if(id.startsWith('imp-cobee-')){ if(!m.pago && !m.bolsaId) cb.push(m); else yaClas.push(m); }
+      else if(id.startsWith('imp-tric-')){ tric.push(m); }
+    });
+    const C = VC();
+    const oRv = C ? C.buscarPorNombre('Revolut') : null;
+    const oTr = C ? C.buscarPorNombre('Trade Republic') : null;
+    return { rv, tr, cb, tric, yaClas, desdeDic, oRv, oTr };
+  }
+  function bf26Pintar(){
+    const s = bf26Scan(), undo = bf26LeerUndo();
+    const estInt = (nom, o) => !o ? `<b>${nom}:</b> se creará como Bolsa/Cuenta`
+      : (o.roles || []).includes('cuenta') ? `<b>${nom}:</b> ya existe como Bolsa (se reutiliza)`
+      : `<b>${nom}:</b> ya existe (${(o.roles || []).join(', ')}) → se añade rol Bolsa/Cuenta sin duplicar`;
+    const totCb = s.cb.reduce((a, m) => a + (Number(m.importe) || 0), 0);
+    const conCb = $('#bf26CobeeChk').checked;
+    const nAplicar = s.rv.length + s.tr.length + (conCb ? s.cb.length : 0);
+    $('#bf26Resumen').innerHTML =
+      `<div><b>Entorno:</b> ${TEST ? 'TEST (aislado)' : 'PRODUCCIÓN'} · <b>Cuenta:</b> ${esc(nubeUser ? nubeUser.email : 'sin sesión Google')}</div>`
+      + `<div style="margin-top:6px">• <code>imp-rv-*</code> → Revolut: <b>${s.rv.length}</b> pendientes</div>`
+      + `<div>• <code>imp-tr-*</code> → Trade Republic: <b>${s.tr.length}</b> pendientes</div>`
+      + `<div>• <code>imp-cobee-*</code> → Pagado con Cobee: <b>${s.cb.length}</b> pendientes (${fmt(totCb)})</div>`
+      + `<div>• <code>imp-tric-*</code> → Sin bolsa (intactos): <b>${s.tric.length}</b></div>`
+      + (s.yaClas.length ? `<div>• Históricos <code>imp-*</code> ya clasificados (intactos): <b>${s.yaClas.length}</b></div>` : '')
+      + `<div>• Movimientos desde 01/12/2026 (<b>intactos</b>): <b>${s.desdeDic}</b></div>`
+      + `<div style="margin-top:6px">${estInt('Revolut', s.oRv)}<br>${estInt('Trade Republic', s.oTr)}</div>`;
+    $('#bf26Run').disabled = nAplicar === 0;
+    $('#bf26Run').textContent = nAplicar ? `Copia y aplicar (${nAplicar})` : 'Nada pendiente';
+    $('#bf26Undo').hidden = !undo;
+    if(undo) $('#bf26Undo').textContent = `Deshacer último backfill (${undo.items.length} movs)`;
+  }
+  function bf26Abrir(){
+    bf26Pintar();
+    $('#bf26Bg').hidden = false;
+  }
+  $('#bf26CobeeChk').onchange = bf26Pintar;
+  $('#bf26Refresh').onclick = bf26Pintar;
+  $('#bf26Close').onclick = () => {
+    $('#bf26Bg').hidden = true;
+    if((location.hash || '').replace(/^#/, '') === 'backfill2026'){
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    }
+  };
+  $('#bf26Bg').onclick = e => { if(e.target.id === 'bf26Bg') $('#bf26Close').click(); };
+  $('#bf26Run').onclick = async () => {
+    const C = VC(); if(!C){ toast('Falta módulo Comunes'); return; }
+    const s = bf26Scan(), conCb = $('#bf26CobeeChk').checked;
+    const total = s.rv.length + s.tr.length + (conCb ? s.cb.length : 0);
+    if(!total){ toast('No hay movimientos pendientes de clasificar'); bf26Pintar(); return; }
+    // 1) Copia de seguridad obligatoria (local + descarga archivo JSON unificado)
+    copiaAuto('antes backfill bolsas 2026');
+    try{
+      const payload = window.VABackup ? window.VABackup.buildUnifiedPayload('ahorros', copiaOrdenada()) : copiaOrdenada();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' }));
+      a.download = (TEST ? 'vidaadulta-test' : 'vidaadulta') + '-antes-backfill-2026-' + todayIso() + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+    }catch(e){}
+    // 2) Asegurar interlocutores Revolut y Trade Republic sin duplicar
+    const asegurarBolsa = nom => {
+      let o = C.buscarPorNombre(nom);
+      if(o && !o.borrado){
+        if(!(o.roles || []).includes('cuenta')) o = C.upsert(Object.assign({}, o, { roles: [...(o.roles || []), 'cuenta'] }));
+        return o.id;
+      }
+      o = C.upsert({ nombre: nom, roles: ['cuenta'], compartido: false });
+      return o ? o.id : '';
+    };
+    const rvId = s.rv.length ? asegurarBolsa('Revolut') : '';
+    const trId = s.tr.length ? asegurarBolsa('Trade Republic') : '';
+    // 3) Guardar mapa reversible y enriquecer solo < 2026-12-01
+    const undoItems = [];
+    if(rvId) s.rv.forEach(m => { undoItems.push({ id: m.id, prevBolsaId: m.bolsaId || '', prevPago: m.pago || '' }); m.bolsaId = rvId; });
+    if(trId) s.tr.forEach(m => { undoItems.push({ id: m.id, prevBolsaId: m.bolsaId || '', prevPago: m.pago || '' }); m.bolsaId = trId; });
+    if(conCb) s.cb.forEach(m => { undoItems.push({ id: m.id, prevBolsaId: m.bolsaId || '', prevPago: m.pago || '' }); m.pago = 'cobee'; });
+    try{ localStorage.setItem(BF_UNDO_KEY, JSON.stringify({ fecha: new Date().toISOString(), items: undoItems })); }catch(e){}
+    $('#bf26Run').disabled = true; $('#bf26Run').textContent = 'Sincronizando…';
+    if(C.subirYa){ try{ await C.subirYa(); }catch(e){} }
+    save(); render(); compPintar();
+    if(nubeUser){ clearTimeout(pushT); await enCola(subir); }
+    bf26Pintar();
+    toast(`Backfill aplicado: ${s.rv.length} Revolut · ${s.tr.length} TR` + (conCb ? ` · ${s.cb.length} Cobee` : ''));
+  };
+  $('#bf26Undo').onclick = async () => {
+    const undo = bf26LeerUndo(); if(!undo) return;
+    const byId = new Map(data.movs.map(m => [m.id, m]));
+    let n = 0;
+    undo.items.forEach(u => {
+      const m = byId.get(u.id); if(!m) return;
+      // Escribimos '' explícito para que Firestore { merge: true } sobrescriba el campo anterior en la nube
+      m.bolsaId = u.prevBolsaId || '';
+      m.pago = u.prevPago || '';
+      n++;
+    });
+    $('#bf26Undo').disabled = true; $('#bf26Undo').textContent = 'Revirtiendo…';
+    save(); render(); compPintar();
+    if(nubeUser){ clearTimeout(pushT); await enCola(subir); }
+    // Limpiar propiedades vacías en local tras subir (misma firmaMov)
+    undo.items.forEach(u => {
+      const m = byId.get(u.id); if(!m) return;
+      if(!m.bolsaId) delete m.bolsaId;
+      if(!m.pago) delete m.pago;
+    });
+    try{ localStorage.setItem(KEY, JSON.stringify(data)); localStorage.removeItem(BF_UNDO_KEY); }catch(e){}
+    $('#bf26Undo').disabled = false;
+    render(); compPintar(); bf26Pintar();
+    toast(`Backfill revertido (${n} movimientos restaurados)`);
+  };
+
+  // [K 12-12] Navegación directa desde Inversiones/Deudas/Impuestos (#fecha=AAAA-MM-DD&mov=<id> · #nuevo=deuda|renta · #backfill2026)
+  function aplicarHashNavAhorros(){
+    if(EMB) return;
+    const h = (location.hash || '').replace(/^#/, '');
+    if(!h || h.startsWith('n=')) return;
+    if(h === 'backfill2026'){ bf26Abrir(); return; }
+    if(h === 'patrimonio'){
+      const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
+      aplicarPatPliegue(false);
+      try{ localStorage.setItem(PAT_PLEG_KEY, '0'); }catch(e){}
+      setTimeout(() => { const el = $('#patCard'); if(el && !el.hidden) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 60);
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+      return;
+    }
+    const p = new URLSearchParams(h);
+    const fecha = p.get('fecha'), mov = p.get('mov'), nuevo = p.get('nuevo');
+    if(fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha)){
+      const d = parse(fecha);
+      curMes = firstOfMonth(d); curMon = monday(d);
+      const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
+      render();
+      if(mov){
+        setTimeout(() => {
+          const el = [...document.querySelectorAll('#movs li')].find(li => li.dataset.movId === mov || li.dataset.movId === 'cp-' + mov);
+          if(el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2500); }
+        }, 60);
+      }
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+      return;
+    }
+    if(nuevo === 'deuda'){
+      const intId = p.get('int') || '', sen = p.get('sen') === 'me_deben' ? 'me_deben' : 'debo';
+      const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
+      if(!advMode && typeof setAdvMode === 'function') setAdvMode(true);
+      if($('#deuSen')) $('#deuSen').value = sen;
+      setTipo('amortizacion');
+      const o = intId && VC() ? VC().get(intId) : null;
+      if(o) $('#entidad').value = o.nombre;
+      sentidoAuto();
+      if($('#deuSen') && !$('#deuSen').disabled){ $('#deuSen').value = sen; rotularDeuda(sen); }
+      $('#fecha').value = todayIso();
+      setTimeout(() => { $('#importe').focus(); }, 60);
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+      return;
+    }
+    if(nuevo === 'renta'){
+      const ej = p.get('ej') || '', anio = p.get('anio') || '', imp = p.get('imp') || '', t = p.get('tipo') === 'ingreso' ? 'ingreso' : 'gasto';
+      const tab = document.querySelector('[data-tab="inicio"]'); if(tab) tab.click();
+      if(advMode && typeof setAdvMode === 'function') setAdvMode(false);
+      setTipo(t);
+      pendImpEjId = ej;
+      if(imp) $('#importe').value = String(imp).replace('.', ',');
+      $('#concepto').value = 'Renta ' + anio;
+      $('#fecha').value = todayIso();
+      updateFormEmoji();
+      setTimeout(() => { $('#importe').focus(); }, 60);
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    }
+  }
+  window.addEventListener('hashchange', aplicarHashNavAhorros);
+
   if(TEST){ $('#testbar').hidden = false; document.querySelector('header h1').textContent = 'Ahorros · PRUEBA'; document.title += ' (prueba)'; }
   updateFormEmoji();
   render();
   compPintar();
   tcRender();
-  // [K 08-12, F9] Editor embebido: Inversiones › Operaciones abre aquí el movimiento de dinero (#editar=<id>) con la misma hoja de Ahorros
+  aplicarHashNavAhorros();
+  // [K 08-12, F9] Editor embebido: Inversiones / Deudas abre aquí el movimiento (#editar=<id>) con la misma hoja de Ahorros
   if(EMB){
     const id = decodeURIComponent((location.hash.match(/editar=([^&]+)/) || [])[1] || '');
-    const m = data.movs.find(x => x.id===id);
+    const m = data.movs.find(x => x.id===id) || compMovs().find(x => x.compId===id || x.id===id);
     if(m){ openEdit(m); VC().embebido('#editBg'); } else VC().embebido('#editBg', 'no-encontrado');
     $('#editBg').addEventListener('click', e => { if(e.target === $('#editBg')) closeEdit(); });
   }
