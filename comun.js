@@ -300,12 +300,71 @@
     const titulo = (partes.length >= 3 ? partes[1] : partes.length === 2 ? partes[0] : '').trim();
     const texto = (partes.length >= 3 ? partes.slice(2).join('|') : partes[partes.length - 1]).trim();
     const todo = (titulo + ' ' + texto).trim();
+    const platId = buscarPlatPorTexto(app, todo);
+    const bolsaId = buscarBolsaPorTexto(app, todo);
+
+    // [K 18-12, Paso 5] Reglas reales por banco extraídas de notificaciones.txt
+    // 1) Google Wallet duplicando Revolut («1,60 € con Revolut Mastercard ••1336») → auto-descartar
+    if (/google\s*wallet/i.test(app) && /\bcon\s+revolut\b/i.test(todo)) {
+      return { app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: titulo || app, bolsaId: '', pago: '', fecha, estado: 'descartada', motivo: 'duplicado_wallet', regla: true };
+    }
+    // 2) Revolut gasolinera: retención temporal («temporary hold») o actualización posterior («Pago actualizado de X a Y») → auto-descartar
+    if (/revolut/i.test(app) && (/temporary\s+hold/i.test(todo) || /pago\s+actualizado\s+de\s+/i.test(todo))) {
+      return { app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: titulo || 'Revolut', bolsaId, pago: '', fecha, estado: 'descartada', motivo: 'retencion', regla: true };
+    }
+    // 3) Revolut / Trade Republic promos y ruido comercial sin operación real → auto-descartar
+    if (/revolut|trade\s*republic/i.test(app)
+      && !/has\s+gastado|has\s+pagado|has\s+recibido|te\s+ha\s+enviado|pago\s+exitoso|dividendo/i.test(todo)
+      && /revpoints|prueba\s+(de\s+)?premium|premium\s+gratis|sorteo\s+de|bienvenida\s+a\s+|%\s*tae\s+para\s+ti|sujeto\s+a\s+tyc|\besim\b/i.test(todo)) {
+      return { app, raw: todo, importe: null, modulo: 'ahorros', tipo: 'gasto', concepto: titulo || app, bolsaId, pago: '', fecha, estado: 'descartada', motivo: 'promo', regla: true };
+    }
+    // 4) Cobee real: «🎉 Pago exitoso de 15.3€ en LA PARRILLA | 🥗 Aún tienes 101.79€ disponibles...» (importe y comercio en el título)
+    if (/cobee/i.test(app)) {
+      const mCb = titulo.match(/pago\s+exitoso\s+de\s+(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*€\s+en\s+(.+)/i);
+      if (mCb) {
+        const impCb = numNotif(mCb[1]);
+        if (impCb > 0) return { app, raw: todo, importe: impCb, modulo: 'ahorros', tipo: 'gasto', concepto: mCb[2].trim(), bolsaId: '', pago: 'cobee', fecha, regla: true };
+      }
+    }
+    // 5) Revolut traspaso propio: «Has recibido 250 € | Enrique Balbás Vaquero te ha enviado dinero» → Traspaso hacia Revolut
+    if (/revolut/i.test(app)) {
+      const mRecTit = titulo.match(/has\s+recibido\s+(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*€/i);
+      if (mRecTit && /enrique\s+balb[aá]s/i.test(texto)) {
+        const impTr = numNotif(mRecTit[1]);
+        if (impTr > 0) {
+          const bOrig = buscarBolsaPorTexto('Trade Republic', '') || '';
+          const nomOri = (bOrig && get(bOrig) && get(bOrig).nombre) || '';
+          const nomDest = (bolsaId && get(bolsaId) && get(bolsaId).nombre) || 'Revolut';
+          return {
+            app, raw: todo, importe: impTr, modulo: 'ahorros', tipo: 'traspaso',
+            concepto: nomOri ? `Traspaso ${nomOri} → ${nomDest}` : `Traspaso → ${nomDest}`,
+            bolsaId: bOrig, bolsaDestinoId: bolsaId, pago: '', fecha, regla: true
+          };
+        }
+      }
+      // 6) Revolut pago normal: «Phie Bascou | ❤️ Has gastado 6,60 € Saldo de EUR: 133,23 €» (comercio en título, importe en Has gastado)
+      const mRevG = texto.match(/has\s+gastado\s+(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*€/i);
+      if (mRevG) {
+        const impRev = numNotif(mRevG[1]);
+        if (impRev > 0) {
+          const conRev = (titulo && !/^(pago|revolut)$/i.test(titulo)) ? titulo : 'Revolut';
+          return { app, raw: todo, importe: impRev, modulo: 'ahorros', tipo: 'gasto', concepto: conRev, bolsaId, pago: '', fecha, regla: true };
+        }
+      }
+    }
+    // 7) Trade Republic Bizum recibido: «Transferencia recibida | BENJAMIN LANCA te ha enviado un Bizum de 15,30 €.»
+    if (/trade\s*republic/i.test(app)) {
+      const mBiz = texto.match(/^([^.,|\n]{2,50}?)\s+te\s+ha\s+enviado\s+un\s+bizum\s+de\s+(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*€/i);
+      if (mBiz) {
+        const impBiz = numNotif(mBiz[2]);
+        if (impBiz > 0) return { app, raw: todo, importe: impBiz, modulo: 'ahorros', tipo: 'ingreso', concepto: 'Bizum ' + mBiz[1].trim(), bolsaId, pago: '', fecha, regla: true };
+      }
+    }
+
     const mImp = todo.match(/([+\-−]?)\s*(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR\b|\$|USD\b)/i)
       || todo.match(/(?:€|EUR|\$|USD)\s*([+\-−]?)\s*(\d+(?:[.,]\d{1,2})?)/i);
     const importe = mImp ? numNotif(mImp[2]) : null;
     const esDiv = /dividendo|dividend|staking|cup[oó]n|recompensa|reward/i.test(todo);
-    const platId = buscarPlatPorTexto(app, todo);
-    const bolsaId = buscarBolsaPorTexto(app, todo);
     const soloPlat = platId && !bolsaId;
     if (esDiv || soloPlat) {
       let retencion = 0;
@@ -320,7 +379,8 @@
     }
     const entra = /recibid|has recibido|te ha (enviado|pagado|devuelto)|te han|ingreso|abono|devoluci|reembols|n[oó]mina|cobro|received|refund/i.test(todo) || (mImp && mImp[1] === '+');
     let concepto = '';
-    const mEn = texto.match(/\b(?:en|a|de|at|to|from)\s+([^.,·|\n]{2,40}?)(?:\s+(?:con|por|el|desde)\b|[.,·|\n]|$)/i);
+    const txtSinSaldo = texto.replace(/saldo\s+(?:de|en)\s+(?:eur|usd)\s*:?.*$/i, '').trim();
+    const mEn = txtSinSaldo.match(/\b(?:en|a|de|at|to|from)\s+([^.,·|\n]{2,40}?)(?:\s+(?:con|por|el|desde)\b|[.,·|\n]|$)/i);
     if (mEn && !/^\d/.test(mEn[1])) concepto = mEn[1].trim();
     if (!concepto) concepto = titulo && !/€|\$|\d/.test(titulo) ? titulo : (app || 'Notificación');
     const pago = /cobee/i.test(app + ' ' + todo) ? 'cobee' : '';
@@ -403,20 +463,61 @@
     guardar(); programar(); emitir();
     return next;
   }
-  function enviarNtfy(canal, appKey, titulo, mensaje) {
+  const NTFY_APP_NOM = { tareas: 'Tareas', ahorros: 'Ahorros', inversiones: 'Inversiones', deudas: 'Deudas', impuestos: 'Impuestos', comunes: 'Comunes' };
+  const ntfySeqId = rol => (esTest ? 'test-' : '') + 'va-' + (rol || 'kike');
+  function enviarNtfy(canal, appKey, titulo, mensaje, opts) {
     if (!canal) return Promise.resolve({ ok: false, error: 'sin-canal' });
     const tit = (esTest ? '[TEST] ' : '') + String(titulo || 'VidaAdulta');
     const body = String(mensaje || '');
+    const seqId = opts && opts.sequenceId ? String(opts.sequenceId) : '';
     if (typeof window.VA_NTFY_HOOK === 'function') {
-      try { window.VA_NTFY_HOOK({ canal, app: appKey, titulo: tit, mensaje: body }); } catch (e) {}
+      try { window.VA_NTFY_HOOK(Object.assign({ canal, app: appKey, titulo: tit, mensaje: body, accion: 'enviar' }, seqId ? { sequenceId: seqId } : {})); } catch (e) {}
       return Promise.resolve({ ok: true, mock: true });
     }
     const safeTitle = tit.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '').trim() || 'VidaAdulta';
+    const headers = { Title: safeTitle, Tags: appKey === 'tareas' ? 'white_check_mark' : appKey === 'ahorros' ? 'moneybag' : 'bell' };
+    if (seqId) headers['Sequence-ID'] = seqId;   // [docs.ntfy.sh] cabecera oficial Sequence-ID (server 2.16+) para sustituir en sitio
     return fetch('https://ntfy.sh/' + encodeURIComponent(canal), {
       method: 'POST',
-      headers: { Title: safeTitle, Tags: appKey === 'tareas' ? 'white_check_mark' : 'moneybag' },
+      headers,
       body
     }).then(r => ({ ok: r.ok, status: r.status })).catch(e => ({ ok: false, error: String(e && e.message || e) }));
+  }
+  function limpiarNtfy(canal, seqId) {
+    if (!canal || !seqId) return Promise.resolve({ ok: false, error: 'sin-datos' });
+    if (typeof window.VA_NTFY_HOOK === 'function') {
+      try { window.VA_NTFY_HOOK({ canal, sequenceId: seqId, accion: 'clear' }); } catch (e) {}
+      return Promise.resolve({ ok: true, mock: true });
+    }
+    // [docs.ntfy.sh] PUT /<topic>/<sequence_id>/clear descarta la notificación en el móvil
+    return fetch('https://ntfy.sh/' + encodeURIComponent(canal) + '/' + encodeURIComponent(seqId) + '/clear', {
+      method: 'PUT'
+    }).then(r => ({ ok: r.ok, status: r.status })).catch(e => ({ ok: false, error: String(e && e.message || e) }));
+  }
+  function resumenNtfyPara(rol) {
+    const pend = Object.values(st.avisos || {})
+      .filter(a => a && a.id && !a.borrado && !a.leido && a.para === rol)
+      .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+    if (!pend.length) return null;
+    if (pend.length === 1) {
+      const u = pend[0];
+      return { app: String(u.modulo || 'ahorros').toLowerCase(), titulo: String(u.titulo || 'VidaAdulta'), mensaje: String(u.mensaje || '') };
+    }
+    const mods = [...new Set(pend.map(a => String(a.modulo || 'ahorros').toLowerCase()))];
+    if (mods.length === 1) {
+      const m = mods[0], nom = NTFY_APP_NOM[m] || (m.charAt(0).toUpperCase() + m.slice(1));
+      return { app: m, titulo: 'VidaAdulta', mensaje: `Tienes ${pend.length} notificaciones en ${nom}` };
+    }
+    return { app: 'comunes', titulo: 'VidaAdulta', mensaje: `Tienes notificaciones en ${mods.length} aplicaciones de VidaAdulta` };
+  }
+  function sincronizarNtfyTrasLectura(rol) {
+    const r = rol || rolActual();
+    const cfg = notifCfg(r);
+    if (!cfg.canal || (!cfg.tareas && !cfg.ahorros)) return;
+    const seqId = ntfySeqId(r);
+    const res = resumenNtfyPara(r);
+    if (!res) limpiarNtfy(cfg.canal, seqId);
+    else enviarNtfy(cfg.canal, res.app, res.titulo, res.mensaje, { sequenceId: seqId });
   }
   const rolActual = () => {
     let yo = miRol();
@@ -443,10 +544,12 @@
   function marcarAvisoLeido(id) {
     const a = (st.avisos || {})[id]; if (!a) return false;
     guardarAvisoPareja(Object.assign({}, a, { leido: true, ts: Date.now() }));
+    sincronizarNtfyTrasLectura(a.para || rolActual());
     return true;
   }
   function marcarAvisosModuloLeidos(modulo) {
     const m = String(modulo || '').toLowerCase();
+    const yo = rolActual();
     const pendAv = avisosPareja(false).filter(a => !m || String(a.modulo || '').toLowerCase() === m);
     if (!pendAv.length) return 0;
     const now = Date.now();
@@ -457,6 +560,7 @@
     guardar();
     if (nube.user) subir(); else programar();
     emitir();
+    sincronizarNtfyTrasLectura(yo);
     return pendAv.length;
   }
   function avisarPareja(appKey, titulo, mensaje) {
@@ -474,9 +578,12 @@
       titulo: String(titulo || 'VidaAdulta'), mensaje: String(mensaje || ''),
       fecha: hoyIso(), leido: false, ts: Date.now()
     });
-    // 2) Push externo vía ntfy (si la pareja tiene canal y app activados)
+    // 2) Push externo agrupado vía ntfy (Sequence-ID fijo por destinatario: sustituye sin spamear)
     const cfg = notifCfg(otro);
-    if (cfg.canal && cfg[mod]) enviarNtfy(cfg.canal, mod, titulo, mensaje);
+    if (cfg.canal && cfg[mod]) {
+      const r = resumenNtfyPara(otro);
+      if (r) enviarNtfy(cfg.canal, r.app, r.titulo, r.mensaje, { sequenceId: ntfySeqId(otro) });
+    }
     return true;
   }
   function probarNotifPareja() {
@@ -489,7 +596,8 @@
     });
     const cfg = notifCfg(otro);
     if (!cfg.canal) return Promise.resolve({ ok: true, soloApp: true });
-    return enviarNtfy(cfg.canal, 'ahorros', 'VidaAdulta · prueba de pareja', msg);
+    const r = resumenNtfyPara(otro) || { app: 'ahorros', titulo: 'VidaAdulta · prueba de pareja', mensaje: msg };
+    return enviarNtfy(cfg.canal, r.app, r.titulo, r.mensaje, { sequenceId: ntfySeqId(otro) });
   }
   function probarNotif() {
     const cfg = notifCfg();
@@ -950,34 +1058,73 @@
       if (!document.getElementById('vaDlgSt')) {
         const s = document.createElement('style'); s.id = 'vaDlgSt';
         s.textContent = `#vaDlg{position:fixed;inset:0;background:rgba(12,24,42,.52);z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px}
-#vaDlg .h{background:#fff;width:100%;max-width:420px;border-radius:16px;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#vaDlg .h{background:#fff;width:100%;max-width:420px;max-height:88vh;overflow:auto;border-radius:16px;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172233;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 #vaDlg .t{font-weight:700;font-size:16px;color:#0c3a6d;margin-bottom:6px}#vaDlg .x{font-size:14px;line-height:1.45;color:#3b4a5e;white-space:pre-line}
 #vaDlg input,#vaDlg select{width:100%;box-sizing:border-box;margin-top:10px;padding:11px 12px;border:1px solid #cfd8e3;border-radius:10px;font-size:15px;background:#fff;color:#172233}
 #vaDlg .slbl{display:block;font-size:12.5px;color:#68778d;margin-top:10px;margin-bottom:-6px}
-#vaDlg .bs{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#vaDlg button{border:0;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer}
-#vaDlg .no{background:#eef2f7;color:#0c3a6d}#vaDlg .si{background:#0c3a6d;color:#fff}#vaDlg .si.red{background:#c0392b}`;
+#vaDlg .bs{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}#vaDlg button{border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer}
+#vaDlg .no{background:#eef2f7;color:#0c3a6d}#vaDlg .si{background:#0c3a6d;color:#fff}#vaDlg .si.red{background:#c0392b}
+#vaDlg .cbox{margin-top:12px}#vaDlg .cchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#vaDlg .cchip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;background:#e6effa;color:#0c3a6d;font-size:13px;font-weight:600}
+#vaDlg .cchip.her{background:#eef2f7;color:#5a6a80;font-weight:500}
+#vaDlg .cchip button{padding:0 2px;background:none;color:#0c3a6d;font-size:13px;line-height:1;border-radius:4px}
+#vaDlg .crow{display:flex;gap:6px;margin-top:8px}#vaDlg .crow input{margin-top:0;flex:1;padding:9px 10px;font-size:14px}#vaDlg .crow button{padding:8px 13px;flex:none;background:#e4eaf2;color:#0c3a6d}`;
         document.head.appendChild(s);
       }
       const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const bg = document.createElement('div'); bg.id = 'vaDlg';
+      const hasCaracs = !!(o.caracs && typeof o.caracs === 'object');
+      const hasBtns = Array.isArray(o.botones) && o.botones.length > 0;
+      const btnsHtml = hasBtns
+        ? o.botones.map(b => `<button type="button" class="${esc(b.clase || 'no')}" data-btn-id="${esc(b.id)}">${esc(b.texto || '')}</button>`).join('')
+        : `${o.soloOk ? '' : `<button type="button" class="no">${esc(o.cancelar || 'Cancelar')}</button>`}<button type="button" class="si${o.peligro ? ' red' : ''}">${esc(o.ok || 'Aceptar')}</button>`;
       bg.innerHTML = `<div class="h" role="dialog" aria-modal="true">${o.titulo ? `<div class="t">${esc(o.titulo)}</div>` : ''}${o.texto ? `<div class="x">${esc(o.texto)}</div>` : ''}
         ${o.campo ? `<input type="text" value="${esc(o.campo.valor || '')}" placeholder="${esc(o.campo.placeholder || '')}">` : ''}
         ${o.select ? `${o.select.label ? `<label class="slbl">${esc(o.select.label)}</label>` : ''}<select data-sel>${(o.select.opciones || []).map(op => `<option value="${esc(op.value)}"${op.value === o.select.valor ? ' selected' : ''}>${esc(op.label)}</option>`).join('')}</select>` : ''}
         ${o.check ? `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer"><input type="checkbox" data-chk style="width:18px;height:18px;margin:0"${o.check.valor ? ' checked' : ''}>${esc(o.check.texto || '')}</label>` : ''}
-        <div class="bs">${o.soloOk ? '' : `<button type="button" class="no">${esc(o.cancelar || 'Cancelar')}</button>`}<button type="button" class="si${o.peligro ? ' red' : ''}">${esc(o.ok || 'Aceptar')}</button></div></div>`;
+        ${hasCaracs ? `<div class="cbox"><label class="slbl" style="margin-top:0;margin-bottom:0">${esc(o.caracs.label || 'Características opcionales')}</label><div class="cchips" data-carac-chips></div><div class="crow"><input type="text" data-carac-inp placeholder="${esc(o.caracs.placeholder || 'Ej. Ubicación…')}" autocomplete="off"><button type="button" data-carac-add title="Añadir característica">+</button></div></div>` : ''}
+        <div class="bs">${btnsHtml}</div></div>`;
       document.body.appendChild(bg);
       unificarSelects(bg);
-      const inp = bg.querySelector('input[type=text]:not(.va-mc-sel-inp)');
+      const inp = bg.querySelector('input[type=text]:not(.va-mc-sel-inp):not([data-carac-inp])');
       const fin = v => { bg.remove(); document.removeEventListener('keydown', kd, true); res(v); };
       const chk = bg.querySelector('[data-chk]');
       const sel = bg.querySelector('[data-sel]');
+      const cList = [];
+      const cHer = hasCaracs && Array.isArray(o.caracs.heredadas) ? o.caracs.heredadas.map(x => String(x || '').trim()).filter(Boolean) : [];
+      const addCarac = raw => {
+        String(raw || '').split(/[,;]/).forEach(part => {
+          const s = part.trim().slice(0, 40);
+          if (!s) return;
+          if (cList.some(x => x.toLowerCase() === s.toLowerCase())) return;
+          if (cHer.some(x => x.toLowerCase() === s.toLowerCase())) return;
+          if (cList.length < 12) cList.push(s);
+        });
+      };
+      if (hasCaracs) {
+        (o.caracs.valores || []).forEach(addCarac);
+        const chipsBox = bg.querySelector('[data-carac-chips]');
+        const cInp = bg.querySelector('[data-carac-inp]');
+        const cAdd = bg.querySelector('[data-carac-add]');
+        const renderChips = () => {
+          chipsBox.innerHTML =
+            cHer.map(x => `<span class="cchip her" title="Heredada de la lista">${esc(x)}</span>`).join('') +
+            cList.map((x, i) => `<span class="cchip">${esc(x)}<button type="button" data-carac-del="${i}" aria-label="Quitar ${esc(x)}">✕</button></span>`).join('');
+          chipsBox.querySelectorAll('[data-carac-del]').forEach(b => b.onclick = () => { cList.splice(Number(b.dataset.caracDel), 1); renderChips(); });
+        };
+        const commitCarac = () => { if (!cInp.value.trim()) return; addCarac(cInp.value); cInp.value = ''; renderChips(); cInp.focus(); };
+        cAdd.onclick = commitCarac;
+        cInp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); commitCarac(); } });
+        renderChips();
+      }
       const ok = () => {
+        if (hasCaracs) { const cInp = bg.querySelector('[data-carac-inp]'); if (cInp && cInp.value.trim()) addCarac(cInp.value); }
         if (inp) {
           const v = inp.value.trim(); if (!v) { inp.focus(); return; }
-          if (chk || sel) fin(Object.assign({ texto: v }, chk ? { check: chk.checked } : {}, sel ? { select: sel.value } : {}));
+          if (chk || sel || hasCaracs) fin(Object.assign({ texto: v }, chk ? { check: chk.checked } : {}, sel ? { select: sel.value } : {}, hasCaracs ? { caracs: cList.slice() } : {}));
           else fin(v);
-        } else if (chk || sel) {
-          fin(Object.assign({}, chk ? { check: chk.checked } : {}, sel ? { select: sel.value } : {}));
+        } else if (chk || sel || hasCaracs) {
+          fin(Object.assign({}, chk ? { check: chk.checked } : {}, sel ? { select: sel.value } : {}, hasCaracs ? { caracs: cList.slice() } : {}));
         } else fin(true);
       };
       const kd = e => {
@@ -985,13 +1132,20 @@
           const mcOpen = document.querySelector('.va-mc:not([hidden])');
           if (mcOpen) { e.preventDefault(); e.stopPropagation(); mcOpen.hidden = true; return; }
           e.preventDefault(); fin(o.soloOk ? true : null);
-        } else if (e.key === 'Enter') { e.preventDefault(); ok(); }
+        } else if (e.key === 'Enter' && !hasBtns) {
+          if (document.activeElement && document.activeElement.hasAttribute('data-carac-inp')) return;
+          e.preventDefault(); ok();
+        }
       };
       document.addEventListener('keydown', kd, true);
-      bg.querySelector('.si').onclick = ok;
-      const no = bg.querySelector('.no'); if (no) no.onclick = () => fin(null);
+      if (hasBtns) {
+        bg.querySelectorAll('[data-btn-id]').forEach(b => b.onclick = () => fin(b.dataset.btnId));
+      } else {
+        bg.querySelector('.si').onclick = ok;
+        const no = bg.querySelector('.no'); if (no) no.onclick = () => fin(null);
+      }
       bg.addEventListener('click', e => { if (e.target === bg && !o.soloOk) fin(null); });
-      setTimeout(() => (inp || bg.querySelector('.si')).focus(), 30);
+      setTimeout(() => (inp || bg.querySelector('.si') || bg.querySelector('[data-btn-id]'))?.focus(), 30);
     });
   }
 
