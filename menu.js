@@ -72,6 +72,8 @@
 #vaTopBars{position:sticky;top:0;left:0;right:0;z-index:30;flex:none;width:100%}
 #vaTopBars #testbar{display:block;width:100%;background:#ffcf4a!important;color:#3a2a00!important;text-align:center;font:700 12px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif!important;padding:5px 8px!important;border-bottom:1px solid #e6b835}
 #vaTopBars #testbar[hidden]{display:none!important}
+#vaOffBanner{background:#fff3cd;color:#6b4e00;border-bottom:1px solid #f0d78c;padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center}
+#vaOffBanner[hidden]{display:none!important}
 #vaNegBanner{background:#fdecee;color:#9b1c1c;border-bottom:1px solid #f5c2c7;padding:7px 12px;font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #vaNegBanner[hidden]{display:none}
 #vaNegBanner a{color:#9b1c1c;text-decoration:underline;cursor:pointer;white-space:nowrap}
@@ -119,6 +121,14 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
   // [K 12-12, Q24] Aviso permanente (no descartable) en todos los módulos mientras alguna bolsa o plataforma esté en negativo
   const nb = document.createElement('div');
   nb.id = 'vaNegBanner'; nb.hidden = true;
+  // [K 23-12] Aviso unificado de modo sin cobertura en las 6 apps (regla permanente UI común)
+  const ob = document.createElement('div');
+  ob.id = 'vaOffBanner'; ob.hidden = true;
+  ob.textContent = 'Sin cobertura: trabajando en local. Tus cambios se sincronizarán al volver la red.';
+  function pintarOffBanner() {
+    if (document.documentElement.classList.contains('va-emb')) { ob.hidden = true; return; }
+    ob.hidden = typeof navigator === 'undefined' || navigator.onLine !== false;
+  }
   const escM = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmtM = n => (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   function getNegItems() {
@@ -202,6 +212,16 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     else if (s.includes(',')) s = s.replace(',', '.');
     const n = parseFloat(s); return isNaN(n) ? 0 : Math.round(n * 100) / 100;
   };
+  const parseNumQtyM = v => {
+    let s = String(v || '').trim().replace(/\s/g, '');
+    if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if (s.includes(',')) s = s.replace(',', '.');
+    const n = parseFloat(s); return isNaN(n) ? 0 : Math.round(n * 1e8) / 1e8;
+  };
+  const fmtQtyM = n => {
+    const v = Number(n) || 0;
+    return v > 0 ? v.toFixed(8).replace(/\.?0+$/, '').replace('.', ',') : '';
+  };
   function dupAhorros(it) {
     if (it.modulo !== 'ahorros' || !(it.importe > 0) || it.tipo === 'traspaso') return null;
     try {
@@ -256,22 +276,33 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     if (pendProp.length) {
       html += pendProp.map(it => {
         const esInv = modDe(it) === 'inversiones';
+        const esStaking = esInv && it.origen === 'staking';
         const modOculto = esInv ? !mv.inversiones : !mv.ahorros;
         const dup = !esInv ? dupAhorros(it) : null;
-        const chk = !modOculto && !dup && (Number(it.importe) > 0);
+        const chk = esStaking ? (!modOculto && Number(it.cantidad) > 0) : (!modOculto && !dup && (Number(it.importe) > 0));
         const modTag = esInv ? '📈 Inversiones' : '💰 Ahorros';
         const impVal = it.importe > 0 ? String(it.importe).replace('.', ',') : '';
+        const qtyVal = esStaking ? fmtQtyM(it.cantidad) : '';
+        const pxVal = esStaking && it.precioUnitario > 0 ? String(it.precioUnitario).replace('.', ',') : '';
         return `<div class="bn-it" data-bn-id="${escM(it.id)}">
           <div class="bn-top">
             <input type="checkbox" data-bn-chk${chk ? ' checked' : ''}${modOculto ? ' disabled' : ''}>
             <span class="bn-tag">${modTag}</span>
+            ${esStaking ? `<span class="bn-tag tr">Staking ${escM(it.simbolo || '')}</span>` : ''}
             ${it.emparejado ? '<span class="bn-tag tr">Traspaso emparejado</span>' : ''}
             ${it.pago === 'cobee' ? '<span class="bn-tag">Cobee</span>' : ''}
             ${dup ? `<span class="bn-tag warn">⚠ Posible duplicado (${escM(dup.concepto)})</span>` : ''}
             ${modOculto ? '<span class="bn-tag warn">Módulo oculto</span>' : ''}
             <button type="button" class="bn-del" data-bn-del="${escM(it.id)}" title="Descartar">✕</button>
           </div>
-          <div class="bn-grid">
+          ${esStaking ? `<div class="bn-grid">
+            <input type="text" inputmode="decimal" data-bn-qty placeholder="Cantidad (${escM(it.simbolo || 'uds')})" value="${escM(qtyVal)}">
+            <input type="text" data-bn-con placeholder="Concepto" value="${escM(it.concepto || '')}">
+          </div>
+          <div class="bn-grid" style="margin-top:6px">
+            <select data-bn-plat>${optsPlat(it.plataformaId || '')}</select>
+            <input type="text" inputmode="decimal" data-bn-px placeholder="Precio unit. (€)" value="${escM(pxVal)}">
+          </div>` : `<div class="bn-grid">
             <input type="text" inputmode="decimal" data-bn-imp placeholder="Importe (€)" value="${escM(impVal)}">
             <input type="text" data-bn-con placeholder="Concepto" value="${escM(it.concepto || '')}">
           </div>
@@ -286,7 +317,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
             </select>
             ${mv.bolsas || it.bolsaId ? `<select data-bn-bolsa>${optsBolsa(it.bolsaId || '')}</select>` : `<input type="text" disabled value="${escM(it.fecha || '')}">`}
           </div>
-          ${(mv.bolsas || it.bolsaDestinoId) && it.tipo === 'traspaso' ? `<div style="margin-top:6px"><select data-bn-bdest>${optsBolsa(it.bolsaDestinoId || '')}</select></div>` : ''}`}
+          ${(mv.bolsas || it.bolsaDestinoId) && it.tipo === 'traspaso' ? `<div style="margin-top:6px"><select data-bn-bdest>${optsBolsa(it.bolsaDestinoId || '')}</select></div>` : ''}`}`}
           ${it.raw ? `<div class="bn-raw">${it.app ? escM(it.app) + ': ' : ''}${escM(it.raw)}</div>` : ''}
         </div>`;
       }).join('');
@@ -373,6 +404,38 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
         const id = el.dataset.bnId;
         const orig = C.bandeja(true).find(r => r.id === id);
         if (!orig) return;
+        if (orig.modulo === 'inversiones' && orig.origen === 'staking') {
+          const qty = parseNumQtyM(el.querySelector('[data-bn-qty]')?.value);
+          if (!(qty > 0)) return;
+          const px = parseNumM(el.querySelector('[data-bn-px]')?.value);
+          const concepto = (el.querySelector('[data-bn-con]')?.value || '').trim() || orig.concepto || ('Staking ' + (orig.simbolo || ''));
+          const fecha = orig.fecha || new Date().toISOString().slice(0, 10);
+          const cuentaId = el.querySelector('[data-bn-plat]')?.value || orig.plataformaId || '';
+          const inv = leerInv();
+          const op = {
+            id: 'op-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            fecha, cuentaId, activoId: orig.activoId || '', tipo: 'dividendo_staking', cantidad: qty, precioUnitario: px,
+            comision: 0, divisa: orig.divisa || 'EUR', tipoCambioEUR: 1, mueveCaja: false, origenCaja: false, retencion: 0,
+            nota: concepto, ts: Date.now()
+          };
+          inv.ops.push(op); nInv++;
+          if (orig.stakingId) {
+            inv.config = inv.config || {};
+            inv.config.stakingBase = inv.config.stakingBase || {};
+            inv.config.stakingBase[orig.stakingId] = {
+              rewardsTotal: Number(orig.stakingRewardsTotal) || 0,
+              staked: Number(orig.stakingStaked) || 0,
+              total: Number(orig.stakingTotal) || 0,
+              fecha, ts: Date.now()
+            };
+          }
+          const valorEur = Math.round(qty * px * 100) / 100;
+          C.upsertBandeja(Object.assign({}, orig, {
+            estado: 'aceptada', cantidad: qty, precioUnitario: px, importe: valorEur, concepto, plataformaId: cuentaId,
+            apuntado: { modulo: 'inversiones', opId: op.id, cantidad: qty, precioUnitario: px, cuentaId, activoId: orig.activoId || '' }
+          }));
+          return;
+        }
         const imp = parseNumM(el.querySelector('[data-bn-imp]')?.value);
         if (!(imp > 0)) return;
         const concepto = (el.querySelector('[data-bn-con]')?.value || '').trim() || orig.concepto || 'Notificación';
@@ -398,8 +461,9 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
             id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
             fecha, tipo: tipoM, importe: imp, concepto
           };
-          if (orig.pago === 'cobee' && (tipoM === 'gasto' || tipoM === 'ingreso')) mov.pago = 'cobee';
-          if (bolsaId && !mov.pago) mov.bolsaId = bolsaId;
+          const esCbB = (orig.pago === 'cobee' || (C.esBolsaExenta && C.esBolsaExenta(bolsaId))) && (tipoM === 'gasto' || tipoM === 'ingreso');
+          if (esCbB) mov.pago = 'cobee';
+          if (bolsaId && (!mov.pago || (C.esBolsaExenta && C.esBolsaExenta(bolsaId)))) mov.bolsaId = bolsaId;
           if (tipoM === 'traspaso' && bolsaDestinoId) mov.bolsaDestinoId = bolsaDestinoId;
           ah.movs.push(mov); nAh++;
           C.upsertBandeja(Object.assign({}, orig, { estado: 'aceptada', tipo: tipoM, importe: imp, concepto, bolsaId, bolsaDestinoId, apuntado: { modulo: 'ahorros', movId: mov.id, tipo: tipoM, importe: imp, concepto, bolsaId, bolsaDestinoId } }));
@@ -453,6 +517,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
       if (esTest) tb.textContent = 'ENTORNO DE PRUEBAS · VidaAdulta Test (datos aislados)';
       if (tb.parentNode !== wrap) wrap.insertBefore(tb, wrap.firstChild);
     }
+    if (ob.parentNode !== wrap) wrap.appendChild(ob);
     if (nb.parentNode !== wrap) wrap.appendChild(nb);
   }
   const toastAv = document.createElement('div');
@@ -476,12 +541,15 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     fijarBarrasComunes();
     unificarBotonApps();
     inyectarCampana();
+    pintarOffBanner();
     pintarNegBanner();
     pintarCampana();
     if (window.VAComun && window.VAComun.unificarSelects) window.VAComun.unificarSelects(document.body);
     checkHashBandeja();
   };
   if (document.body) montar(); else document.addEventListener('DOMContentLoaded', montar);
+  window.addEventListener('online', pintarOffBanner);
+  window.addEventListener('offline', pintarOffBanner);
   window.addEventListener('hashchange', checkHashBandeja);
   window.addEventListener('storage', e => { if (e.key === P + 'va-inv-resumen' || e.key === P + 'va-bolsas-neg') pintarNegBanner(); if (e.key === P + 'va-comun-v1') pintarCampana(); });
   if (window.VAComun && window.VAComun.onCambio) window.VAComun.onCambio(() => { pintarNegBanner(); pintarCampana(); if (bnEl.classList.contains('on')) pintarBandeja(); });
