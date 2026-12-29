@@ -5,7 +5,7 @@
 (function () {
   const esTest = /VidaAdultaTest|AhorrosTest|InversionesTest/i.test(location.pathname);
   const P = esTest ? 'test-' : '';
-  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Comunes)\//i) || [])[1] || '';
+  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Recuerdos|Comunes)\//i) || [])[1] || '';
   const actualKey = actual.toLowerCase();
   const APP_META = {
     ahorros: { nombre: 'Ahorros', icono: '💰', ruta: 'Ahorros' },
@@ -13,6 +13,7 @@
     tareas: { nombre: 'Tareas', icono: '☑️', ruta: 'Tareas' },
     deudas: { nombre: 'Deudas', icono: '🤝', ruta: 'Deudas' },
     impuestos: { nombre: 'Impuestos', icono: '🧾', ruta: 'Impuestos' },
+    recuerdos: { nombre: 'Recuerdos', icono: '📸', ruta: 'Recuerdos' },
     comunes: { nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' }
   };
 
@@ -40,7 +41,7 @@
     // [K 08-12, F9] Manda el interruptor de cada módulo (Comunes › Módulos visibles); la pantalla en la que estás siempre sale.
     let mv = null; try { mv = window.VAComun && window.VAComun.modulos ? window.VAComun.modulos() : null; } catch (e) {}
     if (mv) {
-      const TODOS = [['Ahorros', '💰', 'ahorros'], ['Tareas', '☑️', 'tareas'], ['Inversiones', '📈', 'inversiones'], ['Deudas', '🤝', 'deudas'], ['Impuestos', '🧾', 'impuestos']];
+      const TODOS = [['Ahorros', '💰', 'ahorros'], ['Tareas', '☑️', 'tareas'], ['Inversiones', '📈', 'inversiones'], ['Deudas', '🤝', 'deudas'], ['Impuestos', '🧾', 'impuestos'], ['Recuerdos', '📸', 'recuerdos']];
       const out = TODOS.filter(([r, , k]) => mv[k] || r.toLowerCase() === actual.toLowerCase()).map(([r, i]) => ({ nombre: r, icono: i, ruta: r }));
       out.push({ nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' });
       return out;
@@ -54,6 +55,7 @@
     try { if (/^Deudas$/i.test(actual) || (window.VAComun && window.VAComun.deudas().length)) mods.push({ nombre: 'Deudas', icono: '🤝', ruta: 'Deudas' }); } catch (e) {}
     // [K 08-12, F5] Impuestos: con «Mostrar Inversión y Deudas» o si ya hay datos de Impuestos
     try { if (/^Impuestos$/i.test(actual) || verInv() || (window.VAComun && (window.VAComun.impPerdidas().length || window.VAComun.impEjercicios().length))) mods.push({ nombre: 'Impuestos', icono: '🧾', ruta: 'Impuestos' }); } catch (e) {}
+    if (/^Recuerdos$/i.test(actual)) mods.push({ nombre: 'Recuerdos', icono: '📸', ruta: 'Recuerdos' });
     mods.push({ nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' });
     return mods;
   }
@@ -119,9 +121,20 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
 #vaBandeja .bn-ir{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:9px;padding:7px 12px;font-size:13px;font-weight:700;background:#0c3a6d;color:#fff;text-decoration:none;white-space:nowrap;flex:none}
 #vaBandeja .bn-ir:active{filter:brightness(1.1)}
 #vaBandeja .bn-av{display:flex;align-items:center;gap:10px;border:1px solid #d2e4f8;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#f0f6ff;font-size:13.5px;color:#172233}
+#vaBandeja .bn-av.bn-av-col{flex-direction:column;align-items:stretch;gap:8px}
 #vaBandeja .bn-av .bn-av-txt{flex:1;min-width:0;line-height:1.35}
 #vaBandeja .bn-av .bn-av-txt b{display:block;color:#0c3a6d;font-size:13px}
 #vaBandeja .bn-av .bn-av-ok{border:0;border-radius:9px;padding:7px 10px;font-size:12.5px;font-weight:700;background:#0c3a6d;color:#fff;cursor:pointer;white-space:nowrap;flex:none}
+#vaBandeja .bn-av-acts{display:flex;gap:8px;flex-wrap:wrap}
+#vaBandeja .bn-av-acts button{flex:1;min-width:120px;border:0;border-radius:9px;padding:8px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
+#vaBandeja .bn-av-del{background:#fdecee;color:#b3261e}
+#vaBandeja .bn-av-keep{background:#0c3a6d;color:#fff}
+#vaBandeja .bn-av-sec{background:#eef2f7;color:#0c3a6d}
+#vaBandeja .bn-av-thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+#vaBandeja .bn-av-th{position:relative;width:58px;height:58px;border-radius:9px;overflow:hidden;border:1px solid #cbd8e8;background:#e5ecf4;padding:0;cursor:pointer;flex:none}
+#vaBandeja .bn-av-th img{width:100%;height:100%;object-fit:cover;display:block}
+#vaBandeja .bn-av-th .bn-th-vid{position:absolute;bottom:2px;left:2px;background:rgba(15,23,42,.82);color:#fff;font-size:9px;font-weight:700;padding:1px 4px;border-radius:4px}
+#vaBandeja .bn-av-th .bn-th-more{position:absolute;inset:0;background:rgba(15,23,42,.62);color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
 #vaToastAv{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 24px);background:#0c3a6d;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(12,24,42,.32);font:600 13.5px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;z-index:1350;cursor:pointer;display:none}
 #vaToastAv.on{display:block}
 #vaBandeja details{margin-top:10px;font-size:12.5px;color:#68778d}`;
@@ -291,14 +304,65 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
       html += `<div class="bn-neg"><b>⚠ Saldo negativo:</b> ` + negsProp.map(it => `<a href="${it.url}">${it.ico} ${escM(it.nom)} (${fmtM(it.val)})</a>`).join(' · ') + `</div>`;
     }
     if (avsProp.length) {
+      const REC_ACC = ['rec_borrado', 'rec_quitado', 'rec_tarjeta_quitada', 'rec_compartir'];
+      const recThumbsHtml = av => {
+        const items = (av.datos && Array.isArray(av.datos.items)) ? av.datos.items : [];
+        if (!items.length) return '';
+        const show = items.slice(0, 4);
+        const extra = items.length - show.length;
+        return `<div class="bn-av-thumbs">${show.map((it, i) => {
+          const url = typeof window.vaRecMediaUrl === 'function'
+            ? window.vaRecMediaUrl(it.thumbKey || it.r2Key, it.demoUrl || '')
+            : (it.demoUrl || '');
+          const isLastMore = extra > 0 && i === show.length - 1;
+          return `<button type="button" class="bn-av-th" data-av-preview-id="${escM(av.id)}" data-av-preview-idx="${i}" title="Ver en grande">
+            ${url ? `<img src="${escM(url)}" alt="" loading="lazy">` : '<span style="font-size:20px">🖼️</span>'}
+            ${it.tipo === 'vid' ? '<span class="bn-th-vid">▶</span>' : ''}
+            ${isLastMore ? `<span class="bn-th-more">+${extra + 1}</span>` : ''}
+          </button>`;
+        }).join('')}</div>`;
+      };
       html += avsProp.map(av => {
         const meta = APP_META[modDe(av)] || { icono: '🔔' };
+        const thHtml = recThumbsHtml(av);
+        if (av.accion === 'rec_compartir') {
+          const hSug = (av.datos && av.datos.hitoTitulo) ? av.datos.hitoTitulo : '';
+          return `<div class="bn-av bn-av-col" data-av-id="${escM(av.id)}" data-av-rec="1">
+            <div class="bn-av-txt"><b>${meta.icono} ${escM(av.titulo || 'Recuerdos · compartir')}</b>${escM(av.mensaje || '')}${hSug ? `<div style="font-size:12px;color:#52647a;margin-top:2px">Tarjeta sugerida: <b>${escM(hSug)}</b></div>` : ''}</div>
+            ${thHtml}
+            <div class="bn-av-acts">
+              <button type="button" class="bn-av-keep" data-av-rec-act="aceptar_pareja" data-av-rec-id="${escM(av.id)}">💑 Aceptar en pareja</button>
+              <button type="button" class="bn-av-sec" data-av-rec-act="aceptar_pareja_otra" data-av-rec-id="${escM(av.id)}">📁 Otra tarjeta</button>
+              <button type="button" class="bn-av-del" data-av-rec-act="rechazar_pareja" data-av-rec-id="${escM(av.id)}">✕ Rechazar</button>
+            </div>
+          </div>`;
+        }
+        if (av.accion === 'rec_borrado' || av.accion === 'rec_quitado' || av.accion === 'rec_tarjeta_quitada') {
+          return `<div class="bn-av bn-av-col" data-av-id="${escM(av.id)}" data-av-rec="1">
+            <div class="bn-av-txt"><b>${meta.icono} ${escM(av.titulo || 'Recuerdos')}</b>${escM(av.mensaje || '')}</div>
+            ${thHtml}
+            <div class="bn-av-acts">
+              <button type="button" class="bn-av-keep" data-av-rec-act="privado" data-av-rec-id="${escM(av.id)}">🔒 Mantener como propia</button>
+              <button type="button" class="bn-av-del" data-av-rec-act="borrar" data-av-rec-id="${escM(av.id)}">🗑️ Borrar del todo</button>
+            </div>
+          </div>`;
+        }
+        if (av.accion === 'rec_rechazado') {
+          return `<div class="bn-av bn-av-col" data-av-id="${escM(av.id)}">
+            <div class="bn-av-txt"><b>${meta.icono} ${escM(av.titulo || 'Recuerdos')}</b>${escM(av.mensaje || '')}</div>
+            ${thHtml}
+            <div class="bn-av-acts">
+              <button type="button" class="bn-av-keep" data-av-ok="${escM(av.id)}">✓ Entendido</button>
+            </div>
+          </div>`;
+        }
         return `<div class="bn-av" data-av-id="${escM(av.id)}">
           <div class="bn-av-txt"><b>${meta.icono} ${escM(av.titulo || 'Aviso')}</b>${escM(av.mensaje || '')}</div>
           <button type="button" class="bn-av-ok" data-av-ok="${escM(av.id)}">✓ Visto</button>
         </div>`;
       }).join('');
-      if (avsProp.length > 1) html += `<button type="button" class="bn-sec" id="vaAvTodos" style="width:100%;margin:0 0 8px">Marcar todos como vistos</button>`;
+      const avsNormales = avsProp.filter(a => !REC_ACC.includes(a.accion));
+      if (avsNormales.length > 1) html += `<button type="button" class="bn-sec" id="vaAvTodos" style="width:100%;margin:0 0 8px">Marcar todos como vistos</button>`;
     }
     if (pendProp.length) {
       html += pendProp.map(it => {
@@ -374,7 +438,7 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
       html += `<button type="button" class="bn-act" id="vaBnAceptar">Aceptar marcadas</button>`;
     }
     if (otrosMap.size) {
-      const ordenApps = ['ahorros', 'inversiones', 'tareas', 'deudas', 'impuestos', 'comunes'];
+      const ordenApps = ['ahorros', 'inversiones', 'tareas', 'deudas', 'impuestos', 'recuerdos', 'comunes'];
       const modsOtros = [...otrosMap.keys()].sort((a, b) => {
         const ia = ordenApps.indexOf(a), ib = ordenApps.indexOf(b);
         return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
@@ -404,6 +468,53 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     bnEl.querySelectorAll('[data-av-ok]').forEach(b => {
       b.onclick = () => {
         if (C && C.marcarAvisoLeido) C.marcarAvisoLeido(b.dataset.avOk);
+        pintarBandeja(); pintarCampana();
+        if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
+      };
+    });
+    bnEl.querySelectorAll('[data-av-preview-id]').forEach(b => {
+      b.onclick = () => {
+        const avId = b.dataset.avPreviewId;
+        const idx = Number(b.dataset.avPreviewIdx) || 0;
+        const av = C && C.avisosPareja ? C.avisosPareja(false).find(a => a.id === avId) : null;
+        if (av && av.datos && Array.isArray(av.datos.items) && av.datos.items.length) {
+          window.dispatchEvent(new CustomEvent('va-rec-preview', { detail: { av, items: av.datos.items, idx } }));
+        }
+      };
+    });
+    bnEl.querySelectorAll('[data-av-rec-act]').forEach(b => {
+      b.onclick = () => {
+        const avId = b.dataset.avRecId;
+        const accion = b.dataset.avRecAct;
+        const av = C && C.avisosPareja ? C.avisosPareja(false).find(a => a.id === avId) : null;
+        if (av) {
+          const detail = { av, accion, handled: false, deferRead: false };
+          window.dispatchEvent(new CustomEvent('va-rec-borrado-resuelto', { detail }));
+          if (detail.deferRead) return;
+          if (!detail.handled) {
+            try {
+              const rk = P + 'va-recuerdos-v1';
+              const rSt = JSON.parse(localStorage.getItem(rk) || 'null');
+              const ids = (av.datos && Array.isArray(av.datos.itemIds)) ? av.datos.itemIds : (av.datos && av.datos.itemId ? [av.datos.itemId] : []);
+              if (rSt && Array.isArray(rSt.items) && ids.length) {
+                if (accion === 'borrar') {
+                  rSt.items = rSt.items.filter(x => !ids.includes(x.id));
+                } else if (accion === 'privado') {
+                  ids.forEach(iid => {
+                    const it = rSt.items.find(x => x.id === iid);
+                    if (!it) return;
+                    it.ambito = 'privado';
+                    delete it.pendienteBorrado;
+                    delete it.soloPara;
+                  });
+                }
+                rSt.ts = Date.now();
+                localStorage.setItem(rk, JSON.stringify(rSt));
+              }
+            } catch (e) {}
+          }
+        }
+        if (C && C.marcarAvisoLeido) C.marcarAvisoLeido(avId);
         pintarBandeja(); pintarCampana();
         if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
       };
@@ -568,6 +679,12 @@ nav.tabs{position:fixed!important;left:0;right:0;bottom:0;z-index:25!important}
     setTimeout(() => abrirBandeja(), 60);
   }
   bnEl.addEventListener('click', e => { if (e.target === bnEl) bnEl.classList.remove('on'); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (document.querySelector('#lightbox:not([hidden]), .modal-bg:not([hidden]), #vaDlg')) return;
+    if (bnEl.classList.contains('on')) bnEl.classList.remove('on');
+    else if (m.classList.contains('on')) m.classList.remove('on');
+  });
   window.vaAbrirBandeja = abrirBandeja;
   window.vaPintarBandeja = pintarBandeja;
 
