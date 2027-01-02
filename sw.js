@@ -6,7 +6,7 @@
 'use strict';
 
 // Hay que subirla en cada publicación: es lo que renueva la copia sin conexión
-const CACHE_VERSION = 'v44';
+const CACHE_VERSION = 'v55';
 // Test y producción comparten origen (y este fichero): la carpeta va en el nombre para que ninguno toque lo del otro
 const SITIO = new URL(self.registration.scope).pathname.replace(/\//g, '').toLowerCase() || 'raiz';
 const CACHE_SHELL = `va-shell-${SITIO}-${CACHE_VERSION}`;
@@ -32,6 +32,8 @@ const SHELL_PATHS = [
   './Impuestos/renta.js',
   './Deudas/index.html',
   './Impuestos/index.html',
+  './Simulador/simulador.js',
+  './Simulador/index.html',
   './Recuerdos/index.html',
   './Comunes/index.html'
 ];
@@ -211,6 +213,7 @@ self.addEventListener('notificationclick', event => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of all) {
       if (c.url && c.url.startsWith(self.registration.scope)) {
+        try { c.postMessage({ type: 'VA_NOTIF_NAV', url: targetUrl }); } catch (e) {}
         try { await c.focus(); } catch (e) {}
         if ('navigate' in c) {
           try { await c.navigate(targetUrl); } catch (e) {}

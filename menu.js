@@ -1,13 +1,13 @@
 // Menú común de VidaAdulta: cualquier botón con data-apps abre esta hoja para saltar entre módulos.
-// Visibilidad de Inversiones [K 08-12]: manda SOLO el interruptor "Mostrar Inversión y Deudas" (verAvanzado), que desde F1 vive en Comunes (COM_AJUSTES).
+// Visibilidad de Inversiones [K 08-12]: manda SOLO el interruptor "Mostrar Inversión y Deudas" (verAvanzado), que desde F1 vive en Perfil (carpeta Comunes, COM_AJUSTES).
 // Antes también se mostraba si había operaciones cargadas → con el histórico importado el interruptor no hacía nada.
 // Único caso sin interruptor: navegador donde Ahorros nunca se ha abierto (no hay ajustes) → se muestra si hay datos de Inversiones.
 (function () {
   const esTest = /VidaAdultaTest|AhorrosTest|InversionesTest/i.test(location.pathname);
   const P = esTest ? 'test-' : '';
-  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Recuerdos|Comunes)\//i) || [])[1] || '';
+  const actual = (location.pathname.match(/\/(Ahorros|Tareas|Inversiones|Deudas|Impuestos|Simulador|Recuerdos|Comunes)\//i) || [])[1] || '';
   const actualKey = actual.toLowerCase();
-  const APP_DINERO = ['ahorros', 'inversiones', 'deudas', 'impuestos'];
+  const APP_DINERO = ['ahorros', 'inversiones', 'deudas', 'impuestos', 'simulador', 'comunes'];   // comunes = Perfil: enseña el sueldo
   const esPrivM = () => !!(window.VAComun && window.VAComun.cifrasOcultas && window.VAComun.cifrasOcultas());
   const maskTxtM = s => (window.VAComun && window.VAComun.maskTextoCifras) ? window.VAComun.maskTextoCifras(s) : String(s || '');
   const APP_META = {
@@ -16,8 +16,9 @@
     tareas: { nombre: 'Tareas', icono: '☑️', ruta: 'Tareas' },
     deudas: { nombre: 'Deudas', icono: '🤝', ruta: 'Deudas' },
     impuestos: { nombre: 'Impuestos', icono: '🧾', ruta: 'Impuestos' },
+    simulador: { nombre: 'Simulador', icono: '🔮', ruta: 'Simulador' },
     recuerdos: { nombre: 'Recuerdos', icono: '📸', ruta: 'Recuerdos' },
-    comunes: { nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' }
+    comunes: { nombre: 'Perfil', icono: '👤', ruta: 'Comunes' }
   };
 
   function verInv() {
@@ -41,12 +42,12 @@
   window.vaVerInversiones = verInv;
 
   function construirLista() {
-    // [K 08-12, F9] Manda el interruptor de cada módulo (Comunes › Módulos visibles); la pantalla en la que estás siempre sale.
+    // [K 08-12, F9] Manda el interruptor de cada módulo (Perfil › Ajustes › Módulos visibles); la pantalla en la que estás siempre sale.
     let mv = null; try { mv = window.VAComun && window.VAComun.modulos ? window.VAComun.modulos() : null; } catch (e) {}
     if (mv) {
-      const TODOS = [['Ahorros', '💰', 'ahorros'], ['Tareas', '☑️', 'tareas'], ['Inversiones', '📈', 'inversiones'], ['Deudas', '🤝', 'deudas'], ['Impuestos', '🧾', 'impuestos'], ['Recuerdos', '📸', 'recuerdos']];
+      const TODOS = [['Ahorros', '💰', 'ahorros'], ['Tareas', '☑️', 'tareas'], ['Inversiones', '📈', 'inversiones'], ['Deudas', '🤝', 'deudas'], ['Impuestos', '🧾', 'impuestos'], ['Simulador', '🔮', 'simulador'], ['Recuerdos', '📸', 'recuerdos']];
       const out = TODOS.filter(([r, , k]) => mv[k] || r.toLowerCase() === actual.toLowerCase()).map(([r, i]) => ({ nombre: r, icono: i, ruta: r }));
-      out.push({ nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' });
+      out.push({ nombre: 'Perfil', icono: '👤', ruta: 'Comunes' });
       return out;
     }
     const mods = [
@@ -54,12 +55,12 @@
       { nombre: 'Tareas', icono: '☑️', ruta: 'Tareas' }
     ];
     if (verInv()) mods.push({ nombre: 'Inversiones', icono: '📈', ruta: 'Inversiones' });
-    // [K 08-12, F4] Deudas: solo si hay alguna DEU_DEUDA (también la compartida con la pareja → a Inés le aparece)
+    // [K 08-12, F4] Deudas: solo si hay alguna DEU_DEUDA (también la compartida con la pareja → le aparece a los dos)
     try { if (/^Deudas$/i.test(actual) || (window.VAComun && window.VAComun.deudas().length)) mods.push({ nombre: 'Deudas', icono: '🤝', ruta: 'Deudas' }); } catch (e) {}
     // [K 08-12, F5] Impuestos: con «Mostrar Inversión y Deudas» o si ya hay datos de Impuestos
     try { if (/^Impuestos$/i.test(actual) || verInv() || (window.VAComun && (window.VAComun.impPerdidas().length || window.VAComun.impEjercicios().length))) mods.push({ nombre: 'Impuestos', icono: '🧾', ruta: 'Impuestos' }); } catch (e) {}
     if (/^Recuerdos$/i.test(actual)) mods.push({ nombre: 'Recuerdos', icono: '📸', ruta: 'Recuerdos' });
-    mods.push({ nombre: 'Comunes', icono: '⚙️', ruta: 'Comunes' });
+    mods.push({ nombre: 'Perfil', icono: '👤', ruta: 'Comunes' });
     return mods;
   }
 
@@ -254,7 +255,7 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     const pend = C && C.bandeja ? C.bandeja(false).length : 0;
     const avs = C && C.avisosPareja ? C.avisosPareja(false).length : 0;
     const negs = getNegItems().length;
-    const badge = pend + avs + negs;
+    const badge = pend + avs + negs + (C && C.avisosDeuda ? C.avisosDeuda().length : 0);
     bellBtn.hidden = false;
     bellBtn.classList.toggle('has-pend', badge > 0);
     const bi = bellBtn.querySelector('.va-bdg');
@@ -281,7 +282,10 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     if (it.modulo !== 'ahorros' || !(it.importe > 0)) return null;
     try {
       const f0 = new Date((it.fecha || new Date().toISOString().slice(0, 10)) + 'T12:00:00').getTime();
-      const coincide = m => m && !m.borrado && m.tipo === it.tipo
+      // Un préstamo o un pago de deuda también es dinero que entra o que sale: el aviso del banco llega como ingreso o gasto
+      const C = window.VAComun, esDeu = t => t === 'deuda' || t === 'amortizacion';
+      const dir = (m, aviso) => !esDeu(m.tipo) ? m.tipo : aviso && m.tipoOrig ? m.tipoOrig : (m.tipo === 'deuda') === (C.sentidoDe(C.getDeuda(m.deudaId) || {}) !== 'me_deben') ? 'ingreso' : 'gasto';
+      const coincide = m => m && !m.borrado && dir(m, m.modulo) === dir(it, true)
         && Math.abs((Number(m.importe) || 0) - it.importe) <= 1
         && Math.abs((new Date((m.fecha || '2000-01-01') + 'T12:00:00').getTime() - f0) / 864e5) <= 2;
       if (it.tipo !== 'traspaso') {
@@ -365,7 +369,9 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     const plats = C && C.plataformas ? C.plataformas().filter(x => !x.borrado) : [];
     const optsBolsa = sel => `<option value="">Sin bolsa</option>` + bolsas.map(b => `<option value="${escM(b.id)}"${b.id === sel ? ' selected' : ''}>${escM(b.nombre)}</option>`).join('');
     const optsPlat = sel => `<option value="">— Plataforma —</option>` + plats.map(p => `<option value="${escM(p.id)}"${p.id === sel ? ' selected' : ''}>${escM(p.nombre)}</option>`).join('');
-    const total = pend.length + avs.length + negs.length;
+    const deu = C && C.avisosDeuda ? C.avisosDeuda() : [], deuProp = actualKey === 'deudas' ? deu : [];
+    if (!deuProp.length) deu.forEach(() => sumarOtro('deudas'));
+    const total = pend.length + avs.length + negs.length + deu.length;
     const pref = actual ? '../' : './';
 
     let html = `<div class="va-hoja" role="dialog"><div class="va-cab"><span>🔔 Bandeja${total ? ' (' + total + ')' : ''}</span><button type="button" class="va-x" aria-label="Cerrar">✕</button></div>`;
@@ -433,6 +439,8 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
       const avsNormales = avsProp.filter(a => !REC_ACC.includes(a.accion));
       if (avsNormales.length > 1) html += `<button type="button" class="bn-sec" id="vaAvTodos" style="width:100%;margin:0 0 8px">Marcar todos como vistos</button>`;
     }
+    html += deuProp.map(x => `<div class="bn-av" data-deu-aviso="${escM(x.deudaId)}"><div class="bn-av-txt"><b>🤝 ${x.cobro ? 'Toca cobrar' : 'Toca pagar'}</b>${escM(C.nombreDeuda(C.getDeuda(x.deudaId)))}${x.importe ? ' · ' + fmtM(x.importe) : ''} · desde el ${x.fecha.split('-').reverse().join('/')}</div>
+      <button type="button" class="bn-av-ok" data-deu-pago="${x.total}">${x.cobro ? 'Apuntar cobro' : 'Apuntar pago'}</button></div>`).join('');
     if (pendProp.length) {
       html += pendProp.map(it => {
         const esInv = modDe(it) === 'inversiones';
@@ -441,6 +449,10 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
         const modOculto = esInv ? !mv.inversiones : !mv.ahorros;
         const dup = !esInv ? dupAhorros(it, pendProp) : null;
         const chk = esStaking ? (!modOculto && Number(it.cantidad) > 0) : (!modOculto && !dup && (Number(it.importe) > 0));
+        // [K 01-01] Deudas: al aceptar se abre el alta con todo puesto, para elegir la deuda, repartir o crear otra
+        const esDeu = it.tipo === 'deuda' || it.tipo === 'amortizacion', entra = C.entraBandeja(it), hab = esDeu ? C.deudaHabitual(it) : null, dHab = hab && hab.tipo === it.tipo ? C.getDeuda(hab.deudaId) : null;
+        const oDeu = (t, txt) => `<option value="${t}"${it.tipo === t ? ' selected' : ''}>${txt}</option>`;
+        const optsDeu = esInv || (!mv.deudas && !esDeu) ? '' : entra ? oDeu('deuda', '↓ Deuda recibida') + oDeu('amortizacion', '↓ Me pagan una deuda') : oDeu('amortizacion', '↑ Pago de deuda') + oDeu('deuda', '↑ Presto dinero');
         const modTag = esInv ? '📈 Inversiones' : '💰 Ahorros';
         const impVal = it.importe > 0 ? String(it.importe).replace('.', ',') : '';
         const qtyVal = esStaking ? fmtQtyM(it.cantidad) : '';
@@ -495,11 +507,13 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
               <option value="gasto"${it.tipo === 'gasto' ? ' selected' : ''}>− Gasto</option>
               <option value="ingreso"${it.tipo === 'ingreso' ? ' selected' : ''}>+ Ingreso</option>
               ${mv.bolsas || it.tipo === 'traspaso' ? `<option value="traspaso"${it.tipo === 'traspaso' ? ' selected' : ''}>⇄ Traspaso</option>` : ''}
+              ${optsDeu}
             </select>
             ${mv.bolsas || it.bolsaId ? `<select data-bn-bolsa>${optsBolsa(it.bolsaId || '')}</select>` : ''}
           </div>
           ${(mv.bolsas || it.bolsaDestinoId) && it.tipo === 'traspaso' ? `<div style="margin-top:6px"><select data-bn-bdest>${optsBolsa(it.bolsaDestinoId || '')}</select></div>` : ''}
-          ${!hayBolsaCobee && it.tipo !== 'traspaso' ? `<label class="bn-cb"><input type="checkbox" data-bn-cobee${it.pago === 'cobee' ? ' checked' : ''}>Pagado con Cobee</label>` : ''}`}`}
+          ${esDeu ? `<div class="bn-raw">${dHab ? 'Como la última vez: <b>' + escM(C.nombreDeuda(dHab)) + '</b>. Al aceptar lo confirmas.' : 'Al aceptar eliges la deuda.'}</div>` : ''}
+          ${!hayBolsaCobee && !esDeu && it.tipo !== 'traspaso' ? `<label class="bn-cb"><input type="checkbox" data-bn-cobee${it.pago === 'cobee' ? ' checked' : ''}>Pagado con Cobee</label>` : ''}`}`}
           <div class="num-aviso" role="status" hidden></div>
           ${detHtml}
           ${it.raw ? `<div class="bn-raw">${it.app ? escM(it.app) + ': ' : ''}${escM(maskTxtM(it.raw))}</div>` : ''}
@@ -543,6 +557,9 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
         if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
       };
     });
+    bnEl.querySelectorAll('[data-deu-pago]').forEach(b => {
+      b.onclick = () => C.abrirEnModulo('Ahorros', 'pago=' + encodeURIComponent(b.closest('[data-deu-aviso]').dataset.deuAviso) + (Number(b.dataset.deuPago) ? '&imp=' + b.dataset.deuPago : ''), () => { pintarBandeja(); pintarCampana(); });
+    });
     bnEl.querySelectorAll('[data-av-preview-id]').forEach(b => {
       b.onclick = () => {
         const avId = b.dataset.avPreviewId;
@@ -578,7 +595,7 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     bnEl.querySelectorAll('[data-bn-tipo]').forEach(sel => {
       sel.onchange = () => {
         const el = sel.closest('.bn-it'), x = el && C.bandeja(true).find(r => r.id === el.dataset.bnId);
-        if (x) { C.upsertBandeja(Object.assign({}, x, { tipo: sel.value })); pintarBandeja(); }
+        if (x) { const v = sel.value; C.upsertBandeja(Object.assign({}, x, { clave: C.claveAviso(x), tipo: v, tipoOrig: v === 'gasto' || v === 'ingreso' ? v : x.tipoOrig || x.tipo })); pintarBandeja(); }
       };
     });
     bnEl.querySelectorAll('[data-bn-fecha]').forEach(inp => {
@@ -613,6 +630,7 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
       }
       let nAh = 0, nInv = 0;
       let ahData = null, invData = null;
+      const deDeuda = [];   // se confirman una a una en el alta de Ahorros
       const aceptadas = [];   // se marcan al final, solo si lo apuntado ha quedado guardado
       const leerAh = () => {
         if (ahData) return ahData;
@@ -697,6 +715,7 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
           const tipoM = el.querySelector('[data-bn-tipo]')?.value || orig.tipo || 'gasto';
           const bolsaId = el.querySelector('[data-bn-bolsa]')?.value || '';
           const bolsaDestinoId = tipoM === 'traspaso' ? (el.querySelector('[data-bn-bdest]')?.value || orig.bolsaDestinoId || '') : '';
+          if (tipoM === 'deuda' || tipoM === 'amortizacion') { deDeuda.push(Object.assign({}, orig, { clave: C.claveAviso(orig), fecha, importe: imp, concepto, bolsaId })); return; }
           const ah = leerAh();
           const mov = {
             id: C.idApunte(orig),
@@ -718,12 +737,23 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
       guardadas.forEach(x => C.upsertBandeja(x, { silencioso: true }));
       if (guardadas.length < aceptadas.length) avisarSinSitio('No se ha apuntado: sigue en la Bandeja.');
       if (aceptadas.length && !guardadas.length) return;   // sin repintar: se conserva lo corregido en las filas
+      deDeuda.forEach(x => C.upsertBandeja(x, { silencioso: true }));
       if (nAh || nInv) {
         if (C && C.sincronizarNtfyTrasLectura) C.sincronizarNtfyTrasLectura();
         window.dispatchEvent(new CustomEvent('va-bandeja-aplicada', { detail: { nAh, nInv } }));
       }
-      pintarBandeja(); pintarCampana();
-      if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on');
+      const acaba = () => { pintarBandeja(); pintarCampana(); if (!C.bandeja(false).length && !(C.avisosPareja ? C.avisosPareja(false).length : 0) && !getNegItems().length) bnEl.classList.remove('on'); };
+      acaba();
+      const sigue = () => {
+        const x = deDeuda.shift(); if (!x) return;
+        let hecho = false;
+        C.abrirEnModulo('Ahorros', 'pago=&bn=' + encodeURIComponent(x.id), r => {
+          if (hecho) return; hecho = true;
+          if (r && r.id) window.dispatchEvent(new CustomEvent('va-bandeja-aplicada', { detail: { nAh: 1, nInv: 0 } }));
+          acaba(); sigue();
+        });
+      };
+      sigue();
     };
     reponerEscrito(escrito, false);
     const hoja = bnEl.querySelector('.va-hoja'); if (hoja && alto) hoja.scrollTop = alto;
@@ -812,7 +842,14 @@ html.va-priv [data-va-priv-inp]{-webkit-text-security:disc!important;text-securi
     if (m.classList.contains('on')) pintarMenu();
   });
   window.vaPintarNegBanner = pintarNegBanner;
-  m.addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.classList.contains('on')) { e.preventDefault(); m.classList.remove('on'); } });
+  m.addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (a && a.classList.contains('on')) {
+      e.preventDefault();
+      m.classList.remove('on');
+      if (window.VAComun && window.VAComun.irInicio) window.VAComun.irInicio();
+    }
+  });
   // Re-evalúa al abrir Apps (así desmarcar verAvanzado en Ahorros oculta Inversiones al instante sin F5)
   document.addEventListener('click', e => { if (e.target.closest('[data-apps]')) { pintarMenu(); m.classList.add('on'); } });
 })();

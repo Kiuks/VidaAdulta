@@ -37,12 +37,16 @@ ul.list li:last-child{border-bottom:0}
 .li-title .badge{margin-left:4px}.badge.comp{background:var(--va-bien-fondo);color:var(--va-bien)}
 label.f{display:block;font-size:.8rem;color:var(--sub);margin:10px 0 4px}
 input[type=text],input[type=number],select{width:100%;padding:10px;border:1px solid var(--va-borde-campo);border-radius:var(--va-radio-s);font-size:.95rem;background:var(--va-tarjeta);color:var(--ink)}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--va-tarjeta);box-shadow:0 -1px 6px #0002;padding:6px 0 calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
-nav.tabs button{border:0;background:none;color:var(--blue);font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 18px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--va-tarjeta);display:flex;justify-content:center;box-shadow:0 -4px 18px rgba(12,24,42,.08);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav.tabs div{display:flex;width:100%;max-width:560px}
+nav.tabs button{flex:1;border:0;background:none;padding:6px 0;font-size:.72rem;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button span{font-size:1.35rem;filter:grayscale(1);opacity:.6}
+nav.tabs button.on{color:var(--blue);font-weight:700}
+nav.tabs button.on span{filter:none;opacity:1}
 .num{font-variant-numeric:tabular-nums}
 .v{font-weight:700;text-align:right;white-space:nowrap}.v.neg{color:var(--va-mal)}.v.pos{color:var(--va-bien)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
-#selAnio+input,#selAnio{width:92px;flex:none}
+#selAnio+input,#selAnio,#selAnioIng{width:92px;flex:none}
 /* Estimación: una línea por concepto, con su importe a la derecha */
 .lin{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.88rem}
 .lin b{text-align:right;flex:none;max-width:60%;font-variant-numeric:tabular-nums}
@@ -67,6 +71,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
 <div id="testbar" hidden>ENTORNO DE PRUEBAS · datos aislados de producción</div>
 <header><div class="htop"><div><h1>🧾 Impuestos</h1><p>Cuánto te saldrá la Renta y qué hacer antes</p></div><span data-va-bell-slot></span></div></header>
 <main>
+<div data-page="inicio">
   <div class="card">
     <h2><span id="granTit">Tu próxima Renta</span><select id="selAnio" aria-label="Año de la Renta"></select></h2>
     <div class="gran" id="gran">—</div>
@@ -77,23 +82,37 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
       <h3 class="sub">Inversiones y cuentas</h3>
       <div id="estBody"></div></details>
   </div>
+  <div class="card"><h2><span>Qué toca</span></h2><div id="diaBody"></div></div>
   <div class="card" id="cardHacer"><h2><span>Antes del 31 de diciembre</span></h2><div id="hacerBody"></div></div>
-  <div class="card"><h2><span>¿Renta al día?</span></h2><div id="diaBody"></div></div>
+  <p class="small" style="text-align:center">Cálculo orientativo, declarando cada uno por su lado. Solo cuenta el plan de pensiones y las deducciones que apuntes tú. Lo que está en negro no cuenta.</p>
+</div>
+<div data-page="ingresos" hidden>
   <div class="card">
-    <h2><span id="ingTit">Mis ingresos</span></h2>
+    <h2><span id="ingTit">Mis ingresos</span><select id="selAnioIng" aria-label="Año de los ingresos"></select></h2>
     <ul class="list" id="listIng"></ul>
-    <div class="fila"><button class="va-btn sm" id="btnNom" type="button">+ Nómina</button><button class="va-btn sm sec" id="btnAut" type="button">+ Autónomo</button><button class="va-btn sm sec" id="btnPerfil" type="button">¿Dónde vives?</button></div>
+    <div class="fila"><button class="va-btn sm" id="btnNom" type="button">+ Nómina</button><button class="va-btn sm sec" id="btnAut" type="button">+ Autónomo</button><button class="va-btn sm sec" id="btnSue" type="button">Mi sueldo</button><button class="va-btn sm sec" id="btnPerfil" type="button">¿Dónde vives?</button></div>
+  </div>
+  <div class="card">
+    <h2><span>Plan de pensiones y deducciones</span><button class="va-btn sm" id="btnExt" type="button">+ Añadir</button></h2>
+    <ul class="list" id="listExt"></ul>
+  </div>
+</div>
+<div data-page="historial" hidden>
+  <div class="card">
+    <h2><span>Rentas presentadas</span><button class="va-btn sm" id="btnEj" type="button">+ Renta</button></h2>
+    <ul class="list" id="listEj"></ul>
   </div>
   <div class="card">
     <h2><span>Pérdidas a compensar</span><button class="va-btn sm" id="btnPerd" type="button">+ Pérdida</button></h2>
     <p class="small" style="margin-top:0">Lo que tu Renta dice que queda pendiente. Sirven 4 años.</p>
     <ul class="list" id="listPerd"></ul>
   </div>
-  <div class="card">
-    <h2><span>Rentas presentadas</span><button class="va-btn sm" id="btnEj" type="button">+ Renta</button></h2>
-    <ul class="list" id="listEj"></ul>
-  </div>
-  <p class="small" style="text-align:center">Cálculo orientativo, declarando cada uno por su lado. No incluye deducciones de tu comunidad, vivienda ni planes de pensiones. Lo que está en negro no cuenta.</p>
+</div>
+<div data-page="calendario" hidden>
+  <div class="card"><div id="cal"></div></div>
+  <div class="card"><h2><span id="calTit"></span></h2><ul class="list" id="calList"></ul></div>
+  <p class="small" style="text-align:center">Plazos habituales de Hacienda. Si el último día cae en festivo, pasa al siguiente laborable.</p>
+</div>
 </main>
 <div id="dlg" class="va-pop" hidden><div class="va-hoja">
   <div class="va-cab"><span id="dlgTit"></span><button type="button" class="va-x" id="dlgX" aria-label="Cerrar">✕</button></div>
@@ -116,9 +135,11 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
       <div><label class="f" for="nNom">Empresa</label><input type="text" id="nNom" autocomplete="off"></div></div>
     <div class="g2"><div><label class="f" for="nBruto">Bruto de todo el año (€)</label><input type="text" id="nBruto" inputmode="decimal" data-va-priv-inp></div>
       <div><label class="f" for="nRet">IRPF retenido en el año (€)</label><input type="text" id="nRet" inputmode="decimal" data-va-priv-inp></div></div>
-    <label class="f" for="nSS">Seguridad Social (€)</label><input type="text" id="nSS" inputmode="decimal" data-va-priv-inp>
+    <div class="g2"><div><label class="f" for="nSS">Seguridad Social (€)</label><input type="text" id="nSS" inputmode="decimal" data-va-priv-inp></div>
+      <div><label class="f" for="nEx">De ese bruto, parte exenta (€)</label><input type="text" id="nEx" inputmode="decimal" data-va-priv-inp></div></div>
     <div id="nInfo" class="nota" hidden></div>
     <p class="small">Está todo en tu última nómina de diciembre o en el certificado de retenciones de la empresa. Si dejas la Seguridad Social en blanco, la calcula la app.</p>
+    <p class="small">Parte exenta: lo que no paga IRPF, como el ticket comida, las dietas o los días trabajados en el extranjero. Si el bruto que pones ya viene sin ella, déjala en blanco.</p>
   </div>
   <div id="fAut">
     <div class="g2"><div><label class="f" for="aAnio">Año</label><input type="number" id="aAnio" min="2015" max="2040"></div>
@@ -129,23 +150,31 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
       <div><label class="f" for="aRet">IRPF retenido en facturas (€)</label><input type="text" id="aRet" inputmode="decimal" data-va-priv-inp></div></div>
     <label class="f" for="aPag">Pagado ya cada trimestre, modelo 130 (€)</label><input type="text" id="aPag" inputmode="decimal" data-va-priv-inp>
   </div>
-  <div id="fPer">
-    <label class="f" for="rCom">¿Dónde vives más de medio año?</label><select id="rCom"></select>
-    <label class="f" for="rHij">Hijos a tu cargo</label><input type="number" id="rHij" min="0" max="10">
-    <p class="small">Cada comunidad tiene sus tramos. De los hijos se cuenta la mitad para cada uno.</p>
+  <div id="fExt">
+    <label class="f" for="xPlan">Aportado a tu plan de pensiones en el año (€)</label><input type="text" id="xPlan" inputmode="decimal" data-va-priv-inp>
+    <p class="small" id="xTope" style="margin:4px 0 0"></p>
+    <div class="g2"><div><label class="f" for="xDed">Otras deducciones (€)</label><input type="text" id="xDed" inputmode="decimal" data-va-priv-inp></div>
+      <div><label class="f" for="xNota">De qué son</label><input type="text" id="xNota" autocomplete="off"></div></div>
+    <p class="small">Las de tu comunidad, vivienda o donativos. Pon lo que te descuentan de la Renta, no lo que pagaste.</p>
   </div>
   <button class="va-btn" id="dlgOk" type="button">Guardar</button>
   <button class="va-btn sec" id="dlgAho" type="button" hidden></button>
   <button class="va-btn borrar" id="dlgDel" type="button">Borrar</button>
 </div></div>
-<nav class="tabs"><button data-apps type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Apps</button></nav>
+<nav class="tabs"><div>
+  <button type="button" data-tab="inicio" class="on"><span>🏠</span>Inicio</button>
+  <button type="button" data-tab="ingresos"><span>💶</span>Ingresos</button>
+  <button type="button" data-tab="historial"><span>📊</span>Historial</button>
+  <button type="button" data-tab="calendario"><span>📅</span>Calendario</button>
+  <button type="button" data-apps><span style="display:flex;height:1.35rem;align-items:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>Apps</button>
+</div></nav>
 <script src="../temas.js"></script>
 <script src="../sync.js"></script>
 <script src="../ui.js"></script>
-<script src="../comun.js?v=44"></script>
-<script src="../menu.js?v=44"></script>
-<script src="../Inversiones/engine.js?v=44"></script>
-<script src="renta.js"></script>
+<script src="../comun.js?v=55"></script>
+<script src="../menu.js?v=55"></script>
+<script src="../Inversiones/engine.js?v=55"></script>
+<script src="renta.js?v=55"></script>
 <script>
 (function(){
   'use strict';
@@ -167,6 +196,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   const fdmy = f => String(f || '').split('-').reverse().join('/');
   function resumenInv() { try { return JSON.parse(localStorage.getItem(P + 'va-inv-resumen') || 'null'); } catch (e) { return null; } }
   // Lo que se lee de las otras apps. null = aquí no está (móvil nuevo): nunca se enseña como 0,00 €.
+  const pest = C.pestanas(() => pintar());
   let movs = null, inv = null, avisoInv = 'Trayendo los datos…', reintento = 0;
   const llego = x => x.origen === 'local' || x.origen === 'nube';
   async function traer() {
@@ -213,8 +243,12 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     return out.map(x => nota(x)).join('');
   }
   const avisoDivisas = v => v.divisas.length ? nota(`${v.divisas.length === 1 ? 'Una operación' : v.divisas.length + ' operaciones'} en ${esc([...new Set(v.divisas.map(x => x.divisa))].join(', '))} sin cambio a euros guardado: ${v.divisas.some(x => x.efecto === 'excluido') ? 'falta en este cálculo' : 'el cálculo es aproximado'}. Complétalo en Inversiones.`) : '';
-  const rentasDe = y => C.impRentas().filter(x => Number(x.anio) === Number(y));
-  const LUGARES = { fuera: 'Fuera de España', pv: 'País Vasco', nav: 'Navarra' }, lugar = c => LUGARES[c] || (R.COMUNIDADES[c] || [])[0] || '';
+  // [K 01-01] Lo que se cobra en un año: lo apuntado aquí y, mientras no haya nómina de ese año, la estimación con el sueldo de Perfil
+  const puestas = y => C.impRentas().filter(x => Number(x.anio) === Number(y)), lugar = R.lugar;
+  const estimada = y => { const s = puestas(y).some(x => x.tipo !== 'autonomo') ? null : R.sueldoDe({ sueldos: C.impSueldos(), anio: y, hijos: C.impPerfil(y).hijos }); return s ? [Object.assign(s, { id: 'est', tipo: 'nomina', anio: y, estimada: true })] : []; };
+  const rentasDe = y => puestas(y).concat(estimada(y));
+  // Dónde vives y el sueldo se cambian con los pop-ups de Perfil, su dueño
+  const enPerfil = (que, cual) => C.abrirEnModulo('Comunes', 'editar=' + que + ':' + encodeURIComponent(cual), () => pintar());
   // Lo que conviene mirar mientras el año sigue abierto. Son datos del cálculo, no recomendaciones de compra o venta.
   function pintarHacer(y, e, v, gen) {
     $('#cardHacer').hidden = y !== anioHoy;
@@ -237,7 +271,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     const out = sin.map(x => nota(`La Renta ${x.anio} no está en «Rentas presentadas»: según tus operaciones salían <b>${fmt(x.pendiente)}</b> a pagar. Si ya la presentaste, apúntala.${boton(x.anio)}`));
     if (dec) {
       const falta = movs && Number(dec.resultado) !== 0 && !movRenta(dec.id);
-      out.push(nota(`Renta ${y} presentada: ${resultadoTxt(dec.resultado)}.${falta ? ` ${dec.resultado > 0 ? 'El pago' : 'El cobro'} no está apuntado en Ahorros: ábrela abajo para apuntarlo.` : ''}`, falta ? 'ojo' : 'bien'));
+      out.push(nota(`Renta ${y} presentada: ${resultadoTxt(dec.resultado)}.${falta ? ` ${dec.resultado > 0 ? 'El pago' : 'El cobro'} no está apuntado en Ahorros: ábrela en Historial para apuntarlo.` : ''}`, falta ? 'ojo' : 'bien'));
     } else if (!sin.some(x => x.anio === y)) {
       out.push(mes < 3 ? nota(`La Renta ${y} se presenta de abril a junio.`, '') : nota(`La Renta ${y} no está apuntada. ${mes < 6 ? 'El plazo acaba el 30 de junio.' : 'Si la presentaste, apúntala.'}${boton(y)}`));
     }
@@ -246,25 +280,53 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   }
   // La cifra grande: trabajo + inversiones. Si falta algo para calcularla, dice qué
   function pintarGran(y, e, gen, dec) {
-    const per = C.impPerfil().comunidad || '', hay = rentasDe(y).length, inv = e ? e.resultado : 0, pon = (n, sub) => { $('#gran').textContent = n === null ? '—' : n > 0 ? fmt(n) + ' a pagar' : n < 0 ? fmt(-n) + ' a devolver' : fmt(0); $('#gran').className = 'gran' + (n > 0 ? ' neg' : n < 0 ? ' pos' : ''); $('#granSub').innerHTML = sub; };
+    const per = C.impPerfil(y).comunidad || '', est = estimada(y).length > 0, hay = rentasDe(y).length, inv = e ? e.resultado : 0, pon = (n, sub) => { $('#gran').textContent = n === null ? '—' : n > 0 ? fmt(n) + ' a pagar' : n < 0 ? fmt(-n) + ' a devolver' : fmt(0); $('#gran').className = 'gran' + (n > 0 ? ' neg' : n < 0 ? ' pos' : ''); $('#granSub').innerHTML = sub; };
     $('#granTit').textContent = dec ? 'Renta ' + y : y === anioDefecto() ? 'Tu próxima Renta' : 'Renta ' + y;
     if (dec) return pon(Number(dec.resultado) || 0, 'Ya presentada.');
     if (per === 'fuera') return pon(null, 'Si vives fuera de España más de medio año, no haces la Renta aquí.');
     if (per === 'pv' || per === 'nav') return pon(null, `${lugar(per)} tiene su propia Hacienda y sus tramos: la app no los calcula.`);
-    if (hay && gen.resultado === null) return pon(null, 'Falta saber dónde vives: cada comunidad tiene sus tramos. Dilo abajo, en «¿Dónde vives?».');
-    if (!hay) return pon(e ? r2(inv) : null, e ? 'Solo con tus inversiones y cuentas. Añade tu nómina para ver el total.' : avisoInv + ' Y añade tu nómina para ver el total.');
-    pon(r2(gen.resultado + inv - gen.ahorroMinimo), `Trabajo: ${resultadoTxt(gen.resultado)} · ${e ? 'Inversiones: ' + resultadoTxt(r2(inv - gen.ahorroMinimo)) : 'sin contar inversiones'}${gen.tramo ? `<br>De cada 100 € más que ganes trabajando, ${esPriv() ? '••' : String(gen.tramo).replace('.', ',')} € son de IRPF.` : ''}`);
+    if (hay && gen.resultado === null) return pon(null, 'Falta saber dónde vives: cada comunidad tiene sus tramos. Dilo en Ingresos, en «¿Dónde vives?».');
+    if (!hay) return pon(e ? r2(inv) : null, e ? 'Solo con tus inversiones y cuentas. Añade tu nómina o tu sueldo para ver el total.' : avisoInv + ' Y añade tu nómina para ver el total.');
+    pon(r2(gen.resultado + inv - gen.ahorroMinimo), `${est ? 'Estimado con tu sueldo de Perfil.<br>' : ''}Trabajo: ${resultadoTxt(gen.resultado)} · ${e ? 'Inversiones: ' + resultadoTxt(r2(inv - gen.ahorroMinimo)) : 'sin contar inversiones'}${gen.tramo ? `<br>De cada 100 € más que ganes trabajando, ${esPriv() ? '••' : String(gen.tramo).replace('.', ',')} € son de IRPF.` : ''}`);
   }
   function pintarGen(y, gen) {
     const hay = rentasDe(y).length, lin = (txt, val, det, clase) => `<div class="lin${clase ? ' ' + clase : ''}"><span>${txt}${det ? `<small>${det}</small>` : ''}</span><b>${val}</b></div>`;
     $('#genBody').innerHTML = !hay || gen.resultado === null ? '' : '<h3 class="sub">Trabajo</h3>'
-      + (gen.bruto ? lin('Nóminas, en bruto', fmt(gen.bruto)) + lin('Seguridad Social', fmt(-gen.ss)) + lin('Descuentos por trabajar', fmt(-Math.min(gen.neto, 2000 + gen.reduccion)), gen.reduccion ? '2.000 € fijos y la rebaja de los sueldos bajos' : '2.000 € fijos') : '')
+      + (gen.bruto ? lin('Nóminas, en bruto', fmt(gen.bruto)) + (gen.exento ? lin('Parte exenta', fmt(-gen.exento), 'no paga IRPF') : '') + lin('Seguridad Social', fmt(-gen.ss)) + lin('Descuentos por trabajar', fmt(-Math.min(gen.neto, 2000 + gen.reduccion)), gen.reduccion ? '2.000 € fijos y la rebaja de los sueldos bajos' : '2.000 € fijos') : '')
       + (rentasDe(y).some(x => x.tipo === 'autonomo') ? lin('Autónomo: lo que queda', fmt(gen.actividad), 'facturado menos gastos, cuota y gastos difíciles de justificar') : '')
+      + (gen.plan ? lin('Plan de pensiones', fmt(-gen.plan), gen.plan < (C.impExtra(y).plan || 0) ? 'de lo aportado, lo que cuenta' : '') : '')
       + lin('Sobre lo que se paga', fmt(gen.base), `los primeros ${fmt(gen.minimo)} no pagan`)
-      + lin('Impuesto', fmt(gen.cuota), `tramos del Estado y de ${lugar(C.impPerfil().comunidad)}${esPriv() ? '' : `; de media, el ${String(gen.medio).replace('.', ',')} %`}${gen.deduccion ? `. Ya restada la ayuda a sueldos bajos (${fmt(gen.deduccion)})` : ''}`)
+      + lin('Impuesto', fmt(gen.cuota), `tramos del Estado y de ${lugar(C.impPerfil(y).comunidad)}${esPriv() ? '' : `; de media, el ${String(gen.medio).replace('.', ',')} %`}${gen.deduccion ? `. Ya restada la ayuda a sueldos bajos (${fmt(gen.deduccion)})` : ''}${gen.otras ? `. Ya restadas tus deducciones (${fmt(gen.otras)})` : ''}`)
       + lin('Ya pagado', fmt(-gen.pagado), 'IRPF de las nóminas, de las facturas y de los trimestres')
       + lin('Resultado del trabajo', resultadoTxt(gen.resultado), '', 'tot')
       + (gen.ahorroMinimo ? lin('Lo que no pagan tus inversiones', fmt(-gen.ahorroMinimo), 'por la parte libre de impuestos que no gasta tu sueldo') : '');
+  }
+  // ---------- [K 02-01] Calendario: plazos del año y lo que ya se ha pagado o cobrado de cada Renta ----------
+  let calA = anioHoy, calM = 0;
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  function pintarCal(v) {
+    const y = calA, l = [], hoy = new Date().toLocaleDateString('sv'), dia = (m, d) => y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'), pon = (m, d, tit, sub, clase, extra) => l.push(Object.assign({ m, f: dia(m, d), tit, sub, clase }, extra));
+    const dec = C.impEjercicios().find(x => Number(x.anio) === y - 1), auto = a => puestas(a).some(x => x.tipo === 'autonomo'), pasado = f => f < hoy;
+    // La Renta del año anterior
+    if (dec) pon(6, 30, `Renta ${y - 1} presentada`, resultadoTxt(dec.resultado), 'bien', { ej: dec.id });
+    else if (y - 1 >= anioHoy - 1) { pon(4, 1, `Empieza la Renta ${y - 1}`, 'El día exacto lo fija Hacienda cada año', 'info'); pon(6, 30, `Último día para la Renta ${y - 1}`, 'Si te sale a pagar y la domicilias, unos días antes', 'aviso'); }
+    if (y >= anioHoy && (!dec || Number(dec.resultado) > 0)) pon(11, 5, `Segundo pago de la Renta ${y - 1}`, 'Solo si te sale a pagar y la pagas en dos veces', 'aviso');
+    C.impEjercicios().forEach(x => { const m = movRenta(x.id); if (m && m.fecha.slice(0, 4) === String(y)) l.push({ m: Number(m.fecha.slice(5, 7)), f: m.fecha, tit: `${Number(x.resultado) > 0 ? 'Pagaste' : 'Cobraste'} la Renta ${x.anio}`, sub: 'Apuntado en Ahorros', clase: Number(x.resultado) > 0 ? 'mal' : 'bien', val: Math.abs(Number(m.importe) || 0), ej: x.id }); });
+    // Trimestres: solo los años en que hay algo de autónomo
+    if (auto(y - 1)) pon(1, 30, 'Autónomo: 4.º trimestre de ' + (y - 1), 'Modelos 130 y 303', 'aviso');
+    if (auto(y)) [[4, '1.er'], [7, '2.º'], [10, '3.er']].forEach(([m, t]) => pon(m, 20, `Autónomo: ${t} trimestre`, 'Modelos 130 y 303', 'aviso'));
+    if (y >= anioHoy) {
+      pon(12, 31, 'Último día para tu plan de pensiones', `Lo que aportes hasta aquí cuenta en la Renta ${y}`, 'aviso');
+      C.impPerdidas().filter(p => Number(p.ejercicio) === y - 4 && Number(p.importe) > 0).forEach(p => pon(12, 31, `Caducan tus pérdidas de ${p.ejercicio}`, 'Solo sirven contra ganancias de este año', 'aviso', { val: p.importe }));
+    }
+    if (v && y === anioHoy) v.recompra.avisos.filter(a => !(a.recomprada > 0) && a.hasta && a.hasta.slice(0, 4) === String(y) && !pasado(a.hasta)).forEach(a => l.push({ m: Number(a.hasta.slice(5, 7)), f: a.hasta, tit: `Ya puedes volver a comprar ${esc(v.nombre(a.activoId))}`, sub: 'Antes, la pérdida de la venta no contaría este año', clase: 'info' }));
+    const PESO = { aviso: 4, mal: 3, info: 2, bien: 1 }, meses = {}; l.forEach(x => { if (!meses[x.m] || PESO[x.clase] > PESO[meses[x.m]]) meses[x.m] = x.clase; });
+    const primero = Math.min(anioHoy - 1, ...C.impEjercicios().map(x => Number(x.anio) + 1), ...C.impRentas().map(x => Number(x.anio)));
+    C.calAno($('#cal'), { anio: y, meses, sel: calM, min: primero, max: anioHoy + 1, alAno: n => { calA = n; calM = 0; pintarEst(); }, alMes: m => { calM = m; pintarEst(); } });
+    const vis = l.filter(x => !calM || x.m === calM).sort((a, b) => a.f.localeCompare(b.f));
+    $('#calTit').textContent = calM ? MESES[calM - 1][0].toUpperCase() + MESES[calM - 1].slice(1) + ' de ' + y : 'Plazos de ' + y;
+    $('#calList').innerHTML = vis.map(x => `<li${x.ej ? ` data-ej="${esc(x.ej)}"` : ' style="cursor:default"'}><div class="li-main"><div class="li-title">${x.tit}</div><div class="li-sub">${Number(x.f.slice(8))} de ${MESES[x.m - 1]}${x.sub ? ' · ' + x.sub : ''}${y === anioHoy && pasado(x.f) && x.clase === 'aviso' ? ' · ya ha pasado' : ''}</div></div>${x.val ? `<div class="v num">${fmt(x.val)}</div>` : ''}</li>`).join('') || `<li class="small" style="cursor:default">Nada ${calM ? 'ese mes' : 'ese año'}.</li>`;
+    $('#calList').querySelectorAll('[data-ej]').forEach(li => { li.onclick = () => { const x = C.impEjercicios().find(e => e.id === li.dataset.ej); if (x) abrir('ej', x); }; });
   }
   const anioDefecto = () => new Date().getMonth() < 6 && !C.impEjercicios().some(x => Number(x.anio) === anioHoy - 1) ? anioHoy - 1 : anioHoy;   // hasta junio, la que toca presentar
   function pintarEst() {
@@ -278,10 +340,13 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     const ySel = Number(sel.value), v = vivo && ySel !== targetAnio ? calcularVivo(ySel) : vivo;
     const e = vivo ? (v || {}).res
       : ((r && Array.isArray(r.ejercicios)) ? r.ejercicios.find(x => Number(x.anio) === ySel) : null);
-    const dec = C.impEjercicios().find(x => Number(x.anio) === ySel), per = C.impPerfil();
-    const gen = R.calcular({ anio: ySel, rentas: rentasDe(ySel), comunidad: per.comunidad, hijos: per.hijos, ahorro: e });
-    pintarGran(ySel, e, gen, dec); pintarGen(ySel, gen); pintarHacer(ySel, e, v, gen); pintarDia(v); pintarIng(ySel);
-    $('#granAviso').innerHTML = v ? avisoDivisas(v) : '';
+    const dec = C.impEjercicios().find(x => Number(x.anio) === ySel), per = C.impPerfil(ySel);
+    const gen = R.calcular({ anio: ySel, rentas: rentasDe(ySel), comunidad: per.comunidad, hijos: per.hijos, ahorro: e, extra: C.impExtra(ySel) });
+    { const s = $('#selAnioIng'); if (s.innerHTML !== sel.innerHTML) s.innerHTML = sel.innerHTML; s.value = String(ySel); if (s._vaMcApi) s._vaMcApi.setVal(String(ySel)); }
+    if (pest.actual() === 'calendario') pintarCal(v);
+    pintarGran(ySel, e, gen, dec); pintarGen(ySel, gen); pintarHacer(ySel, e, v, gen); pintarDia(v); pintarIng(ySel); pintarExt(ySel);
+    const tr = R.tramosDe(ySel);
+    $('#granAviso').innerHTML = (v ? avisoDivisas(v) : '') + (!dec && gen.resultado !== null && rentasDe(ySel).length && tr !== ySel ? nota(`Calculado con los tramos de ${tr}, porque la app aún no tiene los de ${ySel}: puede variar algo.`) : '');
     if (!e) { $('#estBody').innerHTML = `<div class="nota">${avisoInv}</div>`; return; }
     const lin = (txt, val, det, clase) => `<div class="lin${clase ? ' ' + clase : ''}"><span>${txt}${det ? `<small>${det}</small>` : ''}</span><b>${val}</b></div>`;
     const resta = n => fmt(n > 0 ? -n : 0);
@@ -302,12 +367,22 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
       + `<p class="small" style="margin:8px 0 0">${vivo ? 'Calculado al vuelo con tus operaciones y pérdidas (regla IRPF límite 25 % entre bolsas).' : 'Último cálculo de Inversiones el ' + fdmy(String(r && r.fecha || '').slice(0, 10)) + '.'}</p>`;
   }
   function pintarIng(y) {
-    const l = rentasDe(y).sort((a, b) => (b.bruto || b.ingresos || 0) - (a.bruto || a.ingresos || 0)), per = C.impPerfil();
-    $('#ingTit').textContent = 'Mis ingresos de ' + y;
-    $('#listIng').innerHTML = l.map(x => { const a = x.tipo === 'autonomo'; return `<li data-r="${esc(x.id)}"><div class="li-main"><div class="li-title">${esc(x.nombre || (a ? 'Autónomo' : 'Nómina'))} <span class="badge">${a ? 'Autónomo' : 'Nómina'}</span></div><div class="li-sub">${a ? `Gastos ${fmt((x.gastos || 0) + (x.cuota || 0))} · ya pagado ${fmt((x.retenido || 0) + (x.pagos || 0))}` : `IRPF retenido ${fmt(x.retenido)}`}</div></div><div class="v num">${fmt(a ? x.ingresos : x.bruto)}</div></li>`; }).join('')
+    const l = rentasDe(y).sort((a, b) => (b.bruto || b.ingresos || 0) - (a.bruto || a.ingresos || 0)), per = C.impPerfil(y), sue = C.impSueldos().filter(x => x.desde <= y + '-12').pop();
+    $('#ingTit').textContent = 'Mis ingresos';
+    $('#listIng').innerHTML = l.map(x => { const a = x.tipo === 'autonomo'; return `<li data-r="${esc(x.id)}"><div class="li-main"><div class="li-title">${esc(x.nombre || (a ? 'Autónomo' : 'Nómina'))} <span class="badge">${a ? 'Autónomo' : x.estimada ? 'Estimado' : 'Nómina'}</span></div><div class="li-sub">${x.estimada ? `Con tu sueldo de Perfil · IRPF ${fmt(x.retenido)}. Cuando tengas el certificado, pulsa «+ Nómina»: manda él` : a ? `Gastos ${fmt((x.gastos || 0) + (x.cuota || 0))} · ya pagado ${fmt((x.retenido || 0) + (x.pagos || 0))}` : `IRPF retenido ${fmt(x.retenido)}`}</div></div><div class="v num">${fmt(a ? x.ingresos : x.bruto)}</div></li>`; }).join('')
       || '<li class="small" style="cursor:default">Aún no has puesto tu nómina ni tus facturas de este año.</li>';
     $('#btnPerfil').textContent = per.comunidad ? 'Vivo en: ' + lugar(per.comunidad) : '¿Dónde vives?';
-    $('#listIng').querySelectorAll('[data-r]').forEach(li => li.onclick = () => { const x = C.impRentas().find(r => r.id === li.dataset.r); if (x) abrir(x.tipo === 'autonomo' ? 'aut' : 'nom', x); });
+    $('#btnPerfil').onclick = () => enPerfil('lugar', per.comunidad ? per.desde : 'nuevo');
+    $('#btnSue').onclick = () => enPerfil('sueldo', sue ? sue.desde : 'nuevo');
+    $('#listIng').querySelectorAll('[data-r]').forEach(li => li.onclick = () => { if (li.dataset.r === 'est') return enPerfil('sueldo', sue.desde); const x = C.impRentas().find(r => r.id === li.dataset.r); if (x) abrir(x.tipo === 'autonomo' ? 'aut' : 'nom', x); });
+  }
+  // [K 01-01] Plan de pensiones y otras deducciones del año elegido: un solo registro por año
+  function pintarExt(y) {
+    const x = C.impExtra(y), li = (t, sub, n) => `<li><div class="li-main"><div class="li-title">${t}</div><div class="li-sub">${sub}</div></div><div class="v num">${fmt(n)}</div></li>`;
+    $('#listExt').innerHTML = (x.plan ? li('Plan de pensiones', x.plan > R.TOPE_PLAN ? `Cuentan ${fmt(R.TOPE_PLAN)} como mucho` : 'Aportado en ' + y, x.plan) : '') + (x.deducciones ? li('Otras deducciones', esc(x.nota || 'Se restan del impuesto'), x.deducciones) : '')
+      || `<li class="small" style="cursor:default">Nada apuntado en ${y}.</li>`;
+    $('#btnExt').hidden = !!(x.plan || x.deducciones);
+    $('#listExt').querySelectorAll('li:not(.small)').forEach(l => l.onclick = () => abrir('ext', x));
   }
   // Una pérdida vale hasta la Renta de 4 años después, que se presenta al año siguiente (hasta el 30 de junio)
   function caducada(p) {
@@ -331,7 +406,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     document.querySelectorAll('[data-p]').forEach(li => li.onclick = () => abrir('perd', C.impPerdidas().find(x => x.id === li.dataset.p)));
     document.querySelectorAll('[data-e]').forEach(li => li.onclick = () => abrir('ej', C.impEjercicios().find(x => x.id === li.dataset.e)));
   }
-  let modo = '', edit = null;
+  let modo = '', edit = null, anioExt = 0;
   const val = (id, v) => { $(id).value = v ? String(v).replace('.', ',') : ''; };
   // Al cerrar de cualquier forma (✕, fuera, atrás), si hay algo escrito sin guardar se pregunta
   const escrito = () => JSON.stringify([...$('#dlg').querySelectorAll('input,select')].map(e => e.value));
@@ -340,7 +415,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   U.popup($('#dlg'), { cerrar: async () => { if (await sinPerder()) $('#dlg').hidden = true; } });
   function abrir(m, x) {
     modo = m; edit = x || null;
-    $('#fPerd').hidden = m !== 'perd'; $('#fEj').hidden = m !== 'ej'; $('#fNom').hidden = m !== 'nom'; $('#fAut').hidden = m !== 'aut'; $('#fPer').hidden = m !== 'per'; $('#dlgDel').hidden = !x || m === 'per';
+    $('#fPerd').hidden = m !== 'perd'; $('#fEj').hidden = m !== 'ej'; $('#fNom').hidden = m !== 'nom'; $('#fAut').hidden = m !== 'aut'; $('#fExt').hidden = m !== 'ext'; $('#dlgDel').hidden = !x;
     const btnAho = $('#dlgAho'); btnAho.hidden = true; btnAho.onclick = null;
     if (m === 'perd') {
       $('#dlgTit').textContent = x ? 'Pérdida a compensar' : 'Nueva pérdida a compensar';
@@ -351,21 +426,20 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
         btnAho.onclick = async () => { if (await sinPerder()) parent.postMessage({ va: 'ir-modulo', url: '../Impuestos/' }, location.origin); };
       }
     } else if (m === 'nom' || m === 'aut') {
-      const y = Number($('#selAnio').value) || anioHoy, otro = x || C.impRentas().filter(r => (r.tipo === 'autonomo') === (m === 'aut') && !rentasDe(y).includes(r)).sort((a, b) => b.anio - a.anio)[0] || {};
+      const y = Number($('#selAnio').value) || anioHoy, otro = x || C.impRentas().filter(r => (r.tipo === 'autonomo') === (m === 'aut') && !puestas(y).includes(r)).sort((a, b) => b.anio - a.anio)[0] || (m === 'nom' && estimada(y)[0]) || {};
       if (m === 'nom') {
         $('#dlgTit').textContent = x ? 'Nómina' : 'Nueva nómina';
-        $('#nAnio').value = x ? x.anio : y; $('#nNom').value = otro.nombre || ''; val('#nBruto', x && x.bruto); val('#nRet', x && x.retenido); $('#nSS').value = x && typeof x.ss === 'number' ? String(x.ss).replace('.', ',') : '';
+        $('#nAnio').value = x ? x.anio : y; $('#nNom').value = otro.nombre || ''; val('#nBruto', x && x.bruto); val('#nRet', x && x.retenido); $('#nSS').value = x && typeof x.ss === 'number' ? String(x.ss).replace('.', ',') : ''; val('#nEx', x && x.exento);
         infoNom();
       } else {
         $('#dlgTit').textContent = x ? 'Autónomo' : 'Autónomo: datos del año';
         $('#aAnio').value = x ? x.anio : y; $('#aNom').value = otro.nombre || '';
         [['#aIng', 'ingresos'], ['#aGas', 'gastos'], ['#aCuo', 'cuota'], ['#aRet', 'retenido'], ['#aPag', 'pagos']].forEach(([i, k]) => val(i, x && x[k]));
       }
-    } else if (m === 'per') {
-      const p = C.impPerfil();
-      $('#dlgTit').textContent = 'Dónde haces la Renta';
-      $('#rCom').innerHTML = '<option value="">Elige…</option>' + Object.entries(R.COMUNIDADES).map(([k, [n]]) => [k, n]).concat(Object.entries(LUGARES)).sort((a, b) => (a[0] === 'fuera') - (b[0] === 'fuera') || a[1].localeCompare(b[1], 'es')).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
-      $('#rCom').value = p.comunidad || ''; $('#rHij').value = p.hijos || 0;
+    } else if (m === 'ext') {
+      anioExt = Number($('#selAnio').value) || anioHoy;
+      $('#dlgTit').textContent = 'Plan y deducciones de ' + anioExt; $('#xTope').textContent = `Cuentan ${R.TOPE_PLAN.toLocaleString('es-ES')} € al año como mucho.`;
+      val('#xPlan', x && x.plan); val('#xDed', x && x.deducciones); $('#xNota').value = (x && x.nota) || '';
     } else {
       $('#dlgTit').textContent = x ? 'Renta ' + x.anio : 'Nueva Renta declarada';
       $('#eAnio').value = x ? x.anio : anioHoy - 1; val('#eBase', x && x.base); val('#eCuota', x && x.cuota); val('#eRet', x && x.retenciones); val('#eRes', x && x.resultado); $('#eNota').value = (x && x.nota) || '';
@@ -391,7 +465,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     const y = parseInt($('#nAnio').value, 10), b = num($('#nBruto').value), ss = R.segSocial(b, y), info = $('#nInfo');
     $('#nSS').placeholder = b > 0 && !esPriv() ? 'La app calcula ' + ss.toLocaleString('es-ES', { minimumFractionDigits: 2 }) : 'La calcula la app';
     const cobrado = r2((movs || []).filter(m => m.tipo === 'ingreso' && String(m.fecha).slice(0, 4) === String(y) && /\bn[oó]mina|\bsueldo|\bsalario|paga extra/i.test(m.concepto || '')).reduce((t, m) => t + (Number(m.importe) || 0), 0));
-    const sola = !rentasDe(y).some(r => r.tipo !== 'autonomo' && (!edit || r.id !== edit.id)), prop = r2(b - ($('#nSS').value.trim() ? num($('#nSS').value) : ss) - cobrado);
+    const sola = !puestas(y).some(r => r.tipo !== 'autonomo' && (!edit || r.id !== edit.id)), prop = r2(b - ($('#nSS').value.trim() ? num($('#nSS').value) : ss) - cobrado);
     info.hidden = !(cobrado > 0 && sola);
     info.innerHTML = info.hidden ? '' : `En Ahorros has cobrado <b>${fmt(cobrado)}</b> de nómina en ${y}.${b > 0 && prop > 0 && prop < b * 0.5 ? ` Con ese bruto, te habrán retenido unos <b>${fmt(prop)}</b>.<br><button type="button" class="va-btn sm sec" id="nUsar">Usar esa cifra</button>` : b > 0 ? '' : ' Pon el bruto y te propongo lo retenido.'}`;
     const u = $('#nUsar'); if (u) u.onclick = () => val('#nRet', prop);
@@ -399,17 +473,21 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   ['#nAnio', '#nBruto', '#nSS'].forEach(s => $(s).addEventListener('input', infoNom));
   $('#btnNom').onclick = () => abrir('nom', null);
   $('#btnAut').onclick = () => abrir('aut', null);
-  $('#btnPerfil').onclick = () => abrir('per', null);
+  $('#btnExt').onclick = () => abrir('ext', null);
   $('#btnPerd').onclick = () => abrir('perd', null);
   $('#btnEj').onclick = () => abrir('ej', null);
   $('#dlgOk').onclick = () => {
-    if (malEscrito({ perd: ['#pImp'], nom: ['#nBruto', '#nRet', '#nSS'], aut: ['#aIng', '#aGas', '#aCuo', '#aRet', '#aPag'], per: [] }[modo] || ['#eBase', '#eCuota', '#eRet', '#eRes'])) return;
+    if (malEscrito({ perd: ['#pImp'], nom: ['#nBruto', '#nRet', '#nSS', '#nEx'], ext: ['#xPlan', '#xDed'], aut: ['#aIng', '#aGas', '#aCuo', '#aRet', '#aPag'] }[modo] || ['#eBase', '#eCuota', '#eRet', '#eRes'])) return;
     const eur = id => Math.max(0, r2(num($(id).value)));
-    if (modo === 'per') C.ponerPerfil({ comunidad: $('#rCom').value, hijos: Math.max(0, Math.min(10, parseInt($('#rHij').value, 10) || 0)) });
+    if (modo === 'ext') {
+      if (!(eur('#xPlan') + eur('#xDed') > 0)) { toast('Pon algún importe'); return; }
+      C.ponerExtra(anioExt, { plan: eur('#xPlan'), deducciones: eur('#xDed'), nota: $('#xNota').value.trim().slice(0, 120) });
+    }
     else if (modo === 'nom') {
       const anio = parseInt($('#nAnio').value, 10); if (!(anio >= 2015) || !(eur('#nBruto') > 0)) { toast('Pon el año y el bruto'); return; }
       if (eur('#nRet') > eur('#nBruto')) { toast('Lo retenido no puede pasar del bruto'); $('#nRet').focus(); return; }
-      C.upsertRenta(Object.assign({}, edit || {}, { tipo: 'nomina', anio, nombre: $('#nNom').value.trim().slice(0, 80), bruto: eur('#nBruto'), retenido: eur('#nRet'), ss: $('#nSS').value.trim() ? eur('#nSS') : null }));
+      if (eur('#nEx') > eur('#nBruto')) { toast('La parte exenta no puede pasar del bruto'); $('#nEx').focus(); return; }
+      C.upsertRenta(Object.assign({}, edit || {}, { tipo: 'nomina', anio, nombre: $('#nNom').value.trim().slice(0, 80), bruto: eur('#nBruto'), retenido: eur('#nRet'), exento: eur('#nEx'), ss: $('#nSS').value.trim() ? eur('#nSS') : null }));
       $('#selAnio').value = anio;
     } else if (modo === 'aut') {
       const anio = parseInt($('#aAnio').value, 10); if (!(anio >= 2015) || !(eur('#aIng') + eur('#aGas') + eur('#aCuo') > 0)) { toast('Pon el año y lo facturado'); return; }
@@ -435,10 +513,11 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
     $('#dlg').hidden = true; toast('Borrado'); pintar();
   });
   $('#selAnio').onchange = pintarEst;
+  $('#selAnioIng').onchange = () => { const s = $('#selAnio'); s.value = $('#selAnioIng').value; if (s._vaMcApi) s._vaMcApi.setVal(s.value); pintarEst(); };
   C.onCambio(() => { pintar(); if (!movs || !inv) traer(); });
   window.addEventListener('storage', traer);
   window.addEventListener('va-priv-cambio', pintar);
-  pintar(); traer();
+  pest.arrancar(); traer();
   // Navegación directa desde Ahorros (#ej=<id>)
   function abrirDesdeHash() {
     if (C.esEmbebido && C.esEmbebido()) return;
@@ -450,7 +529,7 @@ html.va-emb body > *:not(#dlg):not(.va-dialogo):not(.va-toast):not(.va-mc){displ
   }
   window.addEventListener('hashchange', abrirDesdeHash);
   abrirDesdeHash();
-  // [K 08-12, F9] Embebido: Inversiones › Ajustes › Pérdidas usa este mismo pop-up
+  // [K 08-12, F9] Embebido: #editar=perd:<id> abre la pérdida encima de otra app
   if (C.esEmbebido && C.esEmbebido()) {
     const m = (location.hash.match(/editar=perd:([^&]+)/) || [])[1];
     const id = m ? decodeURIComponent(m) : '';
